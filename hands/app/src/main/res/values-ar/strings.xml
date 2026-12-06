@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">أيدي</string>
+    <string name="a11y_description">يتيح «أيدي» لنموذج الذكاء الاصطناعي الذي تربطه أن يستخدم هاتفك كما يفعل الإنسان: يرى الشاشة ويلمس ويمرّر ويكتب ويفتح التطبيقات ويرتّب الملفات. لا يعمل إلا حين تشغّله أنت، ويمكنك إيقافه في أي لحظة من الإشعار.</string>
+    <string name="gesture_tap">لمسة</string>
+    <string name="gesture_double_tap">لمسة مزدوجة</string>
+    <string name="gesture_long_press">ضغط مطوّل</string>
+    <string name="gesture_swipe">تمرير</string>
+    <string name="gesture_drag">سحب</string>
+    <string name="gesture_pinch">قرص</string>
+    <string name="gesture_type">كتابة</string>
 </resources>

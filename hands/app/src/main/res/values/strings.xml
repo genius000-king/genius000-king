@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hands</string>
+    <string name="a11y_description">Hands lets an AI model you connect control this phone the way a person would: it can see the screen, tap, swipe, type, open apps and manage files. It only acts when you have turned Hands on, and you can stop it at any time from the notification.</string>
+    <string name="gesture_tap">tap</string>
+    <string name="gesture_double_tap">double tap</string>
+    <string name="gesture_long_press">long press</string>
+    <string name="gesture_swipe">swipe</string>
+    <string name="gesture_drag">drag</string>
+    <string name="gesture_pinch">pinch</string>
+    <string name="gesture_type">type</string>
 </resources>

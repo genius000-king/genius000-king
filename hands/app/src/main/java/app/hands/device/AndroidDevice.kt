@@ -1,0 +1,277 @@
+package app.hands.device
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.PointF
+import android.media.ExifInterface
+import android.media.MediaScannerConnection
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.view.WindowManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
+import kotlin.math.min
+
+/** [DeviceApi] backed by the real accessibility engine. */
+class AndroidDevice(
+    private val app: Context,
+    private val config: DeviceConfig,
+    private val recorder: RecorderApi,
+    private val labels: GestureLabels = GestureLabels(),
+) : DeviceApi {
+
+    private class Engine(val svc: HandsAccessibilityService, labels: GestureLabels, indicators: () -> Boolean) {
+        val overlay: TouchOverlay = svc.overlay ?: TouchOverlay(svc)
+        val gestures = Gestures(svc, overlay, indicators, labels)
+        val capture = ScreenCapture(svc, overlay)
+        val tree = UiTree(svc)
+        val text = TextInput(svc)
+    }
+
+    @Volatile private var engine: Engine? = null
+    @Volatile private var stickyMaxSide: Int? = null
+
+    private val apps by lazy { Apps(app) }
+    private val files by lazy {
+        FileOps(
+            guard = PathGuard(Environment.getExternalStorageDirectory()),
+            hasPermission = { Environment.isExternalStorageManager() },
+            scan = { paths -> runCatching { MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null) } },
+            imageMeta = ::readImageMeta,
+        )
+    }
+
+    private fun eng(): Engine {
+        val svc = HandsAccessibilityService.instance.value ?: throw DeviceException(A11Y_OFF_MESSAGE)
+        val e = engine
+        if (e != null && e.svc === svc) return e
+        return Engine(svc, labels) { config.touchIndicators && HandsAccessibilityService.indicatorsWanted }.also { engine = it }
+    }
+
+    private fun mapper(e: Engine, maxSide: Int? = null): CoordMapper {
+        val wm = e.svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val b = wm.currentWindowMetrics.bounds
+        return CoordMapper(b.width(), b.height(), maxSide ?: stickyMaxSide ?: config.maxSide)
+    }
+
+    private suspend fun after(e: Engine, what: String, quiet: Long = 350, max: Long = 2500): ActionOutcome {
+        val settled = e.svc.awaitSettled(quiet, max)
+        val pkg = e.svc.foregroundPackage() ?: "unknown"
+        return ActionOutcome("$what. UI settled: $settled. Foreground app: $pkg.")
+    }
+
+    private fun fmt(v: Double) = v.toInt().toString()
+
+    // ------------------------------------------------------------- observation
+
+    override suspend fun deviceInfo(): String {
+        val e = eng()
+        val m = mapper(e)
+        val bm = app.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        val battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val rot = e.svc.display?.rotation ?: 0
+        return buildString {
+            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("Screen: ${m.screenW}x${m.screenH} px, rotation ${rot * 90}°, locale ${Locale.getDefault().toLanguageTag()}")
+            appendLine(m.description)
+            appendLine("Foreground app: ${e.svc.foregroundPackage() ?: "unknown"}")
+            appendLine("Battery: $battery%")
+            appendLine("File access: ${if (Environment.isExternalStorageManager()) "granted" else "not granted (file tools disabled)"}")
+            append("Touch indicators: ${if (config.touchIndicators) "on" else "off"}")
+        }
+    }
+
+    override suspend fun screenshot(options: ShotOptions): Screenshot {
+        val e = eng()
+        options.maxSide?.let { stickyMaxSide = it.coerceIn(320, 4000) }
+        return e.capture.capture(mapper(e), options)
+    }
+
+    override suspend fun uiTree(format: String, includeAll: Boolean): String {
+        val e = eng()
+        val m = mapper(e)
+        val snap = withContext(Dispatchers.Default) { e.tree.snapshot(m, includeAll) }
+        return if (format.equals("json", true)) UiTreeFormatter.json(snap.nodes, snap.truncated, m.description)
+        else UiTreeFormatter.outline(snap.nodes, snap.truncated, m.description)
+    }
+
+    override suspend fun findElements(query: String): List<UiElement> {
+        val e = eng()
+        val m = mapper(e)
+        return withContext(Dispatchers.Default) { e.tree.find(m, query).map { it.toElement() } }
+    }
+
+    // ------------------------------------------------------------- gestures
+
+    override suspend fun tap(x: Double, y: Double): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
+        return after(e, "Tapped (${fmt(x)}, ${fmt(y)})")
+    }
+
+    override suspend fun doubleTap(x: Double, y: Double): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        e.gestures.doubleTap(m.toDeviceX(x), m.toDeviceY(y))
+        return after(e, "Double-tapped (${fmt(x)}, ${fmt(y)})")
+    }
+
+    override suspend fun longPress(x: Double, y: Double, durationMs: Long): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        e.gestures.longPress(m.toDeviceX(x), m.toDeviceY(y), durationMs)
+        return after(e, "Long-pressed (${fmt(x)}, ${fmt(y)}) for ${durationMs}ms")
+    }
+
+    override suspend fun swipe(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        e.gestures.swipe(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
+        return after(e, "Swiped (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
+    }
+
+    override suspend fun scroll(direction: String, x: Double?, y: Double?, distance: Double?): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        val cx = x ?: (m.imageW / 2.0); val cy = y ?: (m.imageH / 2.0)
+        val dir = direction.lowercase()
+        // "down" reveals content further down the page: the finger moves upward.
+        val (dx, dy) = when (dir) {
+            "down" -> 0.0 to -1.0
+            "up" -> 0.0 to 1.0
+            "right" -> -1.0 to 0.0
+            "left" -> 1.0 to 0.0
+            else -> throw DeviceException("direction must be one of up, down, left, right")
+        }
+        val span = distance ?: ((if (dx != 0.0) m.imageW else m.imageH) * 0.6)
+        val sx = cx - dx * span / 2; val sy = cy - dy * span / 2
+        val ex = cx + dx * span / 2; val ey = cy + dy * span / 2
+        e.gestures.swipe(m.toDeviceX(sx), m.toDeviceY(sy), m.toDeviceX(ex), m.toDeviceY(ey), 350)
+        return after(e, "Scrolled $dir by ${span.toInt()}px")
+    }
+
+    override suspend fun drag(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        e.gestures.drag(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
+        return after(e, "Dragged (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
+    }
+
+    override suspend fun pinch(x: Double, y: Double, zoomIn: Boolean): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        val unit = min(m.screenW, m.screenH).toFloat()
+        e.gestures.pinch(
+            m.toDeviceX(x), m.toDeviceY(y), zoomIn,
+            radiusFar = unit * 0.30f, radiusNear = unit * 0.05f, durationMs = 400,
+            maxX = (m.screenW - 1).toFloat(), maxY = (m.screenH - 1).toFloat(),
+        )
+        return after(e, "Pinched ${if (zoomIn) "in (zoom in)" else "out (zoom out)"} at (${fmt(x)}, ${fmt(y)})")
+    }
+
+    // ------------------------------------------------------------- text & keys
+
+    override suspend fun typeText(text: String, x: Double?, y: Double?, clear: Boolean, submit: Boolean): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        if (x != null && y != null) {
+            e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
+            e.svc.awaitSettled(250, 1500)
+        }
+        val (how, b) = e.text.type(text, clear, submit)
+        e.gestures.typeIndicator(b.exactCenterX(), b.exactCenterY())
+        return after(e, "Typed ${text.length} chars (${how}${if (clear) ", replaced" else ""}${if (submit) ", submitted" else ""})")
+    }
+
+    override suspend fun pressKey(key: String): ActionOutcome {
+        val e = eng()
+        val k = key.lowercase().trim().replace(' ', '_').replace('-', '_')
+        val global = when (k) {
+            "home" -> AccessibilityService.GLOBAL_ACTION_HOME
+            "back" -> AccessibilityService.GLOBAL_ACTION_BACK
+            "recents", "recent_apps", "app_switch" -> AccessibilityService.GLOBAL_ACTION_RECENTS
+            "notifications" -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            "quick_settings" -> AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
+            "power_dialog", "power" -> AccessibilityService.GLOBAL_ACTION_POWER_DIALOG
+            "lock_screen", "lock" -> AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN
+            "take_system_screenshot", "system_screenshot" -> AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
+            "split_screen" -> AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN
+            else -> null
+        }
+        if (global != null) {
+            val ok = withContext(Dispatchers.Main) { e.svc.performGlobalAction(global) }
+            if (!ok) throw DeviceException("The system refused the '$k' action")
+            return after(e, "Pressed $k")
+        }
+        when (k) {
+            "enter", "search", "submit", "go", "done" ->
+                if (!e.text.submitIme()) throw DeviceException("No focused text field accepted Enter; tap a field first")
+            "backspace", "delete" ->
+                if (!e.text.backspace()) throw DeviceException("No focused text field; tap one first")
+            else -> throw DeviceException(
+                "Unknown key '$key'. Valid: home, back, recents, notifications, quick_settings, power_dialog, lock_screen, take_system_screenshot, split_screen, enter, search, backspace",
+            )
+        }
+        return after(e, "Pressed $k")
+    }
+
+    override suspend fun setClipboard(text: String): ActionOutcome {
+        val e = eng()
+        e.text.setClipboard(text)
+        return ActionOutcome("Clipboard set (${text.length} chars). Paste with a long-press on a text field.")
+    }
+
+    // ------------------------------------------------------------- apps
+
+    override suspend fun openApp(name: String): ActionOutcome {
+        val e = eng()
+        val target = withContext(Dispatchers.Default) { apps.resolve(name) }
+            ?: throw DeviceException("No installed app matches \"$name\". Call list_apps to see what is available.")
+        withContext(Dispatchers.Main) { apps.launch(target) }
+        return after(e, "Launched ${target.label} (${target.packageName})", 500, 4000)
+    }
+
+    override suspend fun listApps(query: String?): List<AppEntry> {
+        eng()
+        return withContext(Dispatchers.Default) { apps.list(query) }
+    }
+
+    override suspend fun currentApp(): String {
+        val e = eng()
+        val pkg = e.svc.foregroundPackage() ?: return "unknown"
+        val label = runCatching { app.packageManager.getApplicationLabel(app.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+        return if (label != null) "$label — $pkg" else pkg
+    }
+
+    override suspend fun waitMs(ms: Long): ActionOutcome {
+        val t = ms.coerceIn(0, 10_000)
+        delay(t)
+        return ActionOutcome("Waited ${t}ms")
+    }
+
+    // ------------------------------------------------------------- files
+
+    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) {
+        try { block() } catch (e: PathGuard.Escape) { throw DeviceException(e.message ?: "path rejected") }
+    }
+
+    override suspend fun listFiles(path: String, recursive: Boolean, pattern: String?, limit: Int) = io { files.list(path, recursive, pattern, limit) }
+    override suspend fun fileInfo(path: String) = io { files.info(path) }
+    override suspend fun moveFiles(items: List<MoveItem>) = io { files.move(items) }
+    override suspend fun copyFiles(items: List<MoveItem>) = io { files.copy(items) }
+    override suspend fun makeDir(path: String) = ActionOutcome(io { files.mkdir(path) })
+    override suspend fun deleteFiles(paths: List<String>) = io { files.delete(paths) }
+
+    private fun readImageMeta(f: File): ImageMeta? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0) return null
+        val date = if (f.extension.lowercase() in setOf("jpg", "jpeg")) runCatching {
+            ExifInterface(f.path).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+        }.getOrNull() else null
+        return ImageMeta(o.outWidth, o.outHeight, date)
+    }
+
+    // ------------------------------------------------------------- recording
+
+    override suspend fun startRecording() = recorder.start()
+    override suspend fun stopRecording() = recorder.stop()
+}
