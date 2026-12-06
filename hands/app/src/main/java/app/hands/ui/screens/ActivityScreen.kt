@@ -1,5 +1,6 @@
 package app.hands.ui.screens
 
+import android.annotation.SuppressLint
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -111,6 +112,7 @@ fun ActivityScreen(state: UiState, actions: UiActions, modifier: Modifier = Modi
 }
 
 @Composable
+@SuppressLint("UnusedContentLambdaTargetStateParameter")
 private fun RecordCard(state: UiState, actions: UiActions, modifier: Modifier) {
     val rec = state.recording
     GlassCard(modifier.fillMaxWidth()) {

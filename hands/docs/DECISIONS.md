@@ -15,3 +15,10 @@ Format: decision — why.
 - **Rate limit key** is the client IP; for requests arriving via the local tunnel (127.0.0.1) the first `X-Forwarded-For` entry is used so one bad remote client cannot lock out every other client.
 - **Live view** (`/live/{token}`) authenticates via the token in the path only (browsers cannot send Authorization headers on `<img>`), served by the same Ktor server; events are image-space touches shown by a small canvas overlay.
 - **Recording** starts the system consent activity from the accessibility service context (exempt from background-start limits) and also posts a high-priority full-screen notification as a fallback.
+
+## M7/M8 addenda
+
+- **Screenshots are opt-in (`-Pscreenshots`).** Roborazzi NATIVE graphics needs `nativeruntime-dist-compat`, which Maven Central refused with HTTP 429 (Retry-After ~11 h) in the build environment. The default build therefore uses Robolectric LEGACY smoke tests (layout, semantics, clicks, en + ar). `docs/screens/*.png` were NOT produced and no visual review was done. To produce them where Central works: `./gradlew testDebugUnitTest -Pscreenshots -Proborazzi.test.record=true --tests 'app.hands.ui.Screens*Test'`. A mirror was deliberately not used.
+- **R8 enabled for release** (minify + resource shrinking). Keep rules: all of JSch (it loads algorithms by class name), all of Ktor, kotlinx.serialization.json, service/accessibility entry points. The build, lint, and unit tests pass and the APK is signed with the release key, but the minified APK has never been run on a device. If a release-only crash appears, set `isMinifyEnabled = false` in app/build.gradle.kts first.
+- `docs/icon-512.png` is a Pillow approximation of the vector launcher icon, not a render of it.
+- Lint: `UnusedContentLambdaTargetStateParameter` suppressed on RecordCard (content derives from `rec` by design).
