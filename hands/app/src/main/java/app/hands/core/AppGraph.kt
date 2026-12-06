@@ -7,6 +7,7 @@ import app.hands.core.settings.Settings
 import app.hands.core.util.NetWatcher
 import app.hands.device.HandsAccessibilityService
 import app.hands.device.ScreenRecorder
+import app.hands.mcp.ServerState
 import app.hands.mcp.ServerController
 import app.hands.tunnel.TunnelManager
 import app.hands.tunnel.TunnelState
@@ -34,10 +35,12 @@ class AppGraph(val app: Context) {
     private val ip: StateFlow<String?> = NetWatcher.localIp(app).stateIn(scope, SharingStarted.Eagerly, null)
     val localIp: StateFlow<String?> get() = ip
 
-    val connection: StateFlow<Connection> = combine(settings.state, ip, tunnel.state) { s, ip, t ->
+    val connection: StateFlow<Connection> = combine(settings.state, ip, tunnel.state, server.state) { s, ip, t, srv ->
+        // Use the port the server actually bound to: changing the port while running must not change the link.
+        val port = (srv as? ServerState.Running)?.port ?: s.port
         Connection(
             ip,
-            if (s.token.isBlank()) null else Links.local(ip, s.port, s.token),
+            if (s.token.isBlank()) null else Links.local(ip, port, s.token),
             if (s.token.isBlank()) null else Links.remote((t as? TunnelState.Connected)?.publicUrl, s.token),
         )
     }.stateIn(scope, SharingStarted.Eagerly, Connection(null, null, null))

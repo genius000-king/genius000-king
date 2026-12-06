@@ -30,6 +30,11 @@ class TextInput(private val service: AccessibilityService) {
         cm.setPrimaryClip(ClipData.newPlainText("hands", text))
     }
 
+    private suspend fun clearClipboard() = withContext(Dispatchers.Main) {
+        val cm = service.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        if (android.os.Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip() else cm.setPrimaryClip(ClipData.newPlainText("", ""))
+    }
+
     /** Returns a short description of how the text was entered. */
     suspend fun type(text: String, clear: Boolean, submit: Boolean): Pair<String, Rect> {
         val t = findFocusedInput()
@@ -49,6 +54,7 @@ class TextInput(private val service: AccessibilityService) {
                 })
             }
             ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            clearClipboard() // do not leave typed secrets (passwords, OTPs) on the clipboard
         }
         if (!ok) throw DeviceException("The focused field rejected the text. Tap the field again and retry.")
         if (submit) {

@@ -10,6 +10,9 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.origin
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.request.header
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.header
@@ -67,9 +70,11 @@ class McpServer(
                 val gate = authorize(call, call.parameters["token"])
                 if (gate != null) return@post
                 val len = call.request.header(HttpHeaders.ContentLength)?.toLongOrNull() ?: 0
-                if (len > MAX_BODY) { call.respondText(JsonRpc.errorText(null, JsonRpc.INVALID_REQUEST, "Body too large"), ContentType.Application.Json, HttpStatusCode.PayloadTooLarge); return@post }
+                // Enforce the cap while reading too: chunked uploads carry no Content-Length.
+                val body = if (len > MAX_BODY) null else call.receiveChannel().readRemaining(MAX_BODY + 1).readByteArray().let { if (it.size > MAX_BODY) null else it.decodeToString() }
+                if (body == null) { call.respondText(JsonRpc.errorText(null, JsonRpc.INVALID_REQUEST, "Body too large"), ContentType.Application.Json, HttpStatusCode.PayloadTooLarge); return@post }
                 log.noteRequest()
-                val out = dispatcher.handle(call.receiveText())
+                val out = dispatcher.handle(body)
                 out.sessionId?.let { call.response.header("Mcp-Session-Id", it) }
                 val st = HttpStatusCode.fromValue(out.status)
                 if (out.body == null) call.respond(st) else call.respondText(out.body, ContentType.Application.Json, st)
@@ -113,11 +118,7 @@ class McpServer(
     }
 
     private fun clientIp(call: ApplicationCall): String {
-        val remote = call.request.origin.remoteHost
-        if (remote == "127.0.0.1" || remote == "::1" || remote == "localhost") {
-            call.request.header("X-Forwarded-For")?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
-        }
-        return remote
+        return ClientIp.resolve(call.request.origin.remoteHost, call.request.header("X-Forwarded-For"))
     }
 
     /** Returns non-null (and has already responded) if the request was rejected. */

@@ -34,8 +34,8 @@ class ScreenCapture(private val service: AccessibilityService, private val overl
             val wait = lastAt + MIN_INTERVAL_MS - SystemClock.elapsedRealtime()
             if (wait > 0) delay(wait) // wait, do not fail
             val hide = overlay.isAttached
-            if (hide) { overlay.setCaptureHidden(true); delay(40) } // ~2 frames
             try {
+                if (hide) { overlay.setCaptureHidden(true); delay(40) } // ~2 frames
                 raw = takeOnce()
             } catch (f: Failure) {
                 lastAt = SystemClock.elapsedRealtime()

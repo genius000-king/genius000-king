@@ -16,9 +16,7 @@ class UiTree(private val service: AccessibilityService) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
         val res = walkAll(mapper, 5000) { n ->
-            (n.text?.toString()?.lowercase()?.contains(q) == true) ||
-                (n.contentDescription?.toString()?.lowercase()?.contains(q) == true) ||
-                (n.viewIdResourceName?.lowercase()?.contains(q) == true)
+            QueryMatch.matches(q, n.text?.toString(), n.contentDescription?.toString(), n.viewIdResourceName, n.isPassword)
         }
         return res.nodes.take(max).mapIndexed { i, n -> n.copy(index = i) }
     }
@@ -65,7 +63,7 @@ class UiTree(private val service: AccessibilityService) {
                     depth = depth,
                     cls = node.className?.toString()?.substringAfterLast('.') ?: "View",
                     text = if (secret) "••••" else node.text?.toString().orEmpty(),
-                    desc = node.contentDescription?.toString().orEmpty(),
+                    desc = if (secret) "" else node.contentDescription?.toString().orEmpty(),
                     id = node.viewIdResourceName?.let { if (it.contains(":id/")) it.substringAfter(":id/") else it }.orEmpty(),
                     l = mapper.toImageX(r.left.toFloat()), t = mapper.toImageY(r.top.toFloat()),
                     r = mapper.toImageX(r.right.toFloat()), b = mapper.toImageY(r.bottom.toFloat()),

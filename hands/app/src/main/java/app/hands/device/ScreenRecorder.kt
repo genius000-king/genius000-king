@@ -94,15 +94,17 @@ class ScreenRecorder(private val app: Context, private val scope: CoroutineScope
             HandsService.recordingMode(app, true)
             try { withTimeout(6_000) { ready.await() } } catch (_: TimeoutCancellationException) {
                 _state.value = State.Idle
+                HandsService.recordingMode(app, false)
                 return "Recording could not start: the foreground service did not switch to recording mode."
             }
             begin(grant.first, grant.second)
         } catch (e: DeviceException) {
+            cleanup(); discardPending()
             _state.value = State.Idle
             HandsService.recordingMode(app, false)
             throw e
         } catch (e: Throwable) {
-            cleanup()
+            cleanup(); discardPending()
             _state.value = State.Idle
             HandsService.recordingMode(app, false)
             throw DeviceException("Could not start recording: ${e.message}", e)
@@ -191,6 +193,12 @@ class ScreenRecorder(private val app: Context, private val scope: CoroutineScope
         }
         uri = null
         return ok
+    }
+
+    /** Removes the half-created MediaStore row after a failed start. */
+    private fun discardPending() {
+        uri?.let { u -> runCatching { app.contentResolver.delete(u, null, null) } }
+        uri = null
     }
 
     private fun cleanup() {

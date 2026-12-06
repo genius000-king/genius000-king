@@ -66,7 +66,11 @@ class Settings(private val context: Context, scope: CoroutineScope) {
     /** Suspends until loaded, creating a token on first run. */
     suspend fun ready(): SettingsState {
         val s = state.first { it.loaded }
-        if (s.token.isBlank()) { regenerateToken(); return state.first { it.loaded && it.token.isNotBlank() } }
+        if (s.token.isBlank()) {
+            // Atomic: concurrent callers must not overwrite each other's freshly minted token.
+            context.store.edit { if (it[K.token].isNullOrBlank()) it[K.token] = Token.generate() }
+            return state.first { it.loaded && it.token.isNotBlank() }
+        }
         return s
     }
 

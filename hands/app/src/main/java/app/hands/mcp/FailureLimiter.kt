@@ -24,6 +24,10 @@ class FailureLimiter(
     @Synchronized
     fun recordFailure(ip: String) {
         val now = clock()
+        if (failures.size > 1000) { // bound memory against spoofed keys
+            blockedUntil.entries.removeAll { it.value <= now }
+            failures.entries.removeAll { (k, v) -> k !in blockedUntil && (v.isEmpty() || v.last() < now - windowMs) }
+        }
         val q = failures.getOrPut(ip) { ArrayDeque() }
         q.addLast(now)
         while (q.isNotEmpty() && q.first() < now - windowMs) q.removeFirst()
