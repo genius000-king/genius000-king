@@ -29,6 +29,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import app.hands.tunnel.TunnelProviders
 import kotlinx.coroutines.launch
 
 /**
@@ -40,6 +42,7 @@ class HandsService : Service() {
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
     private var notifJob: Job? = null
+    private var tunnelJob: Job? = null
     private var started = false
     private var recording = false
 
@@ -72,6 +75,20 @@ class HandsService : Service() {
             g.server.start()
         }
         observeNotification()
+        observeTunnel()
+    }
+
+    /** Remote access toggle / provider / port changes start, restart or stop the SSH tunnel. */
+    private fun observeTunnel() {
+        val g = applicationContext.graph
+        tunnelJob?.cancel()
+        tunnelJob = scope.launch {
+            combine(g.settings.state, g.server.state) { s, st -> Triple(s.remoteEnabled && st is ServerState.Running, s.tunnelProvider, (st as? ServerState.Running)?.port ?: s.port) }
+                .distinctUntilChanged()
+                .collect { (active, provider, port) ->
+                    if (active) g.tunnel.start(TunnelProviders.byId(provider), port) else g.tunnel.stop()
+                }
+        }
     }
 
     @OptIn(FlowPreview::class)
@@ -187,6 +204,8 @@ class HandsService : Service() {
         val rec = g.recorder
         scope.launch {
             runCatching { if (rec.state.value is app.hands.device.ScreenRecorder.State.Recording) rec.stop() }
+            tunnelJob?.cancel()
+            g.tunnel.stop()
             g.server.stop()
             g.settings.setWasRunning(false)
             started = false
@@ -202,7 +221,8 @@ class HandsService : Service() {
         isRunningFlag = false
         started = false
         notifJob?.cancel()
-        runCatching { applicationContext.graph.server.stop() }
+        tunnelJob?.cancel()
+        runCatching { applicationContext.graph.tunnel.stop(); applicationContext.graph.server.stop() }
         releaseLocks()
         scope.cancel()
         super.onDestroy()

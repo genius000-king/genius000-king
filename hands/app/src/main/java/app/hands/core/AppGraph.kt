@@ -7,6 +7,8 @@ import app.hands.core.settings.Settings
 import app.hands.core.util.NetWatcher
 import app.hands.device.ScreenRecorder
 import app.hands.mcp.ServerController
+import app.hands.tunnel.TunnelManager
+import app.hands.tunnel.TunnelState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,15 +28,16 @@ class AppGraph(val app: Context) {
     val eventLog = EventLog()
     val recorder = ScreenRecorder(app, scope)
     val server = ServerController(app, settings, eventLog, recorder, BuildConfig.VERSION_NAME)
+    val tunnel = TunnelManager(scope)
 
     private val ip: StateFlow<String?> = NetWatcher.localIp(app).stateIn(scope, SharingStarted.Eagerly, null)
     val localIp: StateFlow<String?> get() = ip
 
-    val connection: StateFlow<Connection> = combine(settings.state, ip) { s, ip ->
+    val connection: StateFlow<Connection> = combine(settings.state, ip, tunnel.state) { s, ip, t ->
         Connection(
             ip,
             if (s.token.isBlank()) null else Links.local(ip, s.port, s.token),
-            if (s.token.isBlank()) null else null,
+            if (s.token.isBlank()) null else Links.remote((t as? TunnelState.Connected)?.publicUrl, s.token),
         )
     }.stateIn(scope, SharingStarted.Eagerly, Connection(null, null, null))
 

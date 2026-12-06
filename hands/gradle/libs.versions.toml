@@ -12,6 +12,7 @@ jsch = "2.28.9"
 zxing = "3.5.4"
 roborazzi = "1.43.0"
 robolectric = "4.14.1"
+sshd-core = { module = "org.apache.sshd:sshd-core", version = "2.15.0" }
 junit = "4.13.2"
 coreKtx = "1.16.0"
 
@@ -36,6 +37,7 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
+sshd-core = { module = "org.apache.sshd:sshd-core", version = "2.15.0" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }

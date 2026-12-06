@@ -91,5 +91,6 @@ dependencies {
     implementation(libs.zxing)
 
     testImplementation(libs.junit)
+    testImplementation(libs.sshd.core)
     testImplementation(libs.kotlinx.coroutines.test)
 }
