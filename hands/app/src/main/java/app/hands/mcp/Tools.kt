@@ -1,0 +1,270 @@
+package app.hands.mcp
+
+import app.hands.device.A11Y_OFF_MESSAGE
+import app.hands.device.ActionOutcome
+import app.hands.device.BatchResult
+import app.hands.device.DeviceApi
+import app.hands.device.DeviceException
+import app.hands.device.FileEntry
+import app.hands.device.MoveItem
+import app.hands.device.ShotOptions
+import app.hands.device.UiElement
+import kotlinx.serialization.json.JsonObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
+
+class ToolDef(
+    val name: String,
+    val description: String,
+    val schema: JsonObject,
+    /** True for action tools: they accept `screenshot_after`. */
+    val acceptsScreenshotAfter: Boolean,
+    val handler: suspend (Args) -> ToolResult,
+)
+
+/** The tool registry (SPEC §3): names, LLM-oriented descriptions, input schemas, handlers. */
+class ToolRegistry(private val device: DeviceApi) {
+
+    val tools: List<ToolDef> = buildTools()
+    private val byName = tools.associateBy { it.name }
+
+    fun find(name: String): ToolDef? = byName[name]
+
+    /** Runs a tool, converting every failure into an isError result; honours `screenshot_after`. */
+    suspend fun call(name: String, args: JsonObject): ToolResult {
+        val def = byName[name] ?: return ToolResult.error("Unknown tool: $name")
+        val a = Args(args)
+        return try {
+            var r = def.handler(a)
+            if (def.acceptsScreenshotAfter && a.bool("screenshot_after") && !r.isError) r = withScreenshot(r)
+            r
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ToolError) {
+            ToolResult.error(e.message ?: "Invalid arguments")
+        } catch (e: DeviceException) {
+            ToolResult.error(e.message ?: "Device error")
+        } catch (e: Throwable) {
+            ToolResult.error("Internal error: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    private suspend fun withScreenshot(r: ToolResult): ToolResult = try {
+        val s = device.screenshot(ShotOptions())
+        ToolResult(r.content + Content.Text(s.description) + Content.Image(s.bytes, s.mimeType))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        ToolResult(r.content + Content.Text("(screenshot_after failed: ${e.message ?: e.javaClass.simpleName})"))
+    }
+
+    // ---------------------------------------------------------------- definitions
+
+    private fun buildTools(): List<ToolDef> {
+        val after = bool("screenshot_after", "If true, a fresh screenshot is appended to the result (saves a round-trip). Default false.")
+        val out = ArrayList<ToolDef>()
+
+        fun obs(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
+            out += ToolDef(name, desc, inputSchema(required, *props), false, h)
+        }
+        fun act(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
+            out += ToolDef(name, desc, inputSchema(required, *props, after), true, h)
+        }
+        fun ok(o: ActionOutcome) = ToolResult.text(o.message)
+
+        obs("device_info", "Describe the phone: model, Android version, real screen size, current rotation, battery, foreground app, and the exact coordinate space used by every tool (image space of the screenshot). Call once at the start.") {
+            ToolResult.text(device.deviceInfo())
+        }
+
+        obs(
+            "screenshot",
+            "Capture the current screen as an image. ALL coordinates you pass to other tools are in this image's pixel space (origin top-left); the result text states the size. Use grid=true to overlay a labeled coordinate grid (every 100px) when you need to aim precisely. Black image usually means the app blocks screenshots (secure window). Rate-limited by Android to about 1 per second; Hands waits automatically. max_side changes the image size (and therefore the coordinate space) for this and later calls.",
+            emptyList(),
+            bool("grid", "Draw a labeled coordinate grid every 100 image-pixels."),
+            str("format", "jpeg (default, smaller) or png (lossless).", listOf("jpeg", "png")),
+            int("max_side", "Longest side of the image in pixels (320-4000). Default is the user's setting, normally 1600. Sticky: later screenshots reuse it.", 320, 4000),
+        ) { a ->
+            val s = device.screenshot(ShotOptions(a.bool("grid"), a.str("format") ?: "jpeg", a.num("max_side")?.toInt()))
+            ToolResult(listOf(Content.Text(s.description), Content.Image(s.bytes, s.mimeType)))
+        }
+
+        obs(
+            "get_ui_tree",
+            "Read the on-screen accessibility tree across ALL visible windows (app, system UI, keyboard). Gives exact text, content descriptions, view ids, bounds and centers in screenshot coordinates, plus flags (click,long,edit,scroll,check,checked,focus,sel,disabled). Prefer the center `c` of an element over guessing from pixels. Default `outline` is compact text; `json` is structured. Capped at 400 nodes. Password fields are masked. Some apps (games, WebViews, canvases) expose little or nothing: use screenshot then.",
+            emptyList(),
+            str("format", "outline (default) or json.", listOf("outline", "json")),
+            bool("include_all", "Include every visible node, not only labeled/interactive ones."),
+        ) { a -> ToolResult.text(device.uiTree(a.str("format") ?: "outline", a.bool("include_all"))) }
+
+        obs(
+            "find_elements",
+            "Find on-screen elements whose text, content description or view id contains `query` (case-insensitive). Returns up to 50 matches with index, class, centers and bounds in screenshot coordinates. Use the index with tap_element.",
+            listOf("query"), str("query", "Substring to look for."),
+        ) { a ->
+            val r = device.findElements(a.reqStr("query"))
+            ToolResult.text(if (r.isEmpty()) "No visible element matches \"${a.reqStr("query")}\". Try get_ui_tree or a screenshot." else r.joinToString("\n") { describe(it) })
+        }
+
+        val xy = arrayOf(num("x", "X in screenshot pixels."), num("y", "Y in screenshot pixels."))
+
+        act("tap", "Tap (touch briefly) at a point. A visible marker appears on the phone for the user. Coordinates are screenshot pixels.", listOf("x", "y"), *xy) { a ->
+            ok(device.tap(a.reqNum("x"), a.reqNum("y")))
+        }
+        act(
+            "tap_element",
+            "Find an element by text/description/id (like find_elements) and tap its center with a real touch. Fails with a helpful message if nothing matches. Use `index` to pick among several matches (default 0, the first in screen order).",
+            listOf("query"), str("query", "Substring of text, content description or view id."), int("index", "Which match to tap (0-based). Default 0.", 0),
+        ) { a ->
+            val q = a.reqStr("query")
+            val list = device.findElements(q)
+            if (list.isEmpty()) return@act ToolResult.error("No visible element matches \"$q\". Call get_ui_tree or screenshot to look again.")
+            val i = a.int("index", 0)
+            val el = list.getOrNull(i) ?: return@act ToolResult.error("Only ${list.size} element(s) match \"$q\"; index $i is out of range.")
+            val r = device.tap(el.cx.toDouble(), el.cy.toDouble())
+            ToolResult.text("Tapped element ${describe(el)}\n${r.message}")
+        }
+        act("double_tap", "Double-tap at a point (two quick touches, e.g. to zoom or like a photo).", listOf("x", "y"), *xy) { a ->
+            ok(device.doubleTap(a.reqNum("x"), a.reqNum("y")))
+        }
+        act(
+            "long_press", "Press and hold at a point (context menus, selection, drag handles). Default 700 ms.", listOf("x", "y"), *xy,
+            int("duration_ms", "Hold time in ms (100-10000). Default 700.", 100, 10000),
+        ) { a -> ok(device.longPress(a.reqNum("x"), a.reqNum("y"), a.long("duration_ms", 700))) }
+        act(
+            "swipe", "Swipe a straight line from (x1,y1) to (x2,y2). Moves the finger; to scroll a list use `scroll`. Default 300 ms.",
+            listOf("x1", "y1", "x2", "y2"),
+            num("x1", "Start X."), num("y1", "Start Y."), num("x2", "End X."), num("y2", "End Y."),
+            int("duration_ms", "Duration in ms (50-10000). Default 300. Longer = slower, no fling.", 50, 10000),
+        ) { a -> ok(device.swipe(a.reqNum("x1"), a.reqNum("y1"), a.reqNum("x2"), a.reqNum("y2"), a.long("duration_ms", 300))) }
+        act(
+            "scroll",
+            "Scroll the content in a direction by swiping about 60% of the screen around the center (or around x,y). direction=down reveals content further DOWN the page (finger moves up); up reveals content above; left/right likewise for horizontal lists.",
+            listOf("direction"),
+            str("direction", "up | down | left | right", listOf("up", "down", "left", "right")),
+            num("x", "Optional center X (to scroll a specific inner list)."), num("y", "Optional center Y."),
+            num("distance", "Optional swipe length in screenshot pixels."),
+        ) { a -> ok(device.scroll(a.reqStr("direction"), a.num("x"), a.num("y"), a.num("distance"))) }
+        act(
+            "drag",
+            "Press and hold at the start for 400 ms, then drag to the end (drag & drop, re-order home-screen icons, move sliders). Default movement 600 ms.",
+            listOf("x1", "y1", "x2", "y2"),
+            num("x1", "Start X."), num("y1", "Start Y."), num("x2", "End X."), num("y2", "End Y."),
+            int("duration_ms", "Movement duration in ms (100-10000). Default 600.", 100, 10000),
+        ) { a -> ok(device.drag(a.reqNum("x1"), a.reqNum("y1"), a.reqNum("x2"), a.reqNum("y2"), a.long("duration_ms", 600))) }
+        act(
+            "pinch", "Two-finger pinch around (x,y): direction=out spreads fingers (zoom in on maps/photos), direction=in brings them together (zoom out).",
+            listOf("x", "y", "direction"), *xy, str("direction", "in | out", listOf("in", "out")),
+        ) { a ->
+            val d = a.reqStr("direction").lowercase()
+            if (d != "in" && d != "out") throw ToolError("direction must be 'in' or 'out'")
+            // "out" = fingers move apart = zoom in on the content
+            ok(device.pinch(a.reqNum("x"), a.reqNum("y"), zoomIn = d == "out"))
+        }
+        act(
+            "type_text",
+            "Type text into the focused text field (appends unless clear=true). If x,y are given, taps there first to focus the field. Falls back to clipboard paste when direct input is refused. submit=true presses the keyboard Enter/Search action afterwards. Fails with 'No text field is focused' if nothing is focused: tap a field first.",
+            listOf("text"), str("text", "Text to enter."), num("x", "Optional field X to tap first."), num("y", "Optional field Y to tap first."),
+            bool("clear", "Replace existing text instead of appending."), bool("submit", "Press Enter/Search after typing."),
+        ) { a -> ok(device.typeText(a.reqStr("text"), a.num("x"), a.num("y"), a.bool("clear"), a.bool("submit"))) }
+        act(
+            "press_key",
+            "Press a system key or global action: home, back, recents, notifications (pull down shade), quick_settings, power_dialog, lock_screen, take_system_screenshot, split_screen, enter (IME action on focused field), search (same as enter), backspace (delete last character in focused field).",
+            listOf("key"), str("key", "One of the key names above."),
+        ) { a -> ok(device.pressKey(a.reqStr("key"))) }
+        act(
+            "open_app", "Launch an app by package name or by (fuzzy, case/diacritic-insensitive) label, e.g. \"chrome\", \"واتساب\", \"com.android.settings\". Returns what was launched.",
+            listOf("name"), str("name", "App label or package name."),
+        ) { a -> ok(device.openApp(a.reqStr("name"))) }
+        obs("list_apps", "List launchable apps as `label — package`, optionally filtered by `query`.", emptyList(), str("query", "Optional filter on label or package.")) { a ->
+            val l = device.listApps(a.str("query"))
+            ToolResult.text(if (l.isEmpty()) "No launchable apps match." else l.joinToString("\n") { "${it.label} — ${it.packageName}" })
+        }
+        obs("current_app", "Name and package of the app currently in the foreground.") { ToolResult.text(device.currentApp()) }
+        act("wait", "Pause for `ms` milliseconds (max 10000), e.g. for an animation or page load, then optionally screenshot.", listOf("ms"), int("ms", "Milliseconds to wait (0-10000).", 0, 10000)) { a ->
+            val ms = a.reqNum("ms")
+            if (ms > 10_000) throw ToolError("ms must be <= 10000")
+            ok(device.waitMs(ms.toLong()))
+        }
+
+        // ---- files
+        obs(
+            "list_files",
+            "List files/folders under shared storage (root = /storage/emulated/0; also accepts /sdcard/...). Shows type, size, modified time, and image size + EXIF date for photos. Needs the user's optional 'All files access' permission.",
+            listOf("path"), str("path", "Folder, e.g. /DCIM/Camera or /Download."),
+            bool("recursive", "Include sub-folders."), str("pattern", "Glob like *.jpg, or plain text (contains)."),
+            int("limit", "Max entries, default 300.", 1, 2000),
+        ) { a ->
+            val l = device.listFiles(a.reqStr("path"), a.bool("recursive"), a.str("pattern"), a.int("limit", 300))
+            ToolResult.text(if (l.entries.isEmpty()) "(empty)" else l.entries.joinToString("\n") { fileLine(it) } + if (l.truncated) "\n… truncated; narrow the path/pattern or raise limit." else "")
+        }
+        obs("file_info", "Details of one file or folder (size, modified time, image dimensions, EXIF date).", listOf("path"), str("path", "File or folder path.")) { a ->
+            ToolResult.text(fileLine(device.fileInfo(a.reqStr("path"))))
+        }
+        obs(
+            "move_files", "Move or rename files/folders. Each item {from,to}; if `to` is an existing folder the item is moved into it. Never overwrites. The gallery is refreshed afterwards.",
+            listOf("items"), pairArray("items", "Array of {from,to}."),
+        ) { a -> batch(device.moveFiles(a.objList("items").map { moveItem(it) })) }
+        obs(
+            "copy_files", "Copy files/folders. Each item {from,to}; if `to` is an existing folder the copy goes inside it. Never overwrites.",
+            listOf("items"), pairArray("items", "Array of {from,to}."),
+        ) { a -> batch(device.copyFiles(a.objList("items").map { moveItem(it) })) }
+        obs("make_dir", "Create a folder (and parents).", listOf("path"), str("path", "Folder path to create.")) { a -> ok(device.makeDir(a.reqStr("path"))) }
+        obs(
+            "delete_files", "Delete files/folders SAFELY: they are moved to /storage/emulated/0/.hands-trash/<timestamp>/ with their original layout, so the user can restore them. Not a hard delete.",
+            listOf("paths"), strArray("paths", "Paths to delete."),
+        ) { a -> batch(device.deleteFiles(a.strList("paths"))) }
+
+        obs("set_clipboard", "Put text on the phone clipboard (then long-press a field and tap Paste, or use type_text).", listOf("text"), str("text", "Text for the clipboard.")) { a ->
+            ok(device.setClipboard(a.reqStr("text")))
+        }
+        obs(
+            "start_recording",
+            "Start recording the screen to Movies/Hands/*.mp4 (touch markers are recorded too). Android requires the USER to accept a system dialog once per recording: this tool opens it; you can tap 'Start now' yourself (find it with screenshot/tap_element). Returns when recording started or the user declined.",
+        ) { ToolResult.text(device.startRecording()) }
+        obs("stop_recording", "Stop the screen recording and return the saved file location.") { ToolResult.text(device.stopRecording()) }
+        return out
+    }
+
+    private fun moveItem(o: JsonObject): MoveItem {
+        val a = Args(o)
+        return MoveItem(a.reqStr("from"), a.reqStr("to"))
+    }
+
+    private fun batch(r: BatchResult): ToolResult {
+        val text = r.lines.joinToString("\n") + "\n${r.okCount} ok, ${r.errorCount} failed."
+        return if (r.okCount == 0 && r.errorCount > 0) ToolResult.error(text) else ToolResult.text(text)
+    }
+
+    private fun describe(e: UiElement): String = buildString {
+        append('[').append(e.index).append("] ").append(e.cls)
+        if (e.text.isNotEmpty()) append(" \"").append(e.text.take(120)).append('"')
+        if (e.desc.isNotEmpty() && e.desc != e.text) append(" desc=\"").append(e.desc.take(120)).append('"')
+        if (e.id.isNotEmpty()) append(" id=").append(e.id)
+        append(" c=").append(e.cx).append(',').append(e.cy)
+        append(" b=").append(e.bounds.joinToString(","))
+        if (e.flags.isNotEmpty()) append(' ').append(e.flags)
+    }
+
+    private fun fileLine(f: FileEntry): String {
+        val t = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date(f.modifiedMs))
+        val sb = StringBuilder(if (f.isDir) "D " else "F ").append(f.path)
+        if (!f.isDir) sb.append("  ").append(human(f.size))
+        sb.append("  ").append(t)
+        if (f.imageWidth != null) sb.append("  ").append(f.imageWidth).append('x').append(f.imageHeight)
+        if (f.exifDate != null) sb.append("  exif=").append(f.exifDate)
+        return sb.toString()
+    }
+
+    private fun human(b: Long): String = when {
+        b >= 1L shl 30 -> String.format(Locale.US, "%.1fGB", b / 1073741824.0)
+        b >= 1L shl 20 -> String.format(Locale.US, "%.1fMB", b / 1048576.0)
+        b >= 1L shl 10 -> String.format(Locale.US, "%.1fKB", b / 1024.0)
+        else -> "${b}B"
+    }
+
+    companion object {
+        const val OFF_MESSAGE = A11Y_OFF_MESSAGE
+    }
+}

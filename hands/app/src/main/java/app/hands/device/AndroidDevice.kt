@@ -23,6 +23,7 @@ class AndroidDevice(
     private val config: DeviceConfig,
     private val recorder: RecorderApi,
     private val labels: GestureLabels = GestureLabels(),
+    private val feed: TouchFeed? = null,
 ) : DeviceApi {
 
     private class Engine(val svc: HandsAccessibilityService, labels: GestureLabels, indicators: () -> Boolean) {
@@ -110,24 +111,28 @@ class AndroidDevice(
 
     override suspend fun tap(x: Double, y: Double): ActionOutcome {
         val e = eng(); val m = mapper(e)
+        feed?.emit("tap", x.toInt(), y.toInt())
         e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
         return after(e, "Tapped (${fmt(x)}, ${fmt(y)})")
     }
 
     override suspend fun doubleTap(x: Double, y: Double): ActionOutcome {
         val e = eng(); val m = mapper(e)
+        feed?.emit("double", x.toInt(), y.toInt())
         e.gestures.doubleTap(m.toDeviceX(x), m.toDeviceY(y))
         return after(e, "Double-tapped (${fmt(x)}, ${fmt(y)})")
     }
 
     override suspend fun longPress(x: Double, y: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
+        feed?.emit("long", x.toInt(), y.toInt(), durMs = durationMs)
         e.gestures.longPress(m.toDeviceX(x), m.toDeviceY(y), durationMs)
         return after(e, "Long-pressed (${fmt(x)}, ${fmt(y)}) for ${durationMs}ms")
     }
 
     override suspend fun swipe(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
+        feed?.emit("swipe", x1.toInt(), y1.toInt(), x2.toInt(), y2.toInt(), durationMs)
         e.gestures.swipe(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
         return after(e, "Swiped (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
     }
@@ -147,12 +152,14 @@ class AndroidDevice(
         val span = distance ?: ((if (dx != 0.0) m.imageW else m.imageH) * 0.6)
         val sx = cx - dx * span / 2; val sy = cy - dy * span / 2
         val ex = cx + dx * span / 2; val ey = cy + dy * span / 2
+        feed?.emit("swipe", sx.toInt(), sy.toInt(), ex.toInt(), ey.toInt(), 350)
         e.gestures.swipe(m.toDeviceX(sx), m.toDeviceY(sy), m.toDeviceX(ex), m.toDeviceY(ey), 350)
         return after(e, "Scrolled $dir by ${span.toInt()}px")
     }
 
     override suspend fun drag(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
+        feed?.emit("swipe", x1.toInt(), y1.toInt(), x2.toInt(), y2.toInt(), durationMs + 400)
         e.gestures.drag(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
         return after(e, "Dragged (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
     }

@@ -9,4 +9,16 @@
     <string name="gesture_drag">سحب</string>
     <string name="gesture_pinch">قرص</string>
     <string name="gesture_type">كتابة</string>
+    <string name="notif_channel_active">حالة أيدي</string>
+    <string name="notif_channel_prompt">طلب تسجيل الشاشة</string>
+    <string name="notif_title">أيدي تعمل</string>
+    <string name="notif_state_local">محلي %1$s:%2$d</string>
+    <string name="notif_state_remote">الرابط المحلي والخارجي جاهز</string>
+    <string name="notif_state_no_wifi">لا يوجد اتصال Wi‑Fi</string>
+    <string name="notif_state_starting">جارٍ التشغيل…</string>
+    <string name="notif_state_error">خطأ: %1$s</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="notif_copy">نسخ الرابط</string>
+    <string name="notif_record_title">اسمح بتسجيل الشاشة</string>
+    <string name="notif_record_text">اضغط للموافقة، ثم اختر «ابدأ الآن».</string>
 </resources>
