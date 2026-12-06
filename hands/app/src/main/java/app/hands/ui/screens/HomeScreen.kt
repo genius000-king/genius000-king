@@ -66,8 +66,8 @@ import app.hands.ui.theme.HandsType
 import app.hands.ui.theme.LocalMotionEnabled
 
 @Composable
-fun HomeScreen(state: UiState, actions: UiActions, onSheet: (SheetKind) -> Unit, modifier: Modifier = Modifier) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+fun HomeScreen(state: UiState, actions: UiActions, onSheet: (SheetKind) -> Unit, modifier: Modifier = Modifier, initialConnTab: Int = 0) {
+    var tab by rememberSaveable { mutableIntStateOf(initialConnTab) }
     Column(
         modifier
             .fillMaxWidth()

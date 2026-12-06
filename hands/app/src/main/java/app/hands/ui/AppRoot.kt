@@ -49,6 +49,7 @@ fun AppRoot(
     onToastDone: () -> Unit = {},
     initialTab: Int = 0,
     initialSheet: SheetKind? = null,
+    initialConnTab: Int = 0,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     var sheet by remember { mutableStateOf(initialSheet) }
@@ -77,7 +78,7 @@ fun AppRoot(
                                 },
                                 label = "tabs",
                             ) { t ->
-                                if (t == 0) HomeScreen(state, actions, { lastSheet = it; sheet = it })
+                                if (t == 0) HomeScreen(state, actions, { lastSheet = it; sheet = it }, initialConnTab = initialConnTab)
                                 else ActivityScreen(state, actions)
                             }
                         }

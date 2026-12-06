@@ -5,12 +5,16 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+/** Roborazzi screenshot tests are opt-in: ./gradlew testDebugUnitTest -Pscreenshots -Proborazzi.test.record=true */
+val screenshots = providers.gradleProperty("screenshots").isPresent
+
 val hasReleaseKey = rootProject.file("keystore/hands-release.jks").exists() && keystoreProps.getProperty("storePassword") != null
 
 android {
@@ -68,8 +72,20 @@ android {
             )
         }
     }
-    testOptions { unitTests { isIncludeAndroidResources = true; isReturnDefaultValues = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+            all { it.maxHeapSize = "3g" }
+        }
+    }
+    if (screenshots) sourceSets.getByName("test").java.srcDir("src/screenshotTest/java")
     lint { abortOnError = true; checkReleaseBuilds = true }
+}
+
+configurations.matching { it.name.startsWith("test") || it.name.contains("UnitTest") }.configureEach {
+    // The native-graphics runtime is only needed for pixel rendering (-Pscreenshots); layout/semantics smoke tests run in LEGACY mode.
+    if (!screenshots) exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
 }
 
 dependencies {
@@ -92,5 +108,14 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.sshd.core)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    debugImplementation(libs.compose.ui.test.manifest)
+    if (screenshots) {
+        testImplementation(libs.roborazzi)
+        testImplementation(libs.roborazzi.compose)
+        testImplementation(libs.roborazzi.junit)
+    }
     testImplementation(libs.kotlinx.coroutines.test)
 }
