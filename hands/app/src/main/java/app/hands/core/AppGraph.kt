@@ -5,6 +5,7 @@ import app.hands.BuildConfig
 import app.hands.core.log.EventLog
 import app.hands.core.settings.Settings
 import app.hands.core.util.NetWatcher
+import app.hands.device.HandsAccessibilityService
 import app.hands.device.ScreenRecorder
 import app.hands.mcp.ServerController
 import app.hands.tunnel.TunnelManager
@@ -43,5 +44,11 @@ class AppGraph(val app: Context) {
 
     init {
         scope.launch { settings.ready() }
+        scope.launch {
+            settings.state.collect {
+                HandsAccessibilityService.indicatorsWanted = it.touchIndicators
+                HandsAccessibilityService.instance.value?.applyIndicatorSetting()
+            }
+        }
     }
 }

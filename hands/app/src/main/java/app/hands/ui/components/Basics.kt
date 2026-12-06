@@ -163,7 +163,10 @@ fun OutlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) { Text(text, style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, color = tint)) }
 }
 
-/** Segmented control with a single sliding spring indicator (shared, not per-item fade). */
+/**
+ * Segmented control with ONE sliding spring indicator (shared, not per-item fade). All segments share the
+ * widest segment's width (or split the available width when [fill]), so the indicator maths is exact in LTR and RTL.
+ */
 @Composable
 fun PillSegmented(
     options: List<String>,
@@ -171,6 +174,7 @@ fun PillSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     itemHeight: androidx.compose.ui.unit.Dp = 40.dp,
+    fill: Boolean = false,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var itemWidth by remember { mutableIntStateOf(0) }
@@ -195,7 +199,7 @@ fun PillSegmented(
                     .background(HandsColors.pill),
             )
         }
-        Row(Modifier.onSizeChanged { itemWidth = if (options.isNotEmpty()) it.width / options.size else 0 }) {
+        EqualWidthRow(fill = fill, onItemWidth = { itemWidth = it }) {
             options.forEachIndexed { i, label ->
                 val c by animateColorAsState(
                     if (i == selectedIndex) HandsColors.onPill else HandsColors.textPrimary,
@@ -204,15 +208,28 @@ fun PillSegmented(
                 Box(
                     Modifier
                         .height(itemHeight)
-                        .padding(0.dp)
                         .clip(HandsShapes.pill)
                         .pressable(role = Role.Tab, onClick = { onSelect(i) })
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(label, style = HandsType.label.copy(color = c, fontWeight = FontWeight.Medium, fontSize = 15.sp), maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EqualWidthRow(fill: Boolean, onItemWidth: (Int) -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = content) { measurables, constraints ->
+        val n = measurables.size.coerceAtLeast(1)
+        val natural = measurables.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) } ?: 0
+        val w = if (fill && constraints.hasBoundedWidth) constraints.maxWidth / n else natural.coerceAtMost(if (constraints.hasBoundedWidth) constraints.maxWidth / n else natural)
+        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, measurables.maxOf { m -> m.minIntrinsicHeight(w) })) }
+        onItemWidth(w)
+        layout(w * n, placeables.maxOfOrNull { it.height } ?: 0) {
+            placeables.forEachIndexed { i, p -> p.placeRelative(i * w, 0) }
         }
     }
 }

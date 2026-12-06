@@ -75,7 +75,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
     suspend fun setTouchIndicators(v: Boolean) { context.store.edit { it[K.touch] = v } }
     suspend fun setTunnelProvider(v: String) { context.store.edit { it[K.provider] = v } }
     suspend fun setScreenshotMaxSide(v: Int) { context.store.edit { it[K.maxSide] = v } }
-    suspend fun setLanguage(v: String) { context.store.edit { it[K.language] = v } }
+    suspend fun setLanguage(v: String) { app.hands.ui.LocaleHelper.save(context, v); context.store.edit { it[K.language] = v } }
     suspend fun setKeepRunning(v: Boolean) { context.store.edit { it[K.keep] = v } }
     suspend fun setRemoteEnabled(v: Boolean) { context.store.edit { it[K.remote] = v } }
     suspend fun setOnboardingDone(v: Boolean) { context.store.edit { it[K.onboarding] = v } }
