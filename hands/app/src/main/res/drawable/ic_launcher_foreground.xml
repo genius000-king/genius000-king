@@ -5,32 +5,62 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- faint cool glow behind the mark -->
-    <path android:pathData="M54,50m-36,0a36,36 0,1 1,72 0a36,36 0,1 1,-72 0">
+    <!-- cool glow behind the touch point -->
+    <path android:pathData="M52,56m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="radial"
-                android:centerX="54"
-                android:centerY="50"
-                android:gradientRadius="36"
-                android:startColor="#406C8CFF"
+                android:centerX="52"
+                android:centerY="56"
+                android:gradientRadius="42"
+                android:startColor="#476C8CFF"
                 android:endColor="#006C8CFF" />
         </aapt:attr>
     </path>
-    <!-- outer thin ring -->
+    <!-- contact bloom around the fingertip -->
+    <path android:pathData="M52,56m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="52"
+                android:centerY="56"
+                android:gradientRadius="16"
+                android:startColor="#40EFEDE7"
+                android:endColor="#00EFEDE7" />
+        </aapt:attr>
+    </path>
+    <!-- outer ripple: hairline, almost gone, brightest on the leading (left) side -->
     <path
-        android:pathData="M54,50m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
-        android:strokeColor="#66EFEDE7"
-        android:strokeWidth="1.4"
-        android:fillColor="#00000000" />
-    <!-- inner ring -->
+        android:pathData="M52,56m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0"
+        android:strokeWidth="0.55"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="sweep"
+                android:centerX="52"
+                android:centerY="56"
+                android:startColor="#00EFEDE7"
+                android:centerColor="#4DEFEDE7"
+                android:endColor="#00EFEDE7" />
+        </aapt:attr>
+    </path>
+    <!-- inner ripple: thin, fading round the circle -->
     <path
-        android:pathData="M54,50m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0"
-        android:strokeColor="#B3EFEDE7"
-        android:strokeWidth="2.4"
-        android:fillColor="#00000000" />
+        android:pathData="M52,56m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0"
+        android:strokeWidth="0.8"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="sweep"
+                android:centerX="52"
+                android:centerY="56"
+                android:startColor="#14EFEDE7"
+                android:centerColor="#B3EFEDE7"
+                android:endColor="#14EFEDE7" />
+        </aapt:attr>
+    </path>
     <!-- solid touch dot -->
     <path
-        android:pathData="M54,50m-8.5,0a8.5,8.5 0,1 1,17 0a8.5,8.5 0,1 1,-17 0"
+        android:pathData="M52,56m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
         android:fillColor="#EFEDE7" />
 </vector>

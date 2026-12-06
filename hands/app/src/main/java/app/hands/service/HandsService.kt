@@ -132,7 +132,7 @@ class HandsService : Service() {
         val conn = g.connection.value
         val last = g.eventLog.events.value.firstOrNull()
         val stateLine = when (state) {
-            is ServerState.Running -> if (conn.remoteUrl != null) getString(R.string.notif_state_remote) else if (conn.ip != null) getString(R.string.notif_state_local, conn.ip, state.port) else getString(R.string.notif_state_no_wifi)
+            is ServerState.Running -> if (conn.remoteUrl != null) getString(R.string.notif_state_remote) else if (conn.ip != null) getString(R.string.notif_state_local, conn.ip, state.port.toString()) else getString(R.string.notif_state_no_wifi)
             is ServerState.Error -> getString(R.string.notif_state_error, state.message)
             else -> getString(R.string.notif_state_starting)
         }

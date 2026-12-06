@@ -79,22 +79,6 @@ fun GlassCard(
     Column(m.padding(HandsDims.cardPadding), content = content)
 }
 
-/** Label (secondary) above value (primary, large), like the reference stat tiles. */
-@Composable
-fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(HandsShapes.card)
-            .background(HandsColors.surface, HandsShapes.card)
-            .border(1.dp, HandsColors.stroke, HandsShapes.card)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(label, style = HandsType.label, maxLines = 1)
-        Text(value, style = HandsType.headline.copy(fontSize = 22.sp), maxLines = 1)
-    }
-}
-
 @Composable
 fun CircleIconButton(
     icon: ImageVector,
@@ -164,8 +148,9 @@ fun OutlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /**
- * Segmented control with ONE sliding spring indicator (shared, not per-item fade). All segments share the
- * widest segment's width (or split the available width when [fill]), so the indicator maths is exact in LTR and RTL.
+ * Segmented control with ONE sliding spring indicator (shared, not per-item fade). Segments are equal width
+ * (the widest label, or the full width when [fill]); the indicator is drawn behind the row from the same
+ * measured width, with the x origin mirrored in RTL, so it always covers the selected item.
  */
 @Composable
 fun PillSegmented(
@@ -177,29 +162,29 @@ fun PillSegmented(
     fill: Boolean = false,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var itemWidth by remember { mutableIntStateOf(0) }
     val pos by animateFloatAsState(
         selectedIndex.toFloat(),
         if (LocalMotionEnabled.current) spring(Motion.SPRING_DAMPING, 330f) else androidx.compose.animation.core.snap(),
         label = "segPos",
     )
+    val n = options.size.coerceAtLeast(1)
     Box(
         modifier
             .clip(HandsShapes.pill)
             .border(1.dp, HandsColors.strokeStrong, HandsShapes.pill)
             .padding(4.dp),
     ) {
-        if (itemWidth > 0) {
-            Box(
-                Modifier
-                    .offset { IntOffset(((if (rtl) -pos else pos) * itemWidth).roundToInt(), 0) }
-                    .width(with(androidx.compose.ui.platform.LocalDensity.current) { itemWidth.toDp() })
-                    .height(itemHeight)
-                    .clip(HandsShapes.pill)
-                    .background(HandsColors.pill),
-            )
-        }
-        EqualWidthRow(fill = fill, onItemWidth = { itemWidth = it }) {
+        Row(
+            (if (fill) Modifier.fillMaxWidth() else Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max))
+                .drawBehind {
+                    val w = size.width / n
+                    val x = if (rtl) size.width - (pos + 1f) * w else pos * w
+                    drawRoundRect(
+                        HandsColors.pill, Offset(x, 0f), androidx.compose.ui.geometry.Size(w, size.height),
+                        androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+                    )
+                },
+        ) {
             options.forEachIndexed { i, label ->
                 val c by animateColorAsState(
                     if (i == selectedIndex) HandsColors.onPill else HandsColors.textPrimary,
@@ -207,6 +192,7 @@ fun PillSegmented(
                 )
                 Box(
                     Modifier
+                        .weight(1f)
                         .height(itemHeight)
                         .clip(HandsShapes.pill)
                         .pressable(role = Role.Tab, onClick = { onSelect(i) })
@@ -216,20 +202,6 @@ fun PillSegmented(
                     Text(label, style = HandsType.label.copy(color = c, fontWeight = FontWeight.Medium, fontSize = 15.sp), maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EqualWidthRow(fill: Boolean, onItemWidth: (Int) -> Unit, content: @Composable () -> Unit) {
-    androidx.compose.ui.layout.Layout(content = content) { measurables, constraints ->
-        val n = measurables.size.coerceAtLeast(1)
-        val natural = measurables.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) } ?: 0
-        val w = if (fill && constraints.hasBoundedWidth) constraints.maxWidth / n else natural.coerceAtMost(if (constraints.hasBoundedWidth) constraints.maxWidth / n else natural)
-        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, measurables.maxOf { m -> m.minIntrinsicHeight(w) })) }
-        onItemWidth(w)
-        layout(w * n, placeables.maxOfOrNull { it.height } ?: 0) {
-            placeables.forEachIndexed { i, p -> p.placeRelative(i * w, 0) }
         }
     }
 }
@@ -265,24 +237,18 @@ fun HandsToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: 
             .drawBehind {
                 val p = progress.coerceIn(0f, 1f)
                 drawRect(androidx.compose.ui.graphics.lerp(HandsColors.surfaceRaised, HandsColors.pill, p))
+                // thumb: travels toward the end edge (mirrored in RTL), drawn here so it can never be clipped/misplaced
+                val pad = 5.dp.toPx()
+                val d = thumb.toPx()
+                val xLtr = pad + (size.width - 2 * pad - d) * p
+                val x = if (rtl) size.width - d - xLtr else xLtr
+                drawCircle(
+                    androidx.compose.ui.graphics.lerp(HandsColors.toggleThumbOff, HandsColors.onPill, p),
+                    d / 2f, Offset(x + d / 2f, size.height / 2f),
+                )
             }
             .border(1.dp, HandsColors.strokeStrong, CircleShape)
             .pressable(role = Role.Switch, haptic = true, onClick = { onCheckedChange(!checked) })
             .semantics { if (label != null) contentDescription = label },
-    ) {
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 5.dp)
-                .offset {
-                    val travel = (trackW - thumb - 10.dp).toPx()
-                    IntOffset((travel * progress * (if (rtl) -1f else 1f)).roundToInt(), 0)
-                }
-                .size(thumb)
-                .background(
-                    androidx.compose.ui.graphics.lerp(HandsColors.toggleThumbOff, HandsColors.onPill, progress),
-                    CircleShape,
-                ),
-        )
-    }
+    )
 }

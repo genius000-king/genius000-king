@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
         override fun regenerateToken() { launch { g.settings.regenerateToken() } }
 
         override fun startRecording() {
-            if (!HandsService.isRunning) { toasts.value = getString(R.string.remote_needs_on); return }
+            if (!HandsService.isRunning) { toasts.value = getString(R.string.link_needs_on); return }
             launch { runCatching { g.recorder.start() } }
         }
         override fun stopRecording() { launch { runCatching { g.recorder.stop() } } }

@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -41,73 +42,96 @@ private fun loop(durationMs: Int, reverse: Boolean, from: Float = 0f, to: Float 
 }
 
 /**
- * 200dp power button. Off: dim outline. On: off-white core with breathing glow (2.8 s, scale 1 -> 1.04)
- * and two slowly expanding concentric rings. Toggling morphs through a springy progress value.
+ * 150dp power button. Off: dark glass disc, hairline rim, dim icon. On: softly glowing off-white core with a thin
+ * luminous rim, breathing glow (2.8 s, scale 1 -> 1.04) and two faint expanding rings. Toggling morphs through a
+ * springy progress value; every animated value is read inside the draw lambda (no recomposition per frame).
  */
 @Composable
 fun PowerOrb(on: Boolean, busy: Boolean, onToggle: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(if (on) 1f else 0f, spring(0.62f, 260f), label = "orbOn")
     val breathe = loop(2800, true, 0f, 1f, FastOutSlowInEasing)
-    val ringA = loop(6000, false)
+    val ringA = loop(5600, false)
     val spin = loop(1300, false)
     Box(
         modifier
-            .size(250.dp)
+            .size(166.dp)
             .semantics { this.contentDescription = contentDescription }
             .pressable(haptic = true, onClick = onToggle),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(250.dp)) {
-            val p = progress
-            val c = Offset(size.width / 2, size.height / 2)
-            val base = 100.dp.toPx()
-            val pc = p.coerceIn(0f, 1.2f)
-            val on01 = p.coerceIn(0f, 1f)
+        Canvas(Modifier.requiredSize(230.dp)) {
+            val on01 = progress.coerceIn(0f, 1f)
             val b = breathe.value
+            val c = Offset(size.width / 2, size.height / 2)
+            val r = 75.dp.toPx() * (1f + 0.04f * b * on01)
+            val hair = 1.dp.toPx()
 
-            // glow
+            // soft halo behind the disc
             if (on01 > 0.01f) {
-                val gr = base * (1.35f + 0.08f * b)
+                val gr = r * 1.75f
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(HandsColors.pill.copy(alpha = 0.20f * on01 * (0.65f + 0.35f * b)), HandsColors.glowCool.copy(alpha = 0.10f * on01), Color.Transparent),
-                        c, gr,
-                    ),
-                    gr, c,
+                        0f to HandsColors.pill.copy(alpha = 0.24f * on01 * (0.7f + 0.3f * b)),
+                        0.45f to Color(0xFF6C8CFF).copy(alpha = 0.14f * on01),
+                        1f to Color.Transparent,
+                        center = c, radius = gr,
+                    ), gr, c,
                 )
+                // faint expanding rings
+                for (k in 0..1) {
+                    val t = (ringA.value + k * 0.5f) % 1f
+                    drawCircle(HandsColors.pill.copy(alpha = 0.16f * (1f - t) * on01), r * (1.06f + 0.34f * t), c, style = Stroke(hair))
+                }
             }
-            // expanding rings
-            if (on01 > 0.01f) for (k in 0..1) {
-                val t = (ringA.value + k * 0.5f) % 1f
-                val r = base * (1.0f + 0.32f * t)
-                drawCircle(HandsColors.pill.copy(alpha = 0.20f * (1f - t) * on01), r, c, style = Stroke(1.5.dp.toPx()))
-            }
-            // outline
-            drawCircle(lerp(HandsColors.strokeStrong, HandsColors.pill.copy(alpha = 0.28f), on01), base, c, style = Stroke(1.5.dp.toPx()))
-            // body: dark glassy disc fading into an off-white core
-            val discR = base - 10.dp.toPx()
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF202022), Color(0xFF131314)), c, discR), discR, c)
-            val coreR = discR * (0.62f + 0.18f * pc.coerceAtMost(1.15f)) * (1f + 0.04f * b * on01)
+            // body: dark glass -> luminous off-white
+            val glassTop = Color(0xFF232326)
+            val glassBottom = Color(0xFF101011)
+            val coreTop = Color(0xFFF7F5EF)
+            val coreBottom = Color(0xFFDEDBD2)
+            drawCircle(
+                Brush.linearGradient(
+                    listOf(lerp(glassTop, coreTop, on01), lerp(glassBottom, coreBottom, on01)),
+                    Offset(c.x - r * 0.5f, c.y - r), Offset(c.x + r * 0.5f, c.y + r),
+                ),
+                r, c,
+            )
+            // inner light
             drawCircle(
                 Brush.radialGradient(
-                    listOf(lerp(Color(0xFF1B1B1D), Color(0xFFF6F4EE), on01), lerp(Color(0xFF161617), HandsColors.pill, on01)),
-                    c, coreR,
+                    listOf(Color.White.copy(alpha = 0.10f + 0.35f * on01), Color.Transparent),
+                    Offset(c.x - r * 0.25f, c.y - r * 0.45f), r * 0.9f,
                 ),
-                coreR, c,
+                r, c,
             )
-            // busy sweep
+            // rim: hairline when off, thin luminous when on
+            drawCircle(
+                Brush.sweepGradient(
+                    listOf(
+                        Color.White.copy(alpha = lerpF(0.24f, 0.95f, on01)),
+                        Color.White.copy(alpha = lerpF(0.06f, 0.55f, on01)),
+                        Color.White.copy(alpha = lerpF(0.14f, 0.8f, on01)),
+                        Color.White.copy(alpha = lerpF(0.06f, 0.55f, on01)),
+                        Color.White.copy(alpha = lerpF(0.24f, 0.95f, on01)),
+                    ),
+                    c,
+                ),
+                r - hair / 2, c, style = Stroke(lerpF(hair, 1.6.dp.toPx(), on01)),
+            )
             if (busy) {
                 drawArc(
-                    HandsColors.pill.copy(alpha = 0.8f), spin.value * 360f, 70f, false,
-                    topLeft = Offset(c.x - base, c.y - base), size = androidx.compose.ui.geometry.Size(base * 2, base * 2),
-                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
+                    HandsColors.pill.copy(alpha = 0.85f), spin.value * 360f, 70f, false,
+                    topLeft = Offset(c.x - r - 8.dp.toPx(), c.y - r - 8.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size((r + 8.dp.toPx()) * 2, (r + 8.dp.toPx()) * 2),
+                    style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
         }
         Icon(
             HandsIcons.Power, null,
-            tint = lerp(HandsColors.textTertiary, HandsColors.onPill, progress.coerceIn(0f, 1f)),
-            modifier = Modifier.size(60.dp),
+            tint = lerp(Color(0xFF7A7A80), HandsColors.onPill, progress.coerceIn(0f, 1f)),
+            modifier = Modifier.size(44.dp),
         )
     }
 }
+
+private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t

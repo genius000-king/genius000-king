@@ -20,6 +20,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -52,22 +56,32 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.delay
 
-/** Mini version of the launcher mark: dark tile, cool glow, dot and two thinning rings. */
+/** Launcher mark on its dark tile: same geometry as `ic_launcher_foreground` (108 grid, dot at 52,56). */
 @Composable
 fun AppMark(size: Dp = 36.dp, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(size * 0.3f)
     Canvas(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.28f))
+            .clip(shape)
             .background(Color(0xFF111112))
-            .border(1.dp, HandsColors.stroke, RoundedCornerShape(size * 0.28f)),
+            .border(1.dp, HandsColors.stroke, shape),
     ) {
-        val c = Offset(this.size.width / 2, this.size.height * 0.46f)
-        val u = this.size.minDimension
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF6C8CFF).copy(alpha = 0.30f), Color.Transparent), c, u * 0.55f), u * 0.55f, c)
-        drawCircle(HandsColors.pill.copy(alpha = 0.35f), u * 0.33f, c, style = Stroke(u * 0.022f))
-        drawCircle(HandsColors.pill.copy(alpha = 0.65f), u * 0.23f, c, style = Stroke(u * 0.035f))
-        drawCircle(HandsColors.pill, u * 0.105f, c)
+        val k = this.size.minDimension / 108f
+        val c = Offset(52f * k, 56f * k)
+        val tile = Color(0xFF2A2A2E)
+        drawCircle(Brush.radialGradient(listOf(tile, Color.Transparent), Offset(54f * k, 48f * k), 64f * k), 64f * k, Offset(54f * k, 48f * k))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF6C8CFF).copy(alpha = 0.22f), Color.Transparent), c, 40f * k), 40f * k, c)
+        drawCircle(Brush.radialGradient(listOf(HandsColors.pill.copy(alpha = 0.2f), Color.Transparent), c, 15f * k), 15f * k, c)
+        val hair = maxOf(0.7.dp.toPx(), 0.6f * k)
+        val p = HandsColors.pill
+        fun ripple(r: Float, dim: Float, bright: Float, w: Float) = drawCircle(
+            Brush.sweepGradient(listOf(p.copy(alpha = dim), p.copy(alpha = bright), p.copy(alpha = dim)), c),
+            r * k, c, style = Stroke(w),
+        )
+        ripple(31f, 0f, 0.30f, hair * 0.8f)
+        ripple(20f, 0.08f, 0.70f, hair * 1.2f)
+        drawCircle(p, 8f * k, c)
     }
 }
 
@@ -158,3 +172,29 @@ fun shimmerAlpha(): Float {
     val t = rememberInfiniteTransition(label = "shimmer")
     return t.animateFloat(0.45f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "shimmerA").value
 }
+
+/** Title row with a rotating chevron that expands/collapses [content] with a spring. */
+@Composable
+fun Collapsible(title: String, modifier: Modifier = Modifier, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(initiallyOpen) }
+    val rot by animateFloatAsState(if (open) 180f else 0f, spring(0.82f, 380f), label = "chev")
+    androidx.compose.foundation.layout.Column(
+        modifier
+            .androidxFill()
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.dp, HandsColors.stroke, RoundedCornerShape(20.dp))
+            .animateContentSize(spring(0.85f, 380f)),
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.androidxFill().pressable { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        ) {
+            androidx.compose.material3.Text(title, style = app.hands.ui.theme.HandsType.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
+            Icon(HandsIcons.ChevronDown, null, tint = HandsColors.textSecondary, modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rot })
+        }
+        if (open) androidx.compose.foundation.layout.Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { content() }
+    }
+}
+
+private fun Modifier.androidxFill(): Modifier = this.then(Modifier.fillMaxWidth())

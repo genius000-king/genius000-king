@@ -48,86 +48,141 @@ import app.hands.ui.components.OutlinePill
 import app.hands.ui.components.PillSegmented
 import app.hands.ui.components.QrCode
 import app.hands.ui.components.enter
+import app.hands.ui.components.pressable
 import app.hands.ui.theme.HandsColors
 import app.hands.ui.theme.HandsShapes
 import app.hands.ui.theme.HandsType
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
+import app.hands.device.ScreenRecorder
+import app.hands.ui.Formatters
+import app.hands.ui.components.Collapsible
+import app.hands.ui.components.shimmerAlpha
+import app.hands.ui.theme.LocalMotionEnabled
 
 /** Best link to hand out: the public URL when the tunnel is up, otherwise the LAN URL. */
 fun UiState.bestUrl(): String? = remoteUrl ?: localUrl
 
+/** Masked, single-line, copyable box. Copies [full] (never the masked text). */
 @Composable
-private fun CodeBox(text: String, actions: UiActions, modifier: Modifier = Modifier) {
+private fun CodeBox(display: String, full: String, actions: UiActions, modifier: Modifier = Modifier, lines: Int = 1) {
     Row(
         modifier
             .fillMaxWidth()
             .clip(HandsShapes.inner)
             .background(HandsColors.surfaceRaised)
             .border(1.dp, HandsColors.stroke, HandsShapes.inner)
-            .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+            .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text, style = HandsType.mono.copy(fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp), textDirection = TextDirection.Ltr), modifier = Modifier.weight(1f).padding(vertical = 4.dp))
-        CopyButton({ actions.copy(text) }, stringResource(R.string.conn_copy), size = 40.dp)
-    }
-}
-
-@Composable
-private fun Snippet(title: String, body: String?, hint: String?, actions: UiActions, index: Int) {
-    Column(Modifier.enter(index).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = HandsType.body.copy(fontWeight = FontWeight.SemiBold))
-        if (hint != null) Text(hint, style = HandsType.caption)
-        if (body != null) CodeBox(body, actions)
+        Text(
+            display,
+            style = HandsType.mono.copy(fontSize = 12.5.sp, textDirection = TextDirection.Ltr),
+            maxLines = lines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+        )
+        CopyButton({ actions.copy(full) }, stringResource(R.string.link_copy), size = 40.dp)
     }
 }
 
 @Composable
 fun ConnectSheetContent(state: UiState, actions: UiActions) {
-    val local = state.localUrl
-    val remote = state.remoteUrl
-    val urls = remember(local, remote) { listOfNotNull(remote?.let { 1 }, local?.let { 0 }) }
-    var pick by remember { mutableStateOf(0) }
-    val url: String? = when {
-        remote != null && local != null -> if (pick == 0) remote else local
-        else -> remote ?: local
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    val url = state.bestUrl()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (url == null) {
             Text(stringResource(R.string.connect_no_link), style = HandsType.body.copy(color = HandsColors.textSecondary))
-        } else {
-            if (remote != null && local != null) {
-                PillSegmented(listOf(stringResource(R.string.conn_remote), stringResource(R.string.conn_local)), pick, { pick = it }, fill = true, modifier = Modifier.fillMaxWidth())
-            }
-            Snippet(stringResource(R.string.connect_claude_code), Links.claudeCode(url), null, actions, 0)
-            Snippet(stringResource(R.string.connect_json), Links.json(url), null, actions, 1)
-            Snippet(
-                stringResource(R.string.connect_claude_ai),
-                remote,
-                stringResource(if (remote != null) R.string.connect_claude_ai_steps else R.string.connect_need_remote),
-                actions, 2,
+            return@Column
+        }
+        QrCode(url, size = 190.dp, modifier = Modifier.enter(0))
+        CodeBox(Links.display(url), url, actions, Modifier.enter(1), lines = 2)
+        val cmd = Links.claudeCode(url)
+        Collapsible(stringResource(R.string.connect_claude_code), Modifier.enter(2)) {
+            CodeBox(Links.claudeCode(Links.maskMiddle(url)), cmd, actions, lines = 3)
+        }
+        Text(stringResource(R.string.connect_mcp_note), style = HandsType.caption.copy(color = HandsColors.textSecondary), textAlign = TextAlign.Center, modifier = Modifier.enter(3))
+        val live = Links.live(url.substringBefore("/mcp/"), state.settings.token)
+        Box(Modifier.clip(HandsShapes.pill).pressable { actions.openLive(live) }.padding(horizontal = 14.dp, vertical = 8.dp).enter(4)) {
+            Text(stringResource(R.string.connect_watch_live), style = HandsType.label.copy(color = HandsColors.textPrimary))
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Activity (log) sheet
+
+@Composable
+fun LogSheetContent(state: UiState, actions: UiActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        RecordCard(state, actions)
+        if (state.events.isEmpty()) {
+            val a = shimmerAlpha()
+            Text(
+                stringResource(R.string.live_empty),
+                style = HandsType.caption.copy(color = HandsColors.textSecondary.copy(alpha = 0.6f + 0.4f * a)),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
             )
-            Column(Modifier.enter(3).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                QrCode(url, size = 200.dp)
-                Text(stringResource(R.string.qr_title), style = HandsType.caption)
+        } else state.events.take(40).forEach { e -> androidx.compose.runtime.key(e.id) { EventRow(e, compact = false) } }
+    }
+}
+
+@Composable
+@android.annotation.SuppressLint("UnusedContentLambdaTargetStateParameter")
+private fun RecordCard(state: UiState, actions: UiActions) {
+    val rec = state.recording
+    val recording = rec is ScreenRecorder.State.Recording
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(HandsShapes.inner)
+            .background(HandsColors.surfaceRaised)
+            .border(1.dp, if (recording) HandsColors.danger.copy(alpha = 0.35f) else HandsColors.stroke, HandsShapes.inner)
+            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.record_title), style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), maxLines = 1)
+            if (recording) {
+                val tick by rememberNowMs() // ticks once a second; elapsed itself uses the monotonic clock
+                Text(Formatters.uptime(tick.let { android.os.SystemClock.elapsedRealtime() - (rec as ScreenRecorder.State.Recording).startedAtElapsed }), style = HandsType.mono.copy(color = HandsColors.danger, fontSize = 12.5.sp))
+            } else if (rec == ScreenRecorder.State.WaitingPermission) {
+                Text(stringResource(R.string.record_waiting), style = HandsType.caption)
+            } else if (state.hasLastVideo) {
+                Box(Modifier.clip(HandsShapes.pill).pressable { actions.openLastVideo() }) { Text(stringResource(R.string.record_open), style = HandsType.caption.copy(color = HandsColors.textPrimary)) }
             }
-            val base = url.substringBefore("/mcp/")
-            val live = Links.live(base, state.settings.token)
-            Snippet(stringResource(R.string.connect_watch_live), live, null, actions, 4)
+        }
+        if (rec != ScreenRecorder.State.WaitingPermission) AnimatedContent(
+            recording, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "recBtn",
+        ) { r ->
+            Row(
+                Modifier
+                    .height(44.dp)
+                    .clip(HandsShapes.pill)
+                    .border(1.dp, if (r) HandsColors.danger.copy(alpha = 0.6f) else HandsColors.strokeStrong, HandsShapes.pill)
+                    .pressable(haptic = true) { if (r) actions.stopRecording() else actions.startRecording() }
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RecDot(pulsing = r)
+                Text(stringResource(if (r) R.string.record_stop else R.string.record_start), style = HandsType.label.copy(color = HandsColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp), maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-fun QrSheetContent(state: UiState, actions: UiActions) {
-    val url = state.bestUrl()
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (url == null) Text(stringResource(R.string.connect_no_link), style = HandsType.body.copy(color = HandsColors.textSecondary))
-        else {
-            QrCode(url, size = 260.dp)
-            Text(stringResource(R.string.qr_title), style = HandsType.caption)
-            CodeBox(url, actions)
-        }
-    }
+private fun RecDot(pulsing: Boolean) {
+    val a = if (pulsing && LocalMotionEnabled.current) rememberInfiniteTransition(label = "rec").animateFloat(
+        0.35f, 1f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse), label = "recA",
+    ).value else 1f
+    Box(Modifier.size(9.dp).background(HandsColors.danger.copy(alpha = a), CircleShape))
 }
 
 // ------------------------------------------------------------------ Settings
@@ -155,36 +210,38 @@ private fun SettingBlock(title: String, content: @Composable () -> Unit) {
 fun SettingsSheetContent(state: UiState, actions: UiActions) {
     val s = state.settings
     var confirm by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SettingRow(stringResource(R.string.set_port), stringResource(R.string.set_port_hint)) { PortField(s.port, actions::setPort) }
-        SettingRow(stringResource(R.string.set_indicators), stringResource(R.string.set_indicators_sub)) { HandsToggle(s.touchIndicators, actions::setTouchIndicators) }
-        SettingRow(stringResource(R.string.set_keep), stringResource(R.string.set_keep_sub)) { HandsToggle(s.keepRunning, actions::setKeepRunning) }
-        SettingBlock(stringResource(R.string.set_provider)) {
-            val ids = TunnelProviders.all
-            PillSegmented(ids.map { TunnelProviders.byId(it).displayName }, ids.indexOf(s.tunnelProvider).coerceAtLeast(0), { actions.setProvider(ids[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
-        }
-        SettingBlock(stringResource(R.string.set_quality)) {
-            val sizes = listOf(1080, 1600, 2400)
-            PillSegmented(sizes.map { "$it" }, sizes.indexOf(s.screenshotMaxSide).coerceAtLeast(0), { actions.setMaxSide(sizes[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingRow(stringResource(R.string.set_indicators)) { HandsToggle(s.touchIndicators, actions::setTouchIndicators, label = stringResource(R.string.set_indicators)) }
         SettingBlock(stringResource(R.string.set_language)) {
             val langs = listOf("system", "ar", "en")
             PillSegmented(listOf(stringResource(R.string.lang_system), "العربية", "English"), langs.indexOf(s.language).coerceAtLeast(0), { actions.setLanguage(langs[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
         }
-        SettingBlock(stringResource(R.string.set_token)) {
-            AnimatedContent(confirm, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "regen") { c ->
-                if (!c) OutlinePill(stringResource(R.string.set_token_regen), { confirm = true }, Modifier.fillMaxWidth(), tint = HandsColors.danger)
-                else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.set_token_confirm), style = HandsType.caption.copy(color = HandsColors.warning))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinePill(stringResource(R.string.cancel), { confirm = false }, Modifier.weight(1f))
-                        OutlinePill(stringResource(R.string.confirm_regen), { confirm = false; actions.regenerateToken() }, Modifier.weight(1f), tint = HandsColors.danger)
-                    }
+        AnimatedContent(confirm, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "regen") { c ->
+            if (!c) OutlinePill(stringResource(R.string.set_token_regen), { confirm = true }, Modifier.fillMaxWidth(), tint = HandsColors.danger)
+            else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.set_token_confirm), style = HandsType.caption.copy(color = HandsColors.warning))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinePill(stringResource(R.string.cancel), { confirm = false }, Modifier.weight(1f))
+                    OutlinePill(stringResource(R.string.confirm_regen), { confirm = false; actions.regenerateToken() }, Modifier.weight(1f), tint = HandsColors.danger)
                 }
             }
         }
-        OutlinePill(stringResource(R.string.set_setup), actions::reopenOnboarding, Modifier.fillMaxWidth().padding(top = 6.dp))
-        Text(stringResource(R.string.about_text, state.version), style = HandsType.caption.copy(color = HandsColors.textTertiary), modifier = Modifier.padding(top = 10.dp), textAlign = TextAlign.Start)
+        Collapsible(stringResource(R.string.set_advanced)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingRow(stringResource(R.string.set_port)) { PortField(s.port, actions::setPort) }
+                SettingRow(stringResource(R.string.set_keep)) { HandsToggle(s.keepRunning, actions::setKeepRunning, label = stringResource(R.string.set_keep)) }
+                SettingBlock(stringResource(R.string.set_provider)) {
+                    val ids = TunnelProviders.all
+                    PillSegmented(ids.map { TunnelProviders.byId(it).displayName }, ids.indexOf(s.tunnelProvider).coerceAtLeast(0), { actions.setProvider(ids[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
+                }
+                SettingBlock(stringResource(R.string.set_quality)) {
+                    val sizes = listOf(1080, 1600, 2400)
+                    PillSegmented(sizes.map { "$it" }, sizes.indexOf(s.screenshotMaxSide).coerceAtLeast(0), { actions.setMaxSide(sizes[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinePill(stringResource(R.string.set_setup), actions::reopenOnboarding, Modifier.fillMaxWidth().padding(top = 6.dp))
+                Text(stringResource(R.string.about_text, state.version), style = HandsType.caption.copy(color = HandsColors.textTertiary), modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.Start)
+            }
+        }
     }
 }
 

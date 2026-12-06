@@ -16,7 +16,7 @@ data class Perms(
 
 enum class PermKind { Accessibility, Notifications, Battery, Files }
 
-enum class SheetKind { Connect, Settings, Qr }
+enum class SheetKind { Connect, Settings, Log }
 
 /** Everything the screens render. Plain data so Roborazzi tests can feed any combination. */
 data class UiState(

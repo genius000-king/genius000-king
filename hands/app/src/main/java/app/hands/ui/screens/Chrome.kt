@@ -52,30 +52,6 @@ fun rememberNowMs(tickMs: Long = 1000): State<Long> {
     }
 }
 
-/** Rounded container: app mark + name (start), tab pill (middle), circle menu button (end) - like the reference header. */
-@Composable
-fun TopBar(tab: Int, onTab: (Int) -> Unit, onMenu: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(HandsShapes.pill)
-            .background(Color0.copy(alpha = 0.75f))
-            .border(1.dp, HandsColors.stroke, HandsShapes.pill)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppMark(38.dp)
-            Text(stringResource(R.string.app_name), style = HandsType.headline.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 1)
-        }
-        PillSegmented(listOf(stringResource(R.string.tab_control), stringResource(R.string.tab_activity)), tab, onTab, itemHeight = 38.dp)
-        CircleIconButton(HandsIcons.Sliders, stringResource(R.string.menu_cd), onMenu, size = 46.dp)
-    }
-}
-
-private val Color0 = androidx.compose.ui.graphics.Color(0xFF0D0D0E)
-
 /** Glass toast that drops in from the top and leaves after ~3.2 s. */
 @Composable
 fun BoxScope.HandsToast(message: String?, onDone: () -> Unit) {

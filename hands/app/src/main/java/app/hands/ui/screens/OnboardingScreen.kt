@@ -1,13 +1,19 @@
 package app.hands.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,26 +22,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.hands.R
 import app.hands.ui.PermKind
 import app.hands.ui.UiActions
@@ -50,73 +64,135 @@ import app.hands.ui.theme.HandsColors
 import app.hands.ui.theme.HandsShapes
 import app.hands.ui.theme.HandsType
 import app.hands.ui.theme.LocalMotionEnabled
+import kotlinx.coroutines.delay
 
-private enum class Tag(val res: Int) { Required(R.string.tag_required), Recommended(R.string.tag_recommended), Optional(R.string.tag_optional) }
+private class Step(val kind: PermKind, val icon: ImageVector, val title: Int, val why: Int, val tag: Int?)
 
+private val steps = listOf(
+    Step(PermKind.Accessibility, HandsIcons.Accessibility, R.string.perm_a11y_title, R.string.perm_a11y_why, R.string.tag_required),
+    Step(PermKind.Notifications, HandsIcons.Bell, R.string.perm_notif_title, R.string.perm_notif_why, null),
+    Step(PermKind.Battery, HandsIcons.Battery, R.string.perm_batt_title, R.string.perm_batt_why, null),
+    Step(PermKind.Files, HandsIcons.Folder, R.string.perm_files_title, R.string.perm_files_why, R.string.tag_optional),
+)
+
+private fun UiState.granted(k: PermKind) = when (k) {
+    PermKind.Accessibility -> perms.accessibility
+    PermKind.Notifications -> perms.notifications
+    PermKind.Battery -> perms.battery
+    PermKind.Files -> perms.files
+}
+
+/** One permission at a time. Auto-advances (with an animation) when granted; ends on a check and lands on the main screen. */
 @Composable
-fun OnboardingScreen(state: UiState, actions: UiActions, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 24.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(Modifier.enter(0), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppMark(56.dp)
-                Text(stringResource(R.string.onb_title), style = HandsType.display)
-                Text(stringResource(R.string.onb_sub), style = HandsType.body.copy(color = HandsColors.textSecondary))
-            }
-            PermCard(HandsIcons.Accessibility, R.string.perm_a11y_title, R.string.perm_a11y_why, Tag.Required, state.perms.accessibility, { actions.grant(PermKind.Accessibility) }, Modifier.enter(1))
-            PermCard(HandsIcons.Bell, R.string.perm_notif_title, R.string.perm_notif_why, Tag.Recommended, state.perms.notifications, { actions.grant(PermKind.Notifications) }, Modifier.enter(2))
-            PermCard(HandsIcons.Battery, R.string.perm_batt_title, R.string.perm_batt_why, Tag.Recommended, state.perms.battery, { actions.grant(PermKind.Battery) }, Modifier.enter(3))
-            PermCard(HandsIcons.Folder, R.string.perm_files_title, R.string.perm_files_why, Tag.Optional, state.perms.files, { actions.grant(PermKind.Files) }, Modifier.enter(4))
-            Text(stringResource(R.string.onb_privacy), style = HandsType.caption.copy(color = HandsColors.textTertiary), modifier = Modifier.enter(5).padding(horizontal = 6.dp, vertical = 4.dp))
+fun OnboardingScreen(state: UiState, actions: UiActions, modifier: Modifier = Modifier, initialStep: Int = -1) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val n = steps.size
+    var step by remember { mutableIntStateOf(if (initialStep >= 0) initialStep else steps.indexOfFirst { !state.granted(it.kind) }.let { if (it < 0) n else it }) }
+    val done = step >= n
+    val currentGranted = !done && state.granted(steps[step].kind)
+    LaunchedEffect(step, currentGranted) {
+        if (!done && currentGranted) { delay(1500); step++ }
+        else if (done) { delay(1600); actions.finishOnboarding() }
+    }
+    Column(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            AppMark(40.dp)
+            Dots(step.coerceAtMost(n - 1), n, allDone = done)
+            Box(Modifier.size(40.dp))
         }
-        Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp).enter(6)) {
-            PrimaryPill(stringResource(R.string.onb_continue), actions::finishOnboarding, enabled = state.perms.accessibility)
+        AnimatedContent(
+            step,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                val dir = if (rtl) -1 else 1
+                (slideInHorizontally(spring(0.9f, 380f)) { dir * it / 3 } + fadeIn(tween(240))) togetherWith
+                    (slideOutHorizontally(tween(200)) { -dir * it / 3 } + fadeOut(tween(140)))
+            },
+            label = "onbStep",
+        ) { s ->
+            if (s >= n) DonePage() else StepPage(steps[s], state.granted(steps[s].kind), actions, s, onSkip = { step = s + 1 })
         }
     }
 }
 
+@Composable
+private fun Dots(current: Int, n: Int, allDone: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until n) {
+            val active = i == current && !allDone
+            val w by animateDpAsState(if (active) 22.dp else 6.dp, spring(0.82f, 380f), label = "dotW")
+            val c by animateColorAsState(if (active || i < current || allDone) HandsColors.pill else HandsColors.strokeStrong, tween(220), label = "dotC")
+            Box(Modifier.size(w, 6.dp).background(c, CircleShape))
+        }
+    }
+}
 
 @Composable
-private fun PermCard(icon: ImageVector, title: Int, why: Int, tag: Tag, granted: Boolean, onGrant: () -> Unit, modifier: Modifier) {
-    val motion = LocalMotionEnabled.current
-    val glow = remember { Animatable(0f) }
-    var first = remember { booleanArrayOf(true) }
-    LaunchedEffect(granted) {
-        if (first[0]) { first[0] = false; return@LaunchedEffect }
-        if (granted) { glow.snapTo(1f); glow.animateTo(0f, tween(if (motion) 1400 else 0)) }
-    }
-    val border = lerp(HandsColors.stroke, HandsColors.success.copy(alpha = 0.7f), glow.value)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(HandsShapes.card)
-            .background(lerp(HandsColors.surface, androidx.compose.ui.graphics.Color(0xFF18221C), glow.value * 0.7f))
-            .border(1.dp, border, HandsShapes.card)
-            .padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(HandsColors.surfaceRaised).border(1.dp, HandsColors.stroke, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = HandsColors.textPrimary, modifier = Modifier.size(22.dp))
+private fun StepPage(step: Step, granted: Boolean, actions: UiActions, index: Int, onSkip: () -> Unit) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            BigIcon(step.icon, granted, Modifier.enter(0))
+            Box(Modifier.height(30.dp))
+            Text(stringResource(step.title), style = HandsType.title.copy(fontSize = 28.sp), textAlign = TextAlign.Center, modifier = Modifier.enter(1))
+            if (step.tag != null) Text(
+                stringResource(step.tag),
+                style = HandsType.caption.copy(color = if (index == 0) HandsColors.warning else HandsColors.textTertiary, fontWeight = FontWeight.Medium),
+                modifier = Modifier.padding(top = 8.dp).enter(2),
+            )
+            Text(
+                stringResource(step.why), style = HandsType.body.copy(color = HandsColors.textSecondary), textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp, start = 12.dp, end = 12.dp).enter(2),
+            )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(title), style = HandsType.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+        Column(Modifier.fillMaxWidth().padding(bottom = 18.dp).enter(3), horizontalAlignment = Alignment.CenterHorizontally) {
+            PrimaryPill(stringResource(R.string.grant), { actions.grant(step.kind) }, enabled = !granted)
+            Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) {
+                if (index != 0 && !granted) {
+                    Box(Modifier.clip(HandsShapes.pill).pressable(onClick = onSkip).padding(horizontal = 20.dp, vertical = 10.dp)) {
+                        Text(stringResource(R.string.skip), style = HandsType.label.copy(color = HandsColors.textSecondary, fontSize = 15.sp))
+                    }
+                }
             }
-            Text(stringResource(tag.res), style = HandsType.caption.copy(color = if (tag == Tag.Required) HandsColors.warning else HandsColors.textTertiary))
-            Text(stringResource(why), style = HandsType.caption)
         }
-        AnimatedContent(
-            granted,
-            transitionSpec = { (fadeIn(tween(180)) + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut(tween(120)) + scaleOut(targetScale = 0.6f)) },
-            label = "grantMorph",
-        ) { g ->
-            if (g) AnimatedCheck(true, 44.dp)
-            else Box(
-                Modifier.clip(HandsShapes.pill).background(HandsColors.pill).pressable(haptic = true, onClick = onGrant).padding(horizontal = 20.dp, vertical = 11.dp),
-            ) { Text(stringResource(R.string.grant), style = HandsType.label.copy(color = HandsColors.onPill, fontWeight = FontWeight.SemiBold)) }
+    }
+}
+
+@Composable
+private fun BigIcon(icon: ImageVector, granted: Boolean, modifier: Modifier = Modifier) {
+    val glow = if (granted) HandsColors.success else Color(0xFF6C8CFF)
+    Box(modifier.size(220.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(220.dp)) {
+            val c = Offset(size.width / 2, size.height / 2)
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.20f), Color.Transparent), c, size.width / 2), size.width / 2, c)
+            drawCircle(Color.White.copy(alpha = 0.05f), 78.dp.toPx(), c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         }
+        Box(
+            Modifier.size(132.dp).clip(CircleShape).let { if (granted) it else it.background(HandsColors.surfaceRaised).border(1.dp, HandsColors.strokeStrong, CircleShape) },
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                granted,
+                transitionSpec = { (fadeIn(tween(180)) + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut(tween(120)) + scaleOut(targetScale = 0.6f)) },
+                label = "bigIcon",
+            ) { g ->
+                if (g) AnimatedCheck(true, 132.dp) else Icon(icon, null, tint = HandsColors.textPrimary, modifier = Modifier.size(52.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DonePage() {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val motion = LocalMotionEnabled.current
+        Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(220.dp)) {
+                val c = Offset(size.width / 2, size.height / 2)
+                drawCircle(Brush.radialGradient(listOf(HandsColors.success.copy(alpha = 0.22f), Color.Transparent), c, size.width / 2), size.width / 2, c)
+            }
+            AnimatedCheck(true, 132.dp)
+        }
+        Box(Modifier.height(24.dp))
+        Text(stringResource(R.string.onb_done), style = HandsType.title.copy(fontSize = 28.sp), textAlign = TextAlign.Center, modifier = Modifier.enter(1))
     }
 }

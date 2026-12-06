@@ -46,12 +46,12 @@ fun baseState(): UiState = UiState(
     showOnboarding = false,
     settings = SettingsState(loaded = true, token = TOKEN, onboardingDone = true),
     version = "1.0",
+    ip = "192.168.1.23",
+    localUrl = "http://192.168.1.23:8765/mcp/$TOKEN",
 )
 
 fun runningState(remote: Boolean = false): UiState = baseState().copy(
     server = ServerState.Running(8765, NOW - 754_000),
-    ip = "192.168.1.23",
-    localUrl = "http://192.168.1.23:8765/mcp/$TOKEN",
     remoteUrl = if (remote) "https://a1b2c3d4e5f6a7.lhr.life/mcp/$TOKEN" else null,
     tunnel = if (remote) TunnelState.Connected("https://a1b2c3d4e5f6a7.lhr.life") else TunnelState.Idle,
     settings = baseState().settings.copy(remoteEnabled = remote),
