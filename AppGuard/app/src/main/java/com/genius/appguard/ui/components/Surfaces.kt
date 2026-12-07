@@ -110,28 +110,6 @@ fun GlassCard(
     )
 }
 
-/** Inner tile: darker than the card, same hairline. Label on top, big value below. */
-@Composable
-fun StatTile(label: String, value: String, modifier: Modifier = Modifier, accent: Color? = null) {
-    Column(
-        modifier
-            .clip(TileShape)
-            .background(Palette.Tile)
-            .border(1.dp, Palette.Hairline, TileShape)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Palette.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (accent != null) {
-                LiveDot(accent)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Palette.TextPrimary, maxLines = 1)
-        }
-    }
-}
-
 @Composable
 fun LiveDot(color: Color, size: Dp = 9.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(color))
@@ -210,47 +188,6 @@ fun CircleIconButton(icon: ImageVector, contentDescription: String?, onClick: ()
     }
 }
 
-/** Segmented control: pill track with an ivory thumb that slides between options. */
-@Composable
-fun SegmentedPill(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val shape = CircleShape
-    Box(
-        modifier
-            .clip(shape)
-            .border(1.dp, Palette.Hairline, shape)
-            .background(Color(0x66000000))
-            .padding(5.dp),
-    ) {
-        androidx.compose.foundation.layout.BoxWithConstraints {
-            val segment = maxWidth / options.size
-            val offset by animateDpAsState(segment * selected, spring(dampingRatio = 0.8f, stiffness = 500f), label = "seg")
-            Box(
-                Modifier
-                    .offset(x = offset)
-                    .width(segment)
-                    .height(46.dp)
-                    .clip(shape)
-                    .background(Palette.Ivory),
-            )
-            Row(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, label ->
-                    val color by animateColorAsState(if (index == selected) Palette.OnIvory else Palette.TextSecondary, tween(220), label = "segText")
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(shape)
-                            .clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(index) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), color = color, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** Minimal switch in the reference's style: grey knob when off, ivory track when on. */
 @Composable
 fun GuardSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -269,11 +206,6 @@ fun GuardSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: 
     ) {
         Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(knob))
     }
-}
-
-@Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = Palette.TextTertiary, modifier = modifier.padding(horizontal = 6.dp))
 }
 
 @Composable

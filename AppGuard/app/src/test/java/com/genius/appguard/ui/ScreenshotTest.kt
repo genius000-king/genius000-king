@@ -66,7 +66,7 @@ class ScreenshotTest {
     @Test fun dashboard_noService() {
         GuardBridge.onServiceDisconnectedForTest()
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        save(activity.window.decorView, "01_dashboard_permission")
+        save(activity.window.decorView, "01_home_setup")
     }
 
     @Test fun dashboard_withRules() {
@@ -74,7 +74,7 @@ class ScreenshotTest {
         seed(app)
         GuardBridge.onServiceConnectedForTest()
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        save(activity.window.decorView, "02_dashboard_rules")
+        save(activity.window.decorView, "02_home")
         GuardBridge.onServiceDisconnectedForTest()
     }
 
@@ -93,7 +93,7 @@ class ScreenshotTest {
         activity.setContent {
             AppGuardTheme {
                 AmbientBackground {
-                    Box(Modifier.statusBarsPadding()) {
+                    Box {
                         AppsScreen(
                             apps = listOf(
                                 InstalledApp("com.whatsapp", "WhatsApp", false),
@@ -103,7 +103,7 @@ class ScreenshotTest {
                                 InstalledApp("com.android.settings", "الإعدادات", true),
                             ),
                             ruleCounts = mapOf("com.whatsapp" to 2),
-                            contentPadding = PaddingValues(16.dp),
+                            onBack = {},
                             onAppClick = {},
                         )
                     }

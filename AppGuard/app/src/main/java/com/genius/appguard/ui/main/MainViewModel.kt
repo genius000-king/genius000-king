@@ -69,7 +69,21 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun saveRule(rule: BlockRule) = viewModelScope.launch { repo.upsert(rule) }
 
-    fun deleteRule(id: String) = viewModelScope.launch { repo.delete(id) }
+    private var pendingSave: kotlinx.coroutines.Job? = null
+
+    /** Editor changes arrive on every slider frame; write once things settle. */
+    fun saveRuleSoon(rule: BlockRule) {
+        pendingSave?.cancel()
+        pendingSave = viewModelScope.launch {
+            kotlinx.coroutines.delay(250)
+            repo.upsert(rule)
+        }
+    }
+
+    fun deleteRule(id: String) = viewModelScope.launch {
+        pendingSave?.cancel() // a late autosave must not resurrect the rule
+        repo.delete(id)
+    }
 
     fun rule(id: String): BlockRule? = repo.rules.value.firstOrNull { it.id == id }
 

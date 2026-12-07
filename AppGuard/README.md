@@ -4,9 +4,11 @@
 
 Kotlin · Jetpack Compose · Material 3 · Accessibility Service · minSdk 24 / targetSdk 36
 
-| لوحة التحكم | تعديل القاعدة | التطبيقات |
+| الرئيسية | تعديل العنصر | اختيار تطبيق |
 |---|---|---|
-| ![](docs/screenshots/02_dashboard_rules.png) | ![](docs/screenshots/03_editor.png) | ![](docs/screenshots/04_apps.png) |
+| ![](docs/screenshots/02_home.png) | ![](docs/screenshots/03_editor.png) | ![](docs/screenshots/04_apps.png) |
+
+ثلاث وجهات فقط: الرئيسية (درع كبير للتشغيل/الإيقاف + قائمة المقفل + زر «+»)، صفحة اختيار التطبيق (لمسة واحدة تبدأ التحديد)، وصفحة تعديل واحدة بلا تبويبات تحفظ تلقائياً.
 
 ## كيف يعمل
 
