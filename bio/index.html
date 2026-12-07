@@ -125,6 +125,11 @@ h1.pg{font-size:30px;font-weight:700;line-height:1.3}
 .dl p{font-size:19px;line-height:2.1;margin-bottom:22px}
 .dl .term{font-size:19px;font-weight:700;background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 90%,transparent 90%);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 @media(max-width:560px){.dl p{font-size:17.5px}.tt{font-size:17.5px}}
+.key{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 22px;margin-bottom:16px}
+.key p{padding:12px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.9}
+.key p:last-child{border:0}
+.sheet.bk{margin-bottom:12px;position:relative}
+.pn{text-align:center;font-size:12px;color:var(--mut);padding-top:4px}
 </style>
 </head>
 <body>
@@ -140,7 +145,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CH8 = { n: 8, t: "تركيب الخلية ووظائفها", ls: [["8-1", "التراكيب الخلوية والعضيات", "ص 198"], ["8-2", "كيمياء الخلية", "ص 215"]] };
 
 let done = {};
 try { done = JSON.parse(localStorage.getItem("bio21v2") || "{}"); } catch (e) {}
@@ -159,18 +163,20 @@ function home() {
       h += `<a class="it ${done[l.id] ? "done" : ""}" href="#lesson-${l.id}"><span class="cd">${esc(l.code)}</span><span class="tt">${esc(l.t)}</span><span class="dot">${CHECK}</span></a>`;
     });
   });
-  h += `<div class="cl">الفصل 8</div><div class="it soon"><span class="tt">لا يوجد ملخص بعد</span></div>`;
   V.innerHTML = h;
 }
 
 function lesson(id) {
   const i = LESSONS.findIndex(l => l.id === id); if (i < 0) return home();
   const l = LESSONS[i], nx = LESSONS[i + 1];
+  const body = l.pages
+    ? `<div class="key">${l.key.map(k => `<p>${esc(k)}</p>`).join("")}</div>` +
+      l.pages.map(p => `<div class="sheet bk"><img loading="lazy" src="img/b${p}.jpg" alt="ص ${p}"><div class="pn">ص ${p}</div></div>`).join("")
+    : `<div class="sheet"><img id="im" src="img/l${l.id}.jpg" alt="ورقة عمل ${esc(l.t)}"></div><p class="cap">اضغط على الصورة للتكبير</p>`;
   V.innerHTML = `<a class="back" href="#home">→ الدروس</a>
-    <h1 class="lt"><small>الفصل ${l.ch} · ${esc(l.code)} · ${esc(l.p)}</small>${esc(l.t)}</h1>
-    <div class="sheet"><img id="im" src="img/l${l.id}.jpg" alt="ورقة عمل ${esc(l.t)}"></div>
-    <p class="cap">اضغط على الصورة للتكبير</p>`;
-  $("#im").onclick = () => { $("#lbi").src = $("#im").src; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; };
+    <h1 class="lt"><small>الفصل ${l.ch} · ${esc(l.code)} · ${esc(l.p)}</small>${esc(l.t)}</h1>${body}`;
+  const zoom = (img) => { img.style.cursor = "zoom-in"; img.onclick = () => { $("#lbi").src = img.src; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; }; };
+  V.querySelectorAll(".sheet img").forEach(zoom);
   const paint = () => {
     const d = !!done[l.id];
     bar(`<button class="big ${d ? "done" : "pri"}" id="dn">${d ? "✓ تم الدرس" : "تم"}</button>` +
@@ -181,33 +187,47 @@ function lesson(id) {
 }
 
 /* ---------- التعريفات ---------- */
+const norm = (t) => t.replace(/[أإآ]/g, "ا").replace(/^ال/, "").replace(/[ًٌٍَُِّْ]/g, "");
 function defs() {
   bar("");
-  const m = new Map(); LESSONS.flatMap(l => l.defs).forEach(d => m.set(d.term, d));
-  V.innerHTML = `<div class="dl">` + [...m.values()].map(d =>
-    `<p><span class="term">${esc(d.term)}</span> : ${esc(d.def)}</p>`).join("") + `</div>`;
+  const all = [...GLOSS, ...EXTRA].sort((x, y) => norm(x.t).localeCompare(norm(y.t), "ar"));
+  V.innerHTML = `<div class="dl">` + all.map(d => `<p><span class="term">${esc(d.t)}</span> : ${esc(d.d)}</p>`).join("") + `</div>`;
 }
 
 /* ---------- الاختبار ---------- */
-const sel = { 5: true, 6: true, 7: true };
+const sel = { 5: true, 6: true, 7: true, 8: true };
+const autoQs = () => {
+  const out = [];
+  CHAPTERS.forEach(c => {
+    const g = GLOSS.filter(x => x.c === c.n);
+    g.forEach(x => {
+      if (norm(x.d).includes(norm(x.t))) return;
+      const w = shuffle(g.filter(y => y !== x)).slice(0, 3).map(y => y.t);
+      if (w.length < 3) return;
+      out.push({ ch: c.n, q: `أي مصطلح يُعرَّف بأنه: ${x.d}`, a: x.t, w });
+    });
+  });
+  return out;
+};
+const pool = () => [...LESSONS.flatMap(l => l.qs.map(q => ({ ...q, ch: l.ch }))), ...autoQs()].filter(q => sel[q.ch]);
 function quizStart() {
   bar("");
-  const pool = () => LESSONS.filter(l => sel[l.ch]).flatMap(l => l.qs);
   V.innerHTML = `<div class="qwrap"><h1 class="pg">الاختبار</h1>
     <p class="sub">سؤال واحد في كل مرة. بعد ما تنهي الدروس ابدأ.</p>
-    <div class="chips" id="cs">${CHAPTERS.map(c => `<button class="chip on" data-c="${c.n}">الفصل ${c.n}</button>`).join("")}</div>
+    <div class="chips" id="cs">${CHAPTERS.map(c => `<button class="chip ${sel[c.n] ? "on" : ""}" data-c="${c.n}">الفصل ${c.n}</button>`).join("")}</div>
     <button class="go" id="go"></button></div>`;
-  const upd = () => { const n = pool().length; $("#go").textContent = n ? `ابدأ · ${Math.min(20, n)} سؤال` : "اختر فصلاً"; $("#go").disabled = !n; };
+  const upd = () => { const n = pool().length; $("#go").textContent = n ? `ابدأ · ${n} سؤال` : "اختر فصلاً"; $("#go").disabled = !n; };
   $("#cs").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; const c = b.dataset.c; sel[c] = !sel[c]; b.classList.toggle("on", sel[c]); upd(); };
-  $("#go").onclick = () => run(shuffle(pool()).slice(0, 20));
+  $("#go").onclick = () => run(shuffle(pool()));
   upd();
 }
 function run(qs) {
   let i = 0, right = 0; const wrong = [];
   const show = () => {
     const q = qs[i];
-    V.innerHTML = `<div class="qwrap"><div class="qh"><span>${i + 1} / ${qs.length}</span><div class="pbar"><i style="width:${i / qs.length * 100}%"></i></div></div>
+    V.innerHTML = `<div class="qwrap"><div class="qh"><span>${i + 1} / ${qs.length}</span><div class="pbar"><i style="width:${i / qs.length * 100}%"></i></div><a href="#quiz" id="fin" style="color:var(--mut)">إنهاء</a></div>
       <div class="qc"><h3>${esc(q.q)}</h3><div class="opts" id="o"></div></div><div class="nx" id="nx"></div></div>`;
+    $("#fin").onclick = (e) => { e.preventDefault(); finish(); };
     shuffle([q.a, ...q.w]).forEach(t => {
       const b = document.createElement("button"); b.className = "opt"; b.textContent = t;
       b.onclick = () => {
@@ -222,7 +242,8 @@ function run(qs) {
     window.scrollTo(0, 0);
   };
   const finish = () => {
-    V.innerHTML = `<div class="qwrap"><div class="res"><b>${right} / ${qs.length}</b><span>${right === qs.length ? "ممتاز، بدون أي خطأ" : right / qs.length >= .8 ? "مستواك جيد" : "راجع الأخطاء تحت"}</span></div>
+    const total = right + wrong.length;
+    V.innerHTML = `<div class="qwrap"><div class="res"><b>${right} / ${total}</b><span>${!wrong.length ? "ممتاز، بدون أي خطأ" : right / total >= .8 ? "مستواك جيد" : "راجع الأخطاء تحت"}</span></div>
       ${wrong.map(q => `<div class="miss"><p>${esc(q.q)}</p><span>${esc(q.a)}</span></div>`).join("")}
       <div class="row2">${wrong.length ? '<button class="alt" id="rw">أعد الأخطاء فقط</button>' : ""}<button class="go" id="nw">اختبار جديد</button></div></div>`;
     if (wrong.length) $("#rw").onclick = () => run(shuffle(wrong));
