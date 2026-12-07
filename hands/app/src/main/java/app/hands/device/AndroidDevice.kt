@@ -75,7 +75,9 @@ class AndroidDevice(
         val m = mapper(e)
         val bm = app.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val rot = e.svc.display?.rotation ?: 0
+        // Service.getDisplay() throws on API 30+ (a service is not a visual context); ask DisplayManager.
+        val rot = (app.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager)
+            .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation ?: 0
         return buildString {
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Screen: ${m.screenW}x${m.screenH} px, rotation ${rot * 90}°, locale ${Locale.getDefault().toLanguageTag()}")
