@@ -114,8 +114,8 @@ fun MainScreen(
         // ON: segmented, ticket, ticker
         if (p > 0.02f) Column(
             Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 74.dp)
+                .align(Alignment.Center)
+                .padding(top = 40.dp, bottom = 60.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
                     alpha = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
@@ -131,7 +131,7 @@ fun MainScreen(
                 listOf(stringResource(R.string.seg_local), stringResource(R.string.seg_remote)),
                 if (state.settings.remoteEnabled) 1 else 0, { actions.setRemote(it == 1) }, itemHeight = 40.dp,
             )
-            val ticketH = (h - 74.dp - 96.dp - 40.dp - 52.dp - 42.dp).coerceIn(268.dp, 400.dp)
+            val ticketH = 210.dp
             LinkTicket(state, actions, Modifier.fillMaxWidth().height(ticketH), initialCopied)
             Ticker(state, onLog, Modifier.fillMaxWidth())
         }
@@ -208,7 +208,7 @@ private fun LinkTicket(state: UiState, actions: UiActions, modifier: Modifier, i
     ) {
         Text(stringResource(R.string.ticket_label), style = HandsType.label.copy(fontSize = 14.sp))
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val mono = HandsType.mono.copy(fontSize = 17.sp, lineHeight = 26.sp, textDirection = TextDirection.Ltr, textAlign = TextAlign.Center)
+            val mono = HandsType.mono.copy(fontSize = 19.sp, lineHeight = 28.sp, textDirection = TextDirection.Ltr, textAlign = TextAlign.Center)
             AnimatedContent(t, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "ticketBody") { v ->
                 when (v) {
                     is Ticket.Ready -> Text(Links.display(v.url), style = mono, maxLines = 2, overflow = TextOverflow.Ellipsis)
