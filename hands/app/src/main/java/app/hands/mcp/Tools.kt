@@ -6,6 +6,9 @@ import app.hands.device.BatchResult
 import app.hands.device.DeviceApi
 import app.hands.device.DeviceException
 import app.hands.device.FileEntry
+import app.hands.device.SettleContext
+import app.hands.device.SettleMode
+import kotlinx.coroutines.withContext
 import app.hands.device.MoveItem
 import app.hands.device.ShotOptions
 import app.hands.device.UiElement
@@ -33,11 +36,12 @@ class ToolRegistry(private val device: DeviceApi) {
     fun find(name: String): ToolDef? = byName[name]
 
     /** Runs a tool, converting every failure into an isError result; honours `screenshot_after`. */
-    suspend fun call(name: String, args: JsonObject): ToolResult {
+    suspend fun call(name: String, args: JsonObject, defaultSettle: SettleContext? = null): ToolResult {
         val def = byName[name] ?: return ToolResult.error("Unknown tool: $name")
         val a = Args(args)
         return try {
-            var r = def.handler(a)
+            val settle = if (def.acceptsScreenshotAfter) settleOf(a) ?: defaultSettle else null
+            var r = if (settle != null) withContext(settle) { def.handler(a) } else def.handler(a)
             if (def.acceptsScreenshotAfter && a.bool("screenshot_after") && !r.isError) r = withScreenshot(r)
             r
         } catch (e: CancellationException) {
@@ -49,6 +53,12 @@ class ToolRegistry(private val device: DeviceApi) {
         } catch (e: Throwable) {
             ToolResult.error("Internal error: ${e.javaClass.simpleName}: ${e.message}")
         }
+    }
+
+    /** `settle` argument of an action tool; null = not given. */
+    private fun settleOf(a: Args): SettleContext? {
+        val mode = try { SettleContext.parse(a.str("settle")) } catch (e: IllegalArgumentException) { throw ToolError(e.message ?: "bad settle") }
+        return mode?.let { SettleContext(it) }
     }
 
     private suspend fun withScreenshot(r: ToolResult): ToolResult = try {
@@ -64,13 +74,14 @@ class ToolRegistry(private val device: DeviceApi) {
 
     private fun buildTools(): List<ToolDef> {
         val after = bool("screenshot_after", "If true, a fresh screenshot is appended to the result (saves a round-trip). Default false.")
+        val settleProp = str("settle", "auto (default): wait until the UI stops changing (quiet 200 ms, max 1.5 s) before returning. none: return right after the gesture completes (fastest; use when chaining steps and you will verify later).", listOf("auto", "none"))
         val out = ArrayList<ToolDef>()
 
         fun obs(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
             out += ToolDef(name, desc, inputSchema(required, *props), false, h)
         }
         fun act(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
-            out += ToolDef(name, desc, inputSchema(required, *props, after), true, h)
+            out += ToolDef(name, desc, inputSchema(required, *props, after, settleProp), true, h)
         }
         fun ok(o: ActionOutcome) = ToolResult.text(o.message)
 
@@ -84,19 +95,21 @@ class ToolRegistry(private val device: DeviceApi) {
             emptyList(),
             bool("grid", "Draw a labeled coordinate grid every 100 image-pixels."),
             str("format", "jpeg (default, smaller) or png (lossless).", listOf("jpeg", "png")),
-            int("max_side", "Longest side of the image in pixels (320-4000). Default is the user's setting, normally 1600. Sticky: later screenshots reuse it.", 320, 4000),
+            int("max_side", "Longest side of the image in pixels (320-4000). Default is the user's setting, normally 1600. Sticky: later screenshots reuse it. Presets: 800 = fast/cheap overview, 1200 = balanced, 1600 = detailed text, 2400 = fine print.", 320, 4000),
+            int("quality", "JPEG quality 1-100 (default 80). Lower = smaller and faster over the tunnel (50-60 is fine for layout); ignored for png.", 1, 100),
         ) { a ->
-            val s = device.screenshot(ShotOptions(a.bool("grid"), a.str("format") ?: "jpeg", a.num("max_side")?.toInt()))
+            val s = device.screenshot(ShotOptions(a.bool("grid"), a.str("format") ?: "jpeg", a.num("max_side")?.toInt(), a.int("quality", 80).coerceIn(1, 100)))
             ToolResult(listOf(Content.Text(s.description), Content.Image(s.bytes, s.mimeType)))
         }
 
         obs(
             "get_ui_tree",
-            "Read the on-screen accessibility tree across ALL visible windows (app, system UI, keyboard). Gives exact text, content descriptions, view ids, bounds and centers in screenshot coordinates, plus flags (click,long,edit,scroll,check,checked,focus,sel,disabled). Prefer the center `c` of an element over guessing from pixels. Default `outline` is compact text; `json` is structured. Capped at 400 nodes. Password fields are masked. Some apps (games, WebViews, canvases) expose little or nothing: use screenshot then.",
+            "Read the on-screen accessibility tree across ALL visible windows (app, system UI, keyboard). Gives exact text, content descriptions, view ids, bounds and centers in screenshot coordinates, plus flags (click,long,edit,scroll,check,checked,focus,sel,disabled). Prefer the center `c` of an element over guessing from pixels. Default `outline` is compact text; `json` is structured; `text_only` returns just the visible texts with their centers (cheapest way to READ a page, list or product grid, including WebView content). Capped at max_nodes (default 400, max 1500). Password fields are masked. Some apps (games, canvases) expose little or nothing: use screenshot then.",
             emptyList(),
-            str("format", "outline (default) or json.", listOf("outline", "json")),
+            str("format", "outline (default), json, or text_only (visible texts + centers only).", listOf("outline", "json", "text_only")),
             bool("include_all", "Include every visible node, not only labeled/interactive ones."),
-        ) { a -> ToolResult.text(device.uiTree(a.str("format") ?: "outline", a.bool("include_all"))) }
+            int("max_nodes", "Maximum nodes/lines to return (default 400, max 1500).", 1, 1500),
+        ) { a -> ToolResult.text(device.uiTree(a.str("format") ?: "outline", a.bool("include_all"), a.int("max_nodes", 400).coerceIn(1, 1500))) }
 
         obs(
             "find_elements",
@@ -163,6 +176,34 @@ class ToolRegistry(private val device: DeviceApi) {
             ok(device.pinch(a.reqNum("x"), a.reqNum("y"), zoomIn = d == "out"))
         }
         act(
+            "draw",
+            "Draw many polylines in ONE call (drawings, signatures, gestures such as zig-zags). `strokes` is an array of strokes; each stroke is an array of [x,y] points in screenshot pixels, traced as ONE continuous finger stroke through all its points (use many points for curves). Strokes run one after another with a short finger lift between them, with no settle wait in between (one settle at the end). Max 200 strokes and 2000 points per call. Far faster than many `swipe` calls.",
+            listOf("strokes"),
+            strokesArray("strokes", "Array of strokes; each stroke = array of [x,y] points, e.g. [[[100,500],[200,450],[300,500]],[[100,700],[300,700]]]."),
+            int("duration_ms_per_stroke", "Time to trace each stroke in ms (default 120, min 10). Long strokes are split automatically at the system's maximum gesture length.", 10, 60000),
+        ) { a ->
+            val strokes = DrawArgs.strokes(a.o["strokes"])
+            ok(device.draw(strokes, a.long("duration_ms_per_stroke", 120).coerceIn(10, 60000)))
+        }
+        act(
+            "path",
+            "Trace ONE continuous finger stroke through a list of [x,y] points (a polyline / smooth curve with many points), e.g. to draw a shape or follow a slider track. Same as `draw` with a single stroke.",
+            listOf("points"),
+            pointsArray("points", "Points [[x,y],...] in screenshot pixels (2 or more, up to 2000)."),
+            int("duration_ms", "Total tracing time in ms (default 400).", 10, 60000),
+        ) { a ->
+            val pts = DrawArgs.stroke(a.o["points"], "points")
+            DrawArgs.check(listOf(pts))
+            ok(device.draw(listOf(pts), a.long("duration_ms", 400).coerceIn(10, 60000)))
+        }
+        act(
+            "batch",
+            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order with a short settle (150 ms) between them; set args.settle=\"none\" on a step to skip it. Returns one line per step. stop_on_error (default true) stops at the first failing step. screenshot_after appends ONE screenshot at the very end. Use it for known sequences; use single calls when each step depends on what you see.",
+            listOf("actions"),
+            actionsArray("actions", "Steps: [{tool, args}]. Max 50."),
+            bool("stop_on_error", "Stop at the first failed step (default true)."),
+        ) { a -> runBatch(a) }
+        act(
             "type_text",
             "Type text into the focused text field (appends unless clear=true). If x,y are given, taps there first to focus the field. Falls back to clipboard paste when direct input is refused. submit=true presses the keyboard Enter/Search action afterwards. Fails with 'No text field is focused' if nothing is focused: tap a field first.",
             listOf("text"), str("text", "Text to enter."), num("x", "Optional field X to tap first."), num("y", "Optional field Y to tap first."),
@@ -227,6 +268,35 @@ class ToolRegistry(private val device: DeviceApi) {
         return out
     }
 
+    private suspend fun runBatch(a: Args): ToolResult {
+        val steps = a.objList("actions")
+        if (steps.isEmpty()) throw ToolError("actions must contain at least one step")
+        if (steps.size > MAX_BATCH) throw ToolError("Too many steps (${steps.size}); the limit is $MAX_BATCH per batch")
+        val parsed = steps.mapIndexed { i, st ->
+            val name = (st["tool"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: throw ToolError("Step ${i + 1}: missing 'tool'")
+            if (name !in BATCH_TOOLS) throw ToolError("Step ${i + 1}: tool '$name' is not allowed in batch. Allowed: ${BATCH_TOOLS.joinToString(", ")}")
+            val args = (st["args"] as? JsonObject) ?: JsonObject(emptyMap())
+            // one screenshot at the end only
+            name to JsonObject(args.filterKeys { it != "screenshot_after" })
+        }
+        val stopOnError = a.bool("stop_on_error", true)
+        val inner = SettleContext(SettleMode.Auto, SettleContext.BATCH_QUIET_MS)
+        val lines = ArrayList<String>()
+        var ok = 0; var failed = 0
+        for ((i, step) in parsed.withIndex()) {
+            val (name, args) = step
+            val r = call(name, args, inner)
+            val msg = (r.firstText ?: "").lineSequence().firstOrNull().orEmpty().take(160)
+            if (r.isError) {
+                failed++; lines += "${i + 1}. $name FAILED: $msg"
+                if (stopOnError) { lines += "Stopped after step ${i + 1} (stop_on_error); ${parsed.size - i - 1} step(s) not run."; break }
+            } else { ok++; lines += "${i + 1}. $name OK: $msg" }
+        }
+        lines += "$ok ok, $failed failed."
+        val text = lines.joinToString("\n")
+        return if (failed > 0 && (stopOnError || ok == 0)) ToolResult.error(text) else ToolResult.text(text)
+    }
+
     private fun moveItem(o: JsonObject): MoveItem {
         val a = Args(o)
         return MoveItem(a.reqStr("from"), a.reqStr("to"))
@@ -266,5 +336,7 @@ class ToolRegistry(private val device: DeviceApi) {
 
     companion object {
         const val OFF_MESSAGE = A11Y_OFF_MESSAGE
+        const val MAX_BATCH = 50
+        val BATCH_TOOLS = listOf("tap", "tap_element", "double_tap", "long_press", "swipe", "drag", "scroll", "pinch", "type_text", "press_key", "wait", "open_app", "draw", "path")
     }
 }

@@ -9,8 +9,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 class UiTree(private val service: AccessibilityService) {
     class Snapshot(val nodes: List<UiNodeData>, val truncated: Boolean)
 
-    fun snapshot(mapper: CoordMapper, includeAll: Boolean, limit: Int = UiTreeFormatter.MAX_NODES): Snapshot =
-        walkAll(mapper, limit) { includeAll || it.isInteresting() }
+    fun snapshot(mapper: CoordMapper, includeAll: Boolean, limit: Int = UiTreeFormatter.MAX_NODES, textOnly: Boolean = false): Snapshot =
+        walkAll(mapper, limit) { if (textOnly) it.hasAnyText() else includeAll || it.isInteresting() }
 
     fun find(mapper: CoordMapper, query: String, max: Int = 50): List<UiNodeData> {
         val q = query.trim().lowercase()
@@ -21,8 +21,19 @@ class UiTree(private val service: AccessibilityService) {
         return res.nodes.take(max).mapIndexed { i, n -> n.copy(index = i) }
     }
 
+    private fun AccessibilityNodeInfo.extraText(): String {
+        val hint = if (Build.VERSION.SDK_INT >= 26) hintText?.toString().orEmpty() else ""
+        if (hint.isNotEmpty()) return hint
+        return if (Build.VERSION.SDK_INT >= 30) stateDescription?.toString().orEmpty() else ""
+    }
+
+    private fun AccessibilityNodeInfo.hasAnyText() =
+        !text.isNullOrBlank() || !contentDescription.isNullOrBlank() || extraText().isNotBlank()
+
+    private fun AccessibilityNodeInfo.isWebView() = className?.toString()?.contains("WebView") == true
+
     private fun AccessibilityNodeInfo.isInteresting() =
-        !text.isNullOrEmpty() || !contentDescription.isNullOrEmpty() || isClickable || isLongClickable ||
+        !text.isNullOrEmpty() || !contentDescription.isNullOrEmpty() || extraText().isNotEmpty() || isClickable || isLongClickable ||
             isEditable || isScrollable || isCheckable
 
     @Suppress("DEPRECATION")
@@ -39,9 +50,13 @@ class UiTree(private val service: AccessibilityService) {
         for (w in windows) w.root?.let { roots += it }
         if (roots.isEmpty()) service.rootInActiveWindow?.let { roots += it }
 
-        fun walk(node: AccessibilityNodeInfo, depth: Int, pkg: String) {
+        fun walk(node: AccessibilityNodeInfo, depth: Int, pkg: String, inWeb: Boolean) {
             if (truncated) return
-            if (!node.isVisibleToUser) return
+            // Web content nodes are virtual and often report isVisibleToUser=false even when drawn; rely on bounds there.
+            if (!inWeb && !node.isVisibleToUser) return
+            val web = inWeb || node.isWebView()
+            // WebView children are populated lazily: refresh once so the virtual subtree is built.
+            if (node.isWebView()) runCatching { node.refresh() }
             var childDepth = depth
             val r = Rect()
             node.getBoundsInScreen(r)
@@ -69,18 +84,19 @@ class UiTree(private val service: AccessibilityService) {
                     r = mapper.toImageX(r.right.toFloat()), b = mapper.toImageY(r.bottom.toFloat()),
                     flags = flags,
                     windowPkg = pkg,
+                    extra = node.extraText(),
                 )
                 childDepth = depth + 1
             }
             for (i in 0 until node.childCount) {
                 val c = node.getChild(i) ?: continue
-                walk(c, childDepth, pkg)
+                walk(c, childDepth, pkg, web)
                 recycle(c)
                 if (truncated) return
             }
         }
         for (root in roots) {
-            walk(root, 0, root.packageName?.toString() ?: "?")
+            walk(root, 0, root.packageName?.toString() ?: "?", false)
             recycle(root)
             if (truncated) break
         }

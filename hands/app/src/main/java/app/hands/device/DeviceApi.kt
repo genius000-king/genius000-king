@@ -6,7 +6,7 @@ class DeviceException(message: String, cause: Throwable? = null) : Exception(mes
 const val A11Y_OFF_MESSAGE =
     "Accessibility service is off. Ask the user to enable Hands in Settings → Accessibility."
 
-data class ShotOptions(val grid: Boolean = false, val format: String = "jpeg", val maxSide: Int? = null)
+data class ShotOptions(val grid: Boolean = false, val format: String = "jpeg", val maxSide: Int? = null, val quality: Int = 80)
 
 class Screenshot(
     val bytes: ByteArray,
@@ -63,7 +63,7 @@ data class BatchResult(val lines: List<String>, val okCount: Int, val errorCount
 interface DeviceApi {
     suspend fun deviceInfo(): String
     suspend fun screenshot(options: ShotOptions = ShotOptions()): Screenshot
-    suspend fun uiTree(format: String = "outline", includeAll: Boolean = false): String
+    suspend fun uiTree(format: String = "outline", includeAll: Boolean = false, maxNodes: Int = 400): String
     suspend fun findElements(query: String): List<UiElement>
 
     suspend fun tap(x: Double, y: Double): ActionOutcome
@@ -73,6 +73,9 @@ interface DeviceApi {
     suspend fun scroll(direction: String, x: Double? = null, y: Double? = null, distance: Double? = null): ActionOutcome
     suspend fun drag(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long = 600): ActionOutcome
     suspend fun pinch(x: Double, y: Double, zoomIn: Boolean): ActionOutcome
+
+    /** Many polylines in one call: each stroke is one continuous finger stroke; settles once at the end. */
+    suspend fun draw(strokes: List<List<Pt>>, durationMsPerStroke: Long = 120): ActionOutcome
 
     suspend fun typeText(text: String, x: Double? = null, y: Double? = null, clear: Boolean = false, submit: Boolean = false): ActionOutcome
     suspend fun pressKey(key: String): ActionOutcome

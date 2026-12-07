@@ -12,13 +12,15 @@ class FakeDevice : DeviceApi {
 
     override suspend fun deviceInfo() = "Fake device\nCoordinate space: 100x200 (matches screenshot). Origin top-left."
     override suspend fun screenshot(options: ShotOptions): Screenshot {
-        calls += "screenshot grid=${options.grid} fmt=${options.format} max=${options.maxSide}"
+        calls += "screenshot grid=${options.grid} fmt=${options.format} max=${options.maxSide} q=${options.quality}"
         if (screenshotFails) throw DeviceException(A11Y_OFF_MESSAGE)
         return Screenshot(png, "image/jpeg", 100, 200)
     }
-    override suspend fun uiTree(format: String, includeAll: Boolean): String { calls += "tree $format $includeAll"; return "tree" }
+    override suspend fun uiTree(format: String, includeAll: Boolean, maxNodes: Int): String { calls += "tree $format $includeAll $maxNodes"; return "tree" }
     override suspend fun findElements(query: String): List<UiElement> { calls += "find $query"; return elements.filter { it.text.contains(query, true) } }
-    override suspend fun tap(x: Double, y: Double): ActionOutcome { calls += "tap $x,$y"; failTap?.let { throw DeviceException(it) }; return ActionOutcome("Tapped") }
+    var lastSettle: SettleContext? = null
+    override suspend fun draw(strokes: List<List<Pt>>, durationMsPerStroke: Long): ActionOutcome { calls += "draw ${strokes.size} ${strokes.sumOf { it.size }} $durationMsPerStroke"; lastSettle = kotlin.coroutines.coroutineContext[SettleContext]; return ActionOutcome("Drew ${strokes.size} strokes") }
+    override suspend fun tap(x: Double, y: Double): ActionOutcome { calls += "tap $x,$y"; lastSettle = kotlin.coroutines.coroutineContext[SettleContext]; failTap?.let { throw DeviceException(it) }; return ActionOutcome("Tapped") }
     override suspend fun doubleTap(x: Double, y: Double): ActionOutcome { calls += "double $x,$y"; return ActionOutcome("ok") }
     override suspend fun longPress(x: Double, y: Double, durationMs: Long): ActionOutcome { calls += "long $x,$y,$durationMs"; return ActionOutcome("ok") }
     override suspend fun swipe(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome { calls += "swipe $x1,$y1,$x2,$y2,$durationMs"; return ActionOutcome("ok") }

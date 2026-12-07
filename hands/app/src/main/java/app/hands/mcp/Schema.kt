@@ -41,3 +41,31 @@ fun inputSchema(required: List<String> = emptyList(), vararg props: Prop): JsonO
     put("required", JsonArray(required.map { JsonPrimitive(it) }))
 }
 
+
+fun strokesArray(name: String, desc: String) = Prop(name, buildJsonObject {
+    put("type", "array"); put("description", desc)
+    put("items", pointList())
+})
+
+fun pointList(desc: String? = null): JsonObject = buildJsonObject {
+    put("type", "array"); desc?.let { put("description", it) }
+    put("items", buildJsonObject {
+        put("type", "array")
+        put("items", buildJsonObject { put("type", "number") })
+        put("minItems", 2); put("maxItems", 2)
+    })
+}
+
+fun pointsArray(name: String, desc: String) = Prop(name, pointList(desc))
+
+fun actionsArray(name: String, desc: String) = Prop(name, buildJsonObject {
+    put("type", "array"); put("description", desc)
+    put("items", buildJsonObject {
+        put("type", "object")
+        put("properties", buildJsonObject {
+            put("tool", buildJsonObject { put("type", "string"); put("description", "Action tool name, e.g. tap, swipe, type_text.") })
+            put("args", buildJsonObject { put("type", "object"); put("description", "Arguments of that tool, exactly as for a direct call.") })
+        })
+        putJsonArray("required") { add(JsonPrimitive("tool")) }
+    })
+})

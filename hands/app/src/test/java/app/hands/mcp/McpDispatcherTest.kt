@@ -67,7 +67,7 @@ class McpDispatcherTest {
         val spec = setOf(
             "device_info", "screenshot", "get_ui_tree", "find_elements", "tap", "tap_element", "double_tap", "long_press", "swipe",
             "scroll", "drag", "pinch", "type_text", "press_key", "open_app", "list_apps", "current_app", "wait", "list_files",
-            "file_info", "move_files", "copy_files", "make_dir", "delete_files", "set_clipboard", "start_recording", "stop_recording",
+            "file_info", "move_files", "copy_files", "make_dir", "delete_files", "set_clipboard", "start_recording", "stop_recording", "draw", "path", "batch",
         )
         assertEquals(spec, names)
         for (t in tools) {
@@ -118,7 +118,7 @@ class McpDispatcherTest {
         assertEquals("image", c[1].jsonObject["type"]!!.jsonPrimitive.content)
         assertEquals("image/jpeg", c[1].jsonObject["mimeType"]!!.jsonPrimitive.content)
         assertEquals("AQIDBA==", c[1].jsonObject["data"]!!.jsonPrimitive.content)
-        assertEquals("screenshot grid=true fmt=png max=800", device.calls.single())
+        assertEquals("screenshot grid=true fmt=png max=800 q=80", device.calls.single())
     }
 
     @Test fun screenshotAfterAppendsImageAndFailureIsGraceful() = runTest {

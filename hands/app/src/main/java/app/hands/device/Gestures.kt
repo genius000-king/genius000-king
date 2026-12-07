@@ -111,5 +111,32 @@ class Gestures(
         dispatch(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, d)).build())
     }
 
+    /**
+     * Dispatches planned gestures (device px) one after another. Each stroke is one continuous Path through
+     * all its points. Comet trails are shown for at most [MAX_TRAILS] strokes per call to keep the overlay cheap.
+     */
+    suspend fun drawGestures(gestures: List<PlannedGesture>) {
+        var trails = 0
+        for (g in gestures) {
+            val b = GestureDescription.Builder()
+            for (s in g.strokes) {
+                val pts = s.points
+                val path = Path().apply {
+                    moveTo(pts[0].x.toFloat(), pts[0].y.toFloat())
+                    if (pts.size == 1) lineTo(pts[0].x.toFloat() + 1f, pts[0].y.toFloat())
+                    for (i in 1 until pts.size) lineTo(pts[i].x.toFloat(), pts[i].y.toFloat())
+                }
+                b.addStroke(GestureDescription.StrokeDescription(path, s.startMs, s.durationMs))
+                if (indicators() && pts.size >= 2 && trails < MAX_TRAILS) {
+                    trails++
+                    overlay.trail(pts.map { PointF(it.x.toFloat(), it.y.toFloat()) }, s.startMs, s.durationMs, null)
+                }
+            }
+            dispatch(b.build())
+        }
+    }
+
     fun typeIndicator(x: Float, y: Float) { if (indicators()) overlay.label(x, y, labels.type) }
+
+    private companion object { const val MAX_TRAILS = 60 }
 }

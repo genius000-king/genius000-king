@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlin.coroutines.coroutineContext
 import kotlin.math.min
 
 /** [DeviceApi] backed by the real accessibility engine. */
@@ -60,7 +61,11 @@ class AndroidDevice(
         return CoordMapper(b.width(), b.height(), maxSide ?: stickyMaxSide ?: config.maxSide)
     }
 
-    private suspend fun after(e: Engine, what: String, quiet: Long = 350, max: Long = 2500): ActionOutcome {
+    /** Honours the per-call [SettleContext] (`settle: none`, shorter quiet window inside `batch`). */
+    private suspend fun after(e: Engine, what: String, floorQuiet: Long = 0, max: Long = SettleContext.DEFAULT_MAX_MS): ActionOutcome {
+        val ctx = coroutineContext[SettleContext]
+        if (ctx?.mode == SettleMode.None) return ActionOutcome("$what. Settle skipped (settle=none).")
+        val quiet = maxOf(ctx?.quietMs ?: SettleContext.DEFAULT_QUIET_MS, floorQuiet)
         val settled = e.svc.awaitSettled(quiet, max)
         val pkg = e.svc.foregroundPackage() ?: "unknown"
         return ActionOutcome("$what. UI settled: $settled. Foreground app: $pkg.")
@@ -95,12 +100,17 @@ class AndroidDevice(
         return e.capture.capture(mapper(e), options)
     }
 
-    override suspend fun uiTree(format: String, includeAll: Boolean): String {
+    override suspend fun uiTree(format: String, includeAll: Boolean, maxNodes: Int): String {
         val e = eng()
         val m = mapper(e)
-        val snap = withContext(Dispatchers.Default) { e.tree.snapshot(m, includeAll) }
-        return if (format.equals("json", true)) UiTreeFormatter.json(snap.nodes, snap.truncated, m.description)
-        else UiTreeFormatter.outline(snap.nodes, snap.truncated, m.description)
+        val limit = maxNodes.coerceIn(1, 1500)
+        val textOnly = format.equals("text_only", true)
+        val snap = withContext(Dispatchers.Default) { e.tree.snapshot(m, includeAll, limit, textOnly) }
+        return when {
+            textOnly -> UiTreeFormatter.textOnly(snap.nodes, snap.truncated, m.description, limit)
+            format.equals("json", true) -> UiTreeFormatter.json(snap.nodes, snap.truncated, m.description)
+            else -> UiTreeFormatter.outline(snap.nodes, snap.truncated, m.description, limit)
+        }
     }
 
     override suspend fun findElements(query: String): List<UiElement> {
@@ -177,17 +187,39 @@ class AndroidDevice(
         return after(e, "Pinched ${if (zoomIn) "in (zoom in)" else "out (zoom out)"} at (${fmt(x)}, ${fmt(y)})")
     }
 
+    override suspend fun draw(strokes: List<List<Pt>>, durationMsPerStroke: Long): ActionOutcome {
+        val e = eng(); val m = mapper(e)
+        val plan = try {
+            DrawPlanner.plan(
+                strokes, durationMsPerStroke,
+                android.accessibilityservice.GestureDescription.getMaxGestureDuration(),
+                android.accessibilityservice.GestureDescription.getMaxStrokeCount(),
+            )
+        } catch (ex: IllegalArgumentException) { throw DeviceException(ex.message ?: "invalid strokes") }
+        val first = strokes.first().first(); val last = strokes.last().last()
+        feed?.emit("swipe", first.x.toInt(), first.y.toInt(), last.x.toInt(), last.y.toInt(), plan.sumOf { it.totalMs })
+        val dev = plan.map { g ->
+            PlannedGesture(g.strokes.map { s -> PlannedStroke(s.points.map { Pt(m.toDeviceX(it.x).toDouble(), m.toDeviceY(it.y).toDouble()) }, s.startMs, s.durationMs) })
+        }
+        e.gestures.drawGestures(dev)
+        val points = strokes.sumOf { it.size }
+        return after(e, "Drew ${strokes.size} stroke(s) / $points points in ${plan.size} gesture(s)")
+    }
+
     // ------------------------------------------------------------- text & keys
 
     override suspend fun typeText(text: String, x: Double?, y: Double?, clear: Boolean, submit: Boolean): ActionOutcome {
         val e = eng(); val m = mapper(e)
         if (x != null && y != null) {
             e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
-            e.svc.awaitSettled(250, 1500)
+            e.svc.awaitSettled(150, 1000)
         }
-        val (how, b) = e.text.type(text, clear, submit)
+        val typed = e.text.type(text, clear, submit)
+        val b = typed.bounds
         e.gestures.typeIndicator(b.exactCenterX(), b.exactCenterY())
-        return after(e, "Typed ${text.length} chars (${how}${if (clear) ", replaced" else ""}${if (submit) ", submitted" else ""})")
+        val r = typed.result
+        val note = r.note?.let { " WARNING: $it" } ?: ""
+        return after(e, "Typed ${text.length} chars (${r.method}${if (r.verified) ", verified" else ", unverified"}${if (clear) ", replaced" else ""}${if (submit) ", submitted" else ""})$note")
     }
 
     override suspend fun pressKey(key: String): ActionOutcome {

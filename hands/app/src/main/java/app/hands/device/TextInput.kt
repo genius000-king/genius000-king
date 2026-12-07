@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Text entry via ACTION_SET_TEXT with a clipboard-paste fallback (SPEC §2.6). */
@@ -35,33 +36,51 @@ class TextInput(private val service: AccessibilityService) {
         if (android.os.Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip() else cm.setPrimaryClip(ClipData.newPlainText("", ""))
     }
 
-    /** Returns a short description of how the text was entered. */
-    suspend fun type(text: String, clear: Boolean, submit: Boolean): Pair<String, Rect> {
+    private inner class NodeField(val node: AccessibilityNodeInfo) : FieldOps {
+        override val isPassword: Boolean get() = node.isPassword
+
+        override suspend fun currentText(): String {
+            runCatching { node.refresh() }
+            return if (node.isShowingHintText) "" else node.text?.toString().orEmpty()
+        }
+
+        override suspend fun setText(s: String): Boolean {
+            val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s) }
+            val ok = node.isEditable && node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+            delay(60) // rich editors apply the change asynchronously
+            return ok
+        }
+
+        override suspend fun moveCursorToEnd() {
+            val n = currentText().length
+            val args = Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, n)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, n)
+            }
+            node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+        }
+
+        override suspend fun paste(s: String): Boolean {
+            setClipboard(s)
+            val ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            delay(80)
+            clearClipboard() // do not leave typed secrets (passwords, OTPs) on the clipboard
+            return ok
+        }
+    }
+
+    class Typed(val result: TextEntry.Result, val bounds: Rect)
+
+    /** Enters text with set_text → verify → clipboard paste fallback. */
+    suspend fun type(text: String, clear: Boolean, submit: Boolean): Typed {
         val t = findFocusedInput()
             ?: throw DeviceException("No text field is focused; tap one first")
-        val node = t.node
-        val existing = if (node.isShowingHintText) "" else node.text?.toString().orEmpty()
-        val newText = if (clear) text else existing + text
-        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, newText) }
-        var how = "set_text"
-        var ok = node.isEditable && node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        if (!ok) {
-            how = "paste"
-            setClipboard(text)
-            if (clear && node.isEditable) {
-                node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
-                })
-            }
-            ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
-            clearClipboard() // do not leave typed secrets (passwords, OTPs) on the clipboard
-        }
-        if (!ok) throw DeviceException("The focused field rejected the text. Tap the field again and retry.")
+        val result = TextEntry.enter(NodeField(t.node), text, clear)
         if (submit) {
-            kotlinx.coroutines.delay(120)
+            delay(120)
             submitIme()
         }
-        return how to t.bounds
+        return Typed(result, t.bounds)
     }
 
     fun submitIme(): Boolean {
