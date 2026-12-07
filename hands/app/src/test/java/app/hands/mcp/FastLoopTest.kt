@@ -22,9 +22,9 @@ class FastLoopTest {
     private suspend fun call(name: String, json: String) = reg.call(name, JsonRpc.json.parseToJsonElement(json) as JsonObject)
 
     @Test fun settleDefaultsAreFast() {
-        assertEquals(120L, SettleContext.DEFAULT_QUIET_MS)
-        assertEquals(1000L, SettleContext.DEFAULT_MAX_MS)
-        assertEquals(100L, SettleContext.BATCH_QUIET_MS)
+        assertEquals(80L, SettleContext.DEFAULT_QUIET_MS)
+        assertEquals(800L, SettleContext.DEFAULT_MAX_MS)
+        assertEquals(80L, SettleContext.BATCH_QUIET_MS)
     }
 
     // ---- observe_after

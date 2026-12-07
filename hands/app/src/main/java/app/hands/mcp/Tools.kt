@@ -30,6 +30,7 @@ class ToolDef(
 
 /** The tool registry (SPEC §3): names, LLM-oriented descriptions, input schemas, handlers. */
 class ToolRegistry(private val device: DeviceApi) {
+    private val waiter = UiWait(device)
 
     val tools: List<ToolDef> = buildTools()
     private val byName = tools.associateBy { it.name }
@@ -169,16 +170,67 @@ class ToolRegistry(private val device: DeviceApi) {
         }
         act(
             "tap_element",
-            "Find an element by text/description/id (like find_elements) and tap its center with a real touch. Fails with a helpful message if nothing matches. Use `index` to pick among several matches (default 0, the first in screen order).",
+            "Find an element by text/description/id (like find_elements) and tap its center with a real touch. WAITS for the element to exist and be visible (up to timeout_ms, default 3000) and taps the instant it appears, so it is safe right after a previous step (no sleep or screenshot needed). Fails with a helpful message if it never appears. Use `index` to pick among several matches (default 0, the first in screen order).",
             listOf("query"), str("query", "Substring of text, content description or view id."), int("index", "Which match to tap (0-based). Default 0.", 0),
+            int("timeout_ms", "How long to wait for the element (0-30000). Default 3000.", 0, 30000),
         ) { a ->
             val q = a.reqStr("query")
-            val list = device.findElements(q)
-            if (list.isEmpty()) return@act ToolResult.error("No visible element matches \"$q\". Call get_ui_tree or screenshot to look again.")
             val i = a.int("index", 0)
-            val el = list.getOrNull(i) ?: return@act ToolResult.error("Only ${list.size} element(s) match \"$q\"; index $i is out of range.")
+            val timeout = a.long("timeout_ms", DEFAULT_WAIT_MS).coerceIn(0, 30_000)
+            val list = waiter.until(timeout) { device.findElements(q).takeIf { it.size > i } }
+            if (list == null) {
+                val seen = device.findElements(q)
+                return@act ToolResult.error(
+                    if (seen.isEmpty()) "No visible element matches \"$q\" (waited ${timeout} ms). Call get_ui_tree or screenshot to look again."
+                    else "Only ${seen.size} element(s) match \"$q\"; index $i is out of range.",
+                )
+            }
+            val el = list[i]
             val r = device.tap(el.cx.toDouble(), el.cy.toDouble())
             ToolResult.text("Tapped element ${describe(el)}\n${r.message}")
+        }
+        act(
+            "wait_for",
+            "Wait until something is true on screen and return THE MOMENT it is (polls the accessibility tree every 40 ms and on every UI event; no fixed sleep). Give text / id / desc (substring, case-insensitive) and/or package (app in the foreground). gone=true waits for it to disappear instead (e.g. a spinner). Errors after timeout_ms (default 3000). Use it as the last step of a batch to confirm a result.",
+            emptyList(),
+            str("text", "Visible text to wait for."), str("id", "View id (resource name) to wait for."), str("desc", "Content description to wait for."),
+            str("package", "Package that must own the foreground, e.g. com.google.android.calculator."),
+            bool("gone", "Wait for the condition to become false (element disappears / app leaves)."),
+            int("timeout_ms", "Maximum wait (0-60000). Default 3000.", 0, 60000),
+        ) { a ->
+            val spec = try { WaitSpec(a.str("text"), a.str("id"), a.str("desc"), a.str("package"), a.bool("gone")) } catch (e: IllegalArgumentException) { throw ToolError(e.message ?: "bad condition") }
+            val timeout = a.long("timeout_ms", DEFAULT_WAIT_MS).coerceIn(0, 60_000)
+            val t0 = device.nowMs()
+            val ok = waiter.until(timeout) { if (spec.holds(device)) true else null }
+            val took = device.nowMs() - t0
+            if (ok == null) ToolResult.error("Timed out after $timeout ms waiting for ${spec.describe()}. Take a screenshot or get_ui_tree to see the current state.")
+            else ToolResult.text("Condition met after $took ms: ${spec.describe()}")
+        }
+        act(
+            "type_into",
+            "Wait for a text field matching `query` (text/hint/description/id; prefers editable matches), tap it to focus, and type `text` into it, all in one step. Same typing engine as type_text (instant via the Hands keyboard when enabled). submit=true presses Enter/Search afterwards; clear=true replaces existing text.",
+            listOf("query", "text"),
+            str("query", "Substring identifying the field (its text, hint, description or id)."), str("text", "Text to enter."),
+            int("index", "Which match to use (0-based). Default: first editable match.", 0),
+            bool("clear", "Replace existing text instead of appending."), bool("submit", "Press Enter/Search after typing."),
+            int("timeout_ms", "How long to wait for the field and for focus (0-30000). Default 3000.", 0, 30000),
+        ) { a ->
+            val q = a.reqStr("query")
+            val text = a.reqStr("text")
+            val timeout = a.long("timeout_ms", DEFAULT_WAIT_MS).coerceIn(0, 30_000)
+            val idx = a.o["index"]?.let { a.int("index", 0) }
+            val field = waiter.until(timeout) {
+                val l = device.findElements(q)
+                if (idx != null) l.getOrNull(idx) else l.firstOrNull { "edit" in it.flags.split(',') } ?: l.firstOrNull()
+            } ?: return@act ToolResult.error("No visible field matches \"$q\" (waited $timeout ms). Call get_ui_tree or screenshot to look again.")
+            withContext(SettleContext(SettleMode.None)) { device.tap(field.cx.toDouble(), field.cy.toDouble()) }
+            var last: DeviceException? = null
+            val typed = waiter.until(timeout) {
+                try { device.typeText(text, null, null, a.bool("clear"), a.bool("submit")) } catch (e: DeviceException) {
+                    if (e.message?.contains("No text field is focused") == true) { last = e; null } else throw e
+                }
+            } ?: throw (last ?: DeviceException("The field did not take focus"))
+            ToolResult.text("Typed into ${describe(field)}\n${typed.message}")
         }
         act("double_tap", "Double-tap at a point (two quick touches, e.g. to zoom or like a photo).", listOf("x", "y"), *xy) { a ->
             ok(device.doubleTap(a.reqNum("x"), a.reqNum("y")))
@@ -240,7 +292,7 @@ class ToolRegistry(private val device: DeviceApi) {
         }
         act(
             "batch",
-            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order with a short settle (100 ms) between them; set args.settle=\"none\" on a step to skip it. Returns one line per step. stop_on_error (default true) stops at the first failing step. observe_after (ui | screenshot | both) returns the final state ONCE at the very end (per-step observe_after is ignored). Use it for known sequences; use single calls when each step depends on what you see.",
+            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order back to back like a human: a step followed by tap_element / type_into / wait_for does not settle (those wait for their own target); before coordinate-only steps it settles briefly (80 ms). Override per step with args.settle. Prefer tap_element / type_into / wait_for over coordinates: they wait for the target themselves, so no screenshot or sleep is needed between steps. Returns one line per step. stop_on_error (default true) stops at the first failing step. observe_after (ui | screenshot | both) returns the final state ONCE at the very end (per-step observe_after is ignored). Use it for known sequences; use single calls when each step depends on what you see.",
             listOf("actions"),
             actionsArray("actions", "Steps: [{tool, args}]. Max 50."),
             bool("stop_on_error", "Stop at the first failed step (default true)."),
@@ -325,12 +377,11 @@ class ToolRegistry(private val device: DeviceApi) {
 
     /** Runs validated steps; returns (lines, ok, failed). Each step line is `N. tool OK|FAILED: first line`. */
     private suspend fun runSteps(parsed: List<Pair<String, JsonObject>>, stopOnError: Boolean): Triple<List<String>, Int, Int> {
-        val inner = SettleContext(SettleMode.Auto, SettleContext.BATCH_QUIET_MS)
         val lines = ArrayList<String>()
         var ok = 0; var failed = 0
         for ((i, step) in parsed.withIndex()) {
             val (name, args) = step
-            val r = call(name, args, inner)
+            val r = call(name, args, BatchPlanner.settleFor(parsed, i))
             val msg = (r.firstText ?: "").lineSequence().firstOrNull().orEmpty().take(160)
             if (r.isError) {
                 failed++; lines += "${i + 1}. $name FAILED: $msg"
@@ -398,8 +449,9 @@ class ToolRegistry(private val device: DeviceApi) {
     companion object {
         const val OFF_MESSAGE = A11Y_OFF_MESSAGE
         const val MAX_BATCH = 50
+        private const val DEFAULT_WAIT_MS = 3000L
         private const val OBSERVE_QUALITY = 70
         private const val OBSERVE_UI_NODES = 200
-        val BATCH_TOOLS = listOf("tap", "tap_element", "double_tap", "long_press", "swipe", "drag", "scroll", "pinch", "type_text", "press_key", "wait", "open_app", "draw", "path")
+        val BATCH_TOOLS = listOf("tap", "tap_element", "double_tap", "long_press", "swipe", "drag", "scroll", "pinch", "type_text", "press_key", "wait", "open_app", "draw", "path", "wait_for", "type_into")
     }
 }

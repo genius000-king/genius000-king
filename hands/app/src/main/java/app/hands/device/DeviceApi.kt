@@ -67,6 +67,15 @@ interface DeviceApi {
     suspend fun uiTree(format: String = "outline", includeAll: Boolean = false, maxNodes: Int = 400): String
     suspend fun findElements(query: String): List<UiElement>
 
+    /** Package that owns the screen (focused application window), or null if unknown. */
+    suspend fun foregroundPackage(): String?
+
+    /** Monotonic clock in ms; overridable so chained-step logic is testable with virtual time. */
+    fun nowMs(): Long = System.nanoTime() / 1_000_000
+
+    /** Suspends until the next UI event or [maxMs] passes (pollers wake the moment something changes). */
+    suspend fun awaitUiEvent(maxMs: Long) { kotlinx.coroutines.delay(maxMs) }
+
     suspend fun tap(x: Double, y: Double): ActionOutcome
     suspend fun doubleTap(x: Double, y: Double): ActionOutcome
     suspend fun longPress(x: Double, y: Double, durationMs: Long = 700): ActionOutcome

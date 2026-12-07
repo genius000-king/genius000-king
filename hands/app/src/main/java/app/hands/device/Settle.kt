@@ -9,11 +9,11 @@ enum class SettleMode { Auto, None }
  * Per-call settle policy carried in the coroutine context so every action tool can honour
  * `settle: "auto"|"none"` without changing the [DeviceApi] signatures. [quietMs] null = engine default.
  */
-class SettleContext(val mode: SettleMode, val quietMs: Long? = null) : AbstractCoroutineContextElement(Key) {
+class SettleContext(val mode: SettleMode, val quietMs: Long? = null, val maxMs: Long? = null) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<SettleContext> {
-        const val DEFAULT_QUIET_MS = 120L
-        const val DEFAULT_MAX_MS = 1000L
-        const val BATCH_QUIET_MS = 100L
+        const val DEFAULT_QUIET_MS = 80L
+        const val DEFAULT_MAX_MS = 800L
+        const val BATCH_QUIET_MS = 80L
 
         fun parse(v: String?): SettleMode? = when (v?.trim()?.lowercase()) {
             null, "" -> null
@@ -56,11 +56,11 @@ class CaptureThrottle(initialMs: Long = 350, private val slowMs: Long = 1050) {
 }
 
 /** Polls [check] every [stepMs] until it is true or [timeoutMs] passes; returns whether it became true. */
-suspend fun awaitCondition(timeoutMs: Long, stepMs: Long, nowMs: () -> Long, check: suspend () -> Boolean): Boolean {
+suspend fun awaitCondition(timeoutMs: Long, stepMs: Long, nowMs: () -> Long, sleep: (suspend (Long) -> Unit)? = null, check: suspend () -> Boolean): Boolean {
     val end = nowMs() + timeoutMs
     while (true) {
         if (check()) return true
         if (nowMs() >= end) return false
-        kotlinx.coroutines.delay(stepMs)
+        if (sleep != null) sleep(stepMs) else kotlinx.coroutines.delay(stepMs)
     }
 }

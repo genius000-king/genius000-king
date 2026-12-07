@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import android.os.SystemClock
 
 /**
@@ -16,6 +17,8 @@ import android.os.SystemClock
 class HandsAccessibilityService : AccessibilityService() {
 
     @Volatile private var lastChangeAt = SystemClock.uptimeMillis()
+    @Volatile private var lastStatePkg: String? = null
+    private val uiEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     var overlay: TouchOverlay? = null
         private set
 
@@ -32,10 +35,19 @@ class HandsAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        when (event?.eventType) {
+        val ev = event ?: return
+        when (ev.eventType) {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> lastChangeAt = SystemClock.uptimeMillis()
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
+                lastChangeAt = SystemClock.uptimeMillis()
+                if (ev.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                    val p = ev.packageName?.toString()
+                    if (!ForegroundResolver.isIgnored(p)) lastStatePkg = p
+                }
+                uiEvents.tryEmit(Unit)
+            }
+            AccessibilityEvent.TYPE_VIEW_FOCUSED -> uiEvents.tryEmit(Unit)
         }
     }
 
@@ -53,6 +65,9 @@ class HandsAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    /** Suspends until the next accessibility event or [maxMs] passes: lets pollers wake the moment the UI changes. */
+    suspend fun awaitEvent(maxMs: Long) { kotlinx.coroutines.withTimeoutOrNull(maxMs) { uiEvents.first() } }
+
     /** Suspend until no window change for [quietMs], at most [maxMs]. Returns true if it settled. */
     suspend fun awaitSettled(quietMs: Long = 350, maxMs: Long = 2500): Boolean {
         val begin = SystemClock.uptimeMillis()
@@ -65,14 +80,14 @@ class HandsAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Package of the foreground application window, or null if unknown. */
+    /** Package of the foreground application window, or null if unknown (see [ForegroundResolver]). */
     fun foregroundPackage(): String? {
         return try {
-            val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            val w = apps.firstOrNull { it.isActive } ?: apps.firstOrNull { it.isFocused } ?: apps.maxByOrNull { it.layer }
-            w?.root?.packageName?.toString() ?: rootInActiveWindow?.packageName?.toString()
+            val infos = windows.map { w -> WinInfo(w.type, w.layer, w.isActive, w.isFocused, runCatching { w.root?.packageName?.toString() }.getOrNull()) }
+            ForegroundResolver.resolve(infos, lastStatePkg)
+                ?: rootInActiveWindow?.packageName?.toString()?.takeUnless { ForegroundResolver.isIgnored(it) }
         } catch (_: Throwable) {
-            null
+            lastStatePkg?.takeUnless { ForegroundResolver.isIgnored(it) }
         }
     }
 

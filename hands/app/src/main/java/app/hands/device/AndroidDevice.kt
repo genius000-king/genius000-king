@@ -72,6 +72,7 @@ class AndroidDevice(
         val ctx = coroutineContext[SettleContext]
         if (ctx?.mode == SettleMode.None) return ActionOutcome("$what. Settle skipped (settle=none).")
         val quiet = maxOf(ctx?.quietMs ?: SettleContext.DEFAULT_QUIET_MS, floorQuiet)
+        val max = ctx?.maxMs ?: max
         val t0 = android.os.SystemClock.elapsedRealtime()
         val settled = e.svc.awaitSettled(quiet, max)
         coroutineContext[CallTiming]?.let { it.settleMs += android.os.SystemClock.elapsedRealtime() - t0 }
@@ -120,6 +121,10 @@ class AndroidDevice(
             else -> UiTreeFormatter.outline(snap.nodes, snap.truncated, m.description, limit)
         }
     }
+
+    override suspend fun foregroundPackage(): String? = eng().svc.foregroundPackage()
+
+    override suspend fun awaitUiEvent(maxMs: Long) { eng().svc.awaitEvent(maxMs) }
 
     override suspend fun findElements(query: String): List<UiElement> {
         val e = eng()
@@ -279,12 +284,12 @@ class AndroidDevice(
         withContext(Dispatchers.Main) { apps.launch(target) }
         // Return as soon as the target app is in the foreground instead of a fixed settle.
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val up = awaitCondition(4000, 40, android.os.SystemClock::elapsedRealtime) { e.svc.foregroundPackage() == target.packageName }
+        val up = awaitCondition(4000, 40, android.os.SystemClock::elapsedRealtime, { e.svc.awaitEvent(it) }) { e.svc.foregroundPackage() == target.packageName }
         coroutineContext[CallTiming]?.let { it.settleMs += android.os.SystemClock.elapsedRealtime() - t0 }
         val ctx = coroutineContext[SettleContext]
         val label = "Launched ${target.label} (${target.packageName})" + if (up) "" else " (foreground not confirmed after 4 s)"
         if (ctx?.mode == SettleMode.None) return ActionOutcome("$label. Settle skipped (settle=none).")
-        return after(e, label, 0, 600)
+        return after(e, label, 0, 500)
     }
 
     override suspend fun listApps(query: String?): List<AppEntry> {
