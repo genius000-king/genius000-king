@@ -1,6 +1,9 @@
 package app.hands.mcp
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import app.hands.device.HandsAccessibilityService
 import android.graphics.BitmapFactory
 import app.hands.R
 import app.hands.core.log.EventLog
@@ -33,6 +36,18 @@ class ServerController(
 ) {
     val feed = TouchFeed()
 
+    /** Shows what the AI is doing in a pill on the touch overlay (null overlay = indicators off: nothing shown). */
+    private val reporter = object : ActivityReporter {
+        private val main = Handler(Looper.getMainLooper())
+        private val hide = Runnable { overlay()?.status(null) }
+        private fun overlay() = HandsAccessibilityService.instance.value?.overlay
+        private fun show(text: String) { overlay()?.status(text); main.removeCallbacks(hide); main.postDelayed(hide, IDLE_HIDE_MS) }
+        private fun ar(): Boolean = ActivityLabel.isArabic(settings.state.value.language, java.util.Locale.getDefault().language)
+        override fun busy(label: String) = show(label)
+        override fun idle() { if (!_paused.value) show(ActivityLabel.thinking(ar())) }
+        override fun off() { main.removeCallbacks(hide); overlay()?.status(null) }
+    }
+
     private val config = object : DeviceConfig {
         override val maxSide get() = settings.state.value.screenshotMaxSide
         override val touchIndicators get() = settings.state.value.touchIndicators
@@ -50,6 +65,8 @@ class ServerController(
         feed,
     )
 
+    private companion object { const val IDLE_HIDE_MS = 20_000L }
+
     private val _state = MutableStateFlow<ServerState>(ServerState.Stopped)
     val state: StateFlow<ServerState> = _state.asStateFlow()
     private var server: McpServer? = null
@@ -61,6 +78,7 @@ class ServerController(
     fun setPaused(on: Boolean) {
         if (_paused.value == on) return
         _paused.value = on
+        if (on) reporter.off()
         log.add(if (on) "pause" else "resume", "", 0, true)
     }
 
@@ -71,7 +89,7 @@ class ServerController(
         val s = settings.state.value
         try {
             _paused.value = false // control always resumes on a fresh server start
-            val dispatcher = McpDispatcher(ToolRegistry(device), log, version, ::thumbnail, isPaused = { _paused.value })
+            val dispatcher = McpDispatcher(ToolRegistry(device, { if (settings.state.value.visiblePace) PaceGate.DEFAULT_GAP_MS else 0L }, reporter, { ActivityLabel.isArabic(settings.state.value.language, java.util.Locale.getDefault().language) }), log, version, ::thumbnail, isPaused = { _paused.value })
             val srv = McpServer(s.port, { settings.state.value.token }, dispatcher, log, version, LiveStream(device, feed))
             srv.start()
             server = srv
@@ -85,6 +103,7 @@ class ServerController(
     @Synchronized
     fun stop() {
         server?.stop()
+        reporter.off()
         server = null
         _paused.value = false
         _state.value = ServerState.Stopped

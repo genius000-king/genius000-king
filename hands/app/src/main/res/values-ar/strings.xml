@@ -106,6 +106,8 @@
     <string name="kbd_switch">⌨ تبديل</string>
     <string name="perm_kbd_title">لوحة مفاتيح أيدي — كتابة فورية</string>
     <string name="perm_kbd_why">فعّلها من إعدادات لوحات المفاتيح ليكتب الذكاء الاصطناعي نصاً كاملاً دفعة واحدة، حتى في الملاحظات والمستندات.</string>
+    <string name="set_pace">إيقاع مرئي</string>
+    <string name="set_pace_sub">الضغطات المجمّعة تتنفّذ وحدة ورا الثانية عشان تشوفها (ربع ثانية تقريباً)</string>
     <string name="set_keep_kbd">البقاء على لوحة أيدي بعد الكتابة</string>
     <string name="crash_title">تعطّل التطبيق في المرة السابقة</string>
     <string name="crash_copy">نسخ التقرير</string>

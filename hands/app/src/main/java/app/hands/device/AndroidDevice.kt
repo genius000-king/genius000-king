@@ -319,7 +319,7 @@ class AndroidDevice(
         try { block() } catch (e: PathGuard.Escape) { throw DeviceException(e.message ?: "path rejected") }
     }
 
-    override suspend fun listFiles(path: String, recursive: Boolean, pattern: String?, limit: Int) = io { files.list(path, recursive, pattern, limit) }
+    override suspend fun listFiles(path: String, recursive: Boolean, pattern: String?, limit: Int, details: Boolean) = io { files.list(path, recursive, pattern, limit, details) }
     override suspend fun fileInfo(path: String) = io { files.info(path) }
     override suspend fun moveFiles(items: List<MoveItem>) = io { files.move(items) }
     override suspend fun copyFiles(items: List<MoveItem>) = io { files.copy(items) }

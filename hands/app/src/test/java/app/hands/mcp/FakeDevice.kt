@@ -53,7 +53,7 @@ class FakeDevice : DeviceApi {
     override suspend fun listApps(query: String?) = listOf(AppEntry("Chrome", "com.android.chrome"))
     override suspend fun currentApp() = "Chrome — com.android.chrome"
     override suspend fun waitMs(ms: Long): ActionOutcome { calls += "wait $ms"; return ActionOutcome("Waited") }
-    override suspend fun listFiles(path: String, recursive: Boolean, pattern: String?, limit: Int) =
+    override suspend fun listFiles(path: String, recursive: Boolean, pattern: String?, limit: Int, details: Boolean) =
         FileListing(listOf(FileEntry("/DCIM/a.jpg", "a.jpg", false, 2048, 0, 10, 20, "2024:01:01")), false)
     override suspend fun fileInfo(path: String) = FileEntry(path, "x", false, 1, 0)
     override suspend fun moveFiles(items: List<MoveItem>): BatchResult { calls += "move ${items.size}"; return BatchResult(items.map { "ok: ${it.from}" }, items.size, 0) }

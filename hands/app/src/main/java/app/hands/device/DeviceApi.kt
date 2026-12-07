@@ -96,7 +96,7 @@ interface DeviceApi {
     suspend fun currentApp(): String
     suspend fun waitMs(ms: Long): ActionOutcome
 
-    suspend fun listFiles(path: String, recursive: Boolean = false, pattern: String? = null, limit: Int = 300): FileListing
+    suspend fun listFiles(path: String, recursive: Boolean = false, pattern: String? = null, limit: Int = 300, details: Boolean = false): FileListing
     suspend fun fileInfo(path: String): FileEntry
     suspend fun moveFiles(items: List<MoveItem>): BatchResult
     suspend fun copyFiles(items: List<MoveItem>): BatchResult

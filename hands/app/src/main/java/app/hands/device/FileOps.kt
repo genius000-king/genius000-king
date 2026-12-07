@@ -35,20 +35,20 @@ class FileOps(
         return FileEntry(guard.relative(f), f.name, isDir, if (isDir) 0 else f.length(), f.lastModified(), meta?.width, meta?.height, meta?.exifDate)
     }
 
-    fun list(path: String, recursive: Boolean, pattern: String?, limit: Int): FileListing {
+    fun list(path: String, recursive: Boolean, pattern: String?, limit: Int, details: Boolean = false): FileListing {
         need()
         val dir = guard.resolve(path)
         if (!dir.exists()) throw DeviceException("Not found: ${guard.relative(dir)}")
-        if (!dir.isDirectory) return FileListing(listOf(entry(dir, true)), false)
+        if (!dir.isDirectory) return FileListing(listOf(entry(dir, details)), false)
         val matcher = pattern?.takeIf { it.isNotBlank() }?.let { globMatcher(it) }
-        val cap = limit.coerceIn(1, 2000)
+        val cap = limit.coerceIn(1, MAX_LIST)
         val out = ArrayList<FileEntry>()
         var truncated = false
         val seq: Sequence<File> = if (recursive) dir.walkTopDown().onEnter { it.name != TRASH_DIR || it.parentFile != guard.root }.drop(1) else (dir.listFiles()?.sortedBy { it.name.lowercase() }?.asSequence() ?: emptySequence())
         for (f in seq) {
             if (matcher != null && !matcher(f.name)) continue
             if (out.size >= cap) { truncated = true; break }
-            out += entry(f, true)
+            out += entry(f, details)
         }
         return FileListing(out, truncated)
     }
@@ -146,6 +146,7 @@ class FileOps(
 
     companion object {
         const val TRASH_DIR = ".hands-trash"
+        const val MAX_LIST = 10_000
         val IMAGE_EXT = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
 
         /** Glob with * and ?; without wildcards it is a case-insensitive "contains". */

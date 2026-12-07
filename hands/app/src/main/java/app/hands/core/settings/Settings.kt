@@ -29,6 +29,8 @@ data class SettingsState(
     val onboardingDone: Boolean = false,
     val wasRunning: Boolean = false,
     val keepHandsKeyboard: Boolean = false,
+    /** Batched steps start at least [PACE_MS] apart so the owner can watch. */
+    val visiblePace: Boolean = true,
 )
 
 private val Context.store: DataStore<Preferences> by preferencesDataStore(name = "hands_settings")
@@ -47,6 +49,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val onboarding = booleanPreferencesKey("onboarding_done")
         val wasRunning = booleanPreferencesKey("was_running")
         val keepKbd = booleanPreferencesKey("keep_hands_keyboard")
+        val pace = booleanPreferencesKey("visible_pace")
     }
 
     val state: StateFlow<SettingsState> = context.store.data.map { p ->
@@ -63,6 +66,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             onboardingDone = p[K.onboarding] ?: false,
             wasRunning = p[K.wasRunning] ?: false,
             keepHandsKeyboard = p[K.keepKbd] ?: false,
+            visiblePace = p[K.pace] ?: true,
         )
     }.stateIn(scope, SharingStarted.Eagerly, SettingsState())
 
@@ -87,5 +91,6 @@ class Settings(private val context: Context, scope: CoroutineScope) {
     suspend fun setRemoteEnabled(v: Boolean) { context.store.edit { it[K.remote] = v } }
     suspend fun setOnboardingDone(v: Boolean) { context.store.edit { it[K.onboarding] = v } }
     suspend fun setKeepHandsKeyboard(v: Boolean) { context.store.edit { it[K.keepKbd] = v } }
+    suspend fun setVisiblePace(v: Boolean) { context.store.edit { it[K.pace] = v } }
     suspend fun setWasRunning(v: Boolean) { context.store.edit { it[K.wasRunning] = v } }
 }

@@ -97,6 +97,8 @@ fun SettingsScreen(
                     Divider()
                     Row1(HandsIcons.Keyboard, stringResource(R.string.set_keep_kbd)) { HandsToggle(s.keepHandsKeyboard, actions::setKeepHandsKeyboard, label = stringResource(R.string.set_keep_kbd)) }
                     Divider()
+                    Row1(HandsIcons.Clock, stringResource(R.string.set_pace), subtitle = stringResource(R.string.set_pace_sub)) { HandsToggle(s.visiblePace, actions::setVisiblePace, label = stringResource(R.string.set_pace)) }
+                    Divider()
                     Row1(HandsIcons.Globe, stringResource(R.string.set_language)) {}
                     val langs = listOf("system", "ar", "en")
                     Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -164,7 +166,7 @@ private fun Chevron() {
 }
 
 @Composable
-private fun Row1(icon: ImageVector, title: String, onClick: (() -> Unit)? = null, titleColor: Color = HandsColors.textPrimary, trailing: @Composable () -> Unit) {
+private fun Row1(icon: ImageVector, title: String, onClick: (() -> Unit)? = null, titleColor: Color = HandsColors.textPrimary, subtitle: String? = null, trailing: @Composable () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -176,7 +178,10 @@ private fun Row1(icon: ImageVector, title: String, onClick: (() -> Unit)? = null
         Box(Modifier.size(40.dp).clip(CircleShape).background(HandsColors.surfaceRaised).border(1.dp, HandsColors.stroke, CircleShape), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = HandsColors.textPrimary, modifier = Modifier.size(19.dp))
         }
-        Text(title, style = HandsType.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = titleColor), modifier = Modifier.weight(1f), maxLines = 2)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = HandsType.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = titleColor), maxLines = 2)
+            if (subtitle != null) Text(subtitle, style = HandsType.body.copy(fontSize = 12.sp, color = HandsColors.textSecondary), maxLines = 3)
+        }
         trailing()
     }
 }

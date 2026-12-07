@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity() {
         }
         override fun setKeepRunning(on: Boolean) { launch { g.settings.setKeepRunning(on) } }
         override fun setKeepHandsKeyboard(on: Boolean) { launch { g.settings.setKeepHandsKeyboard(on) } }
+        override fun setVisiblePace(on: Boolean) { launch { g.settings.setVisiblePace(on) } }
         override fun setProvider(id: String) { launch { g.settings.setTunnelProvider(id) } }
         override fun setMaxSide(v: Int) { launch { g.settings.setScreenshotMaxSide(v) } }
         override fun setLanguage(l: String) {

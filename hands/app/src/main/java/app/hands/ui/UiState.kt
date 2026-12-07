@@ -54,6 +54,7 @@ interface UiActions {
     fun setTouchIndicators(on: Boolean) {}
     fun setKeepRunning(on: Boolean) {}
     fun setKeepHandsKeyboard(on: Boolean) {}
+    fun setVisiblePace(on: Boolean) {}
     fun setProvider(id: String) {}
     fun setMaxSide(v: Int) {}
     fun setLanguage(l: String) {}

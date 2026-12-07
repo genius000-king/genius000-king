@@ -29,8 +29,22 @@ class FileOpsTest {
     @Test fun listNonRecursive() {
         val l = ops.list("DCIM", false, null, 300)
         assertEquals(listOf("a.jpg", "b.txt", "sub"), l.entries.map { it.name })
-        assertEquals(10, l.entries[0].imageWidth)
+        assertEquals(null, l.entries[0].imageWidth) // meta is only read with details=true
         assertEquals("/DCIM/a.jpg", l.entries[0].path)
+    }
+
+    @Test fun listWithDetailsReadsImageMeta() {
+        val l = ops.list("DCIM", false, null, 300, details = true)
+        assertEquals(10, l.entries[0].imageWidth)
+        assertEquals("2024:01:01 10:00:00", l.entries[0].exifDate)
+    }
+
+    @Test fun listLimitUpTo10000() {
+        assertEquals(FileOps.MAX_LIST, 10_000)
+    }
+
+    @Test fun infoStillReadsMeta() {
+        assertEquals(10, ops.info("DCIM/a.jpg").imageWidth)
     }
 
     @Test fun listRecursiveWithPatternAndLimit() {

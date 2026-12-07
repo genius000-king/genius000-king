@@ -100,6 +100,9 @@ class TouchOverlay(private val context: Context) {
         label?.let { v.add(LabelEffect(v, (a[0].x + b[0].x) / 2, (a[0].y + b[0].y) / 2, it, 0)) }
     }
 
+    /** Live activity pill at the top-center ("Tapping", "Thinking…"); null hides it. Fades in/out. */
+    fun status(text: String?) = onMain { view?.setStatus(text) }
+
     fun label(x: Float, y: Float, text: String) = onMain { view?.let { it.add(LabelEffect(it, x, y, text, 0)) } }
 
     private inline fun onMain(crossinline block: () -> Unit) {
@@ -137,6 +140,42 @@ class TouchOverlay(private val context: Context) {
 
         fun dp(v: Float) = v * density
 
+        private var statusText = ""
+        private var statusOn = false
+        private var statusAlpha = 0f
+        private var statusAt = 0L
+        private val pillText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#EDEDE8"); typeface = Typeface.DEFAULT_BOLD
+            textSize = 13f * context.resources.displayMetrics.density * context.resources.configuration.fontScale
+        }
+
+        fun setStatus(text: String?) {
+            if (text != null) statusText = if (text.length > 40) text.take(39) + "…" else text
+            if (text != null != statusOn) { statusOn = text != null; statusAt = SystemClock.uptimeMillis() }
+            postInvalidateOnAnimation()
+        }
+
+        /** Draws the pill and advances its 150 ms fade; returns true while animating. */
+        private fun drawStatus(c: Canvas, now: Long): Boolean {
+            val target = if (statusOn) 1f else 0f
+            val step = (now - statusAt) / 150f
+            statusAt = now
+            statusAlpha = if (statusAlpha < target) min(target, statusAlpha + step) else max(target, statusAlpha - step)
+            if (statusAlpha <= 0f) return false
+            val h = dp(32f); val padX = dp(16f)
+            val w = pillText.measureText(statusText) + padX * 2
+            val left = (width - w) / 2; val top = dp(48f)
+            tmpRect.set(left, top, left + w, top + h)
+            fill.color = alpha(Color.parseColor("#0D0D0E"), 0.90f * statusAlpha)
+            c.drawRoundRect(tmpRect, h / 2, h / 2, fill)
+            stroke.strokeWidth = dp(1f); stroke.color = alpha(Color.WHITE, 0.2f * statusAlpha)
+            c.drawRoundRect(tmpRect, h / 2, h / 2, stroke)
+            pillText.alpha = (255 * statusAlpha).toInt()
+            val fm = pillText.fontMetrics
+            c.drawText(statusText, left + padX, top + h / 2 - (fm.ascent + fm.descent) / 2, pillText)
+            return statusAlpha != target
+        }
+
         fun add(e: Effect) {
             if (effects.size > 40) effects.removeAt(0)
             effects += e
@@ -151,7 +190,8 @@ class TouchOverlay(private val context: Context) {
             while (i < effects.size) {
                 if (effects[i].draw(canvas, now)) i++ else effects.removeAt(i)
             }
-            if (effects.isNotEmpty()) postInvalidateOnAnimation()
+            val animating = drawStatus(canvas, now)
+            if (effects.isNotEmpty() || animating) postInvalidateOnAnimation()
         }
     }
 

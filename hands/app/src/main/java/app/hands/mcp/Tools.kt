@@ -29,7 +29,14 @@ class ToolDef(
 )
 
 /** The tool registry (SPEC §3): names, LLM-oriented descriptions, input schemas, handlers. */
-class ToolRegistry(private val device: DeviceApi) {
+class ToolRegistry(
+    private val device: DeviceApi,
+    /** Minimum gap (ms) between the starts of consecutive batch steps; 0 = fastest. Read per batch. */
+    private val paceMs: () -> Long = { 0L },
+    private val reporter: ActivityReporter = ActivityReporter.None,
+    private val arabic: () -> Boolean = { false },
+) {
+    private val depth = java.util.concurrent.atomic.AtomicInteger(0)
     private val waiter = UiWait(device)
 
     val tools: List<ToolDef> = buildTools()
@@ -43,7 +50,9 @@ class ToolRegistry(private val device: DeviceApi) {
         val a = Args(args)
         val timing = CallTiming()
         val t0 = System.nanoTime()
-        val r = withContext(timing) { run(def, a, defaultSettle) }
+        reporter.busy(ActivityLabel.of(name, args, arabic()))
+        depth.incrementAndGet()
+        val r = try { withContext(timing) { run(def, a, defaultSettle) } } finally { if (depth.decrementAndGet() == 0) reporter.idle() }
         return withTimingLine(r, timing.format((System.nanoTime() - t0) / 1_000_000))
     }
 
@@ -292,7 +301,7 @@ class ToolRegistry(private val device: DeviceApi) {
         }
         act(
             "batch",
-            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order back to back like a human: a step followed by tap_element / type_into / wait_for does not settle (those wait for their own target); before coordinate-only steps it settles briefly (80 ms). Override per step with args.settle. Prefer tap_element / type_into / wait_for over coordinates: they wait for the target themselves, so no screenshot or sleep is needed between steps. Returns one line per step. stop_on_error (default true) stops at the first failing step. observe_after (ui | screenshot | both) returns the final state ONCE at the very end (per-step observe_after is ignored). Use it for known sequences; use single calls when each step depends on what you see.",
+            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order back to back like a human: a step followed by tap_element / type_into / wait_for does not settle (those wait for their own target); before coordinate-only steps it settles briefly (80 ms). Override per step with args.settle. When the owner enables Visible pace, steps start at least 250 ms apart so the owner can watch. Prefer tap_element / type_into / wait_for over coordinates: they wait for the target themselves, so no screenshot or sleep is needed between steps. Returns one line per step. stop_on_error (default true) stops at the first failing step. observe_after (ui | screenshot | both) returns the final state ONCE at the very end (per-step observe_after is ignored). Use it for known sequences; use single calls when each step depends on what you see.",
             listOf("actions"),
             actionsArray("actions", "Steps: [{tool, args}]. Max 50."),
             bool("stop_on_error", "Stop at the first failed step (default true)."),
@@ -327,12 +336,13 @@ class ToolRegistry(private val device: DeviceApi) {
         // ---- files
         obs(
             "list_files",
-            "List files/folders under shared storage (root = /storage/emulated/0; also accepts /sdcard/...). Shows type, size, modified time, and image size + EXIF date for photos. Needs the user's optional 'All files access' permission.",
+            "List files/folders under shared storage (root = /storage/emulated/0; also accepts /sdcard/...). Shows type, size and modified time (fast); details=true also reads image size + EXIF date (slow on big folders). Needs the user's optional 'All files access' permission.",
             listOf("path"), str("path", "Folder, e.g. /DCIM/Camera or /Download."),
             bool("recursive", "Include sub-folders."), str("pattern", "Glob like *.jpg, or plain text (contains)."),
-            int("limit", "Max entries, default 300.", 1, 2000),
+            int("limit", "Max entries, default 300, max 10000.", 1, 10000),
+            bool("details", "Include image size + EXIF date (slow on big folders)."),
         ) { a ->
-            val l = device.listFiles(a.reqStr("path"), a.bool("recursive"), a.str("pattern"), a.int("limit", 300))
+            val l = device.listFiles(a.reqStr("path"), a.bool("recursive"), a.str("pattern"), a.int("limit", 300).coerceIn(1, 10000), a.bool("details"))
             ToolResult.text(if (l.entries.isEmpty()) "(empty)" else l.entries.joinToString("\n") { fileLine(it) } + if (l.truncated) "\n… truncated; narrow the path/pattern or raise limit." else "")
         }
         obs("file_info", "Details of one file or folder (size, modified time, image dimensions, EXIF date).", listOf("path"), str("path", "File or folder path.")) { a ->
@@ -379,8 +389,10 @@ class ToolRegistry(private val device: DeviceApi) {
     private suspend fun runSteps(parsed: List<Pair<String, JsonObject>>, stopOnError: Boolean): Triple<List<String>, Int, Int> {
         val lines = ArrayList<String>()
         var ok = 0; var failed = 0
+        val gate = PaceGate(paceMs, device::nowMs)
         for ((i, step) in parsed.withIndex()) {
             val (name, args) = step
+            gate.beforeStep()
             val r = call(name, args, BatchPlanner.settleFor(parsed, i))
             val msg = (r.firstText ?: "").lineSequence().firstOrNull().orEmpty().take(160)
             if (r.isError) {
