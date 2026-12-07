@@ -51,6 +51,8 @@ class HandsService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { shutdown(); return START_NOT_STICKY }
+            ACTION_PAUSE -> { applicationContext.graph.server.setPaused(true); ensureForegroundIfNeeded(); return START_NOT_STICKY }
+            ACTION_RESUME -> { applicationContext.graph.server.setPaused(false); ensureForegroundIfNeeded(); return START_NOT_STICKY }
             ACTION_COPY -> { copyLink(); ensureForegroundIfNeeded(); return START_NOT_STICKY }
             ACTION_REC_ON -> { recording = true; startFg(); applicationContext.graph.recorder.onForegroundReady(); return START_NOT_STICKY }
             ACTION_REC_OFF -> { recording = false; startFg(); return START_NOT_STICKY }
@@ -96,7 +98,7 @@ class HandsService : Service() {
         val g = applicationContext.graph
         notifJob?.cancel()
         notifJob = scope.launch {
-            combine(g.server.state, g.eventLog.events, g.connection) { s, e, c -> Triple(s, e.firstOrNull(), c) }
+            combine(g.server.state, g.eventLog.events, g.connection, g.server.paused) { s, e, c, p -> listOf(s, e.firstOrNull(), c, p) }
                 .debounce(400)
                 .collect { notify(buildNotification()) }
         }
@@ -136,9 +138,11 @@ class HandsService : Service() {
             is ServerState.Error -> getString(R.string.notif_state_error, state.message)
             else -> getString(R.string.notif_state_starting)
         }
-        val text = if (last != null) "$stateLine · ${last.tool}" else stateLine
+        val paused = g.server.paused.value && state is ServerState.Running
+        val text = if (paused) getString(R.string.notif_state_paused) else if (last != null) "$stateLine · ${last.tool}" else stateLine
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, HandsService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val pauseIntent = PendingIntent.getService(this, 4, Intent(this, HandsService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
         val copy = PendingIntent.getService(this, 2, Intent(this, HandsService::class.java).setAction(ACTION_COPY), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CH_ACTIVE)
             .setSmallIcon(R.drawable.ic_stat_hands)
@@ -149,6 +153,7 @@ class HandsService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .addAction(0, getString(if (paused) R.string.notif_resume else R.string.notif_pause), pauseIntent)
             .addAction(0, getString(R.string.notif_stop), stop)
             .addAction(0, getString(R.string.notif_copy), copy)
             .build()
@@ -232,6 +237,8 @@ class HandsService : Service() {
         const val ACTION_START = "app.hands.START"
         const val ACTION_STOP = "app.hands.STOP"
         const val ACTION_COPY = "app.hands.COPY"
+        const val ACTION_PAUSE = "app.hands.PAUSE"
+        const val ACTION_RESUME = "app.hands.RESUME"
         const val ACTION_REC_ON = "app.hands.REC_ON"
         const val ACTION_REC_OFF = "app.hands.REC_OFF"
         const val ACTION_REC_PROMPT = "app.hands.REC_PROMPT"

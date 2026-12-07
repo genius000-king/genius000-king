@@ -57,6 +57,7 @@ class ScreensArTest : ScreensBase() {
     @Test fun logSheet() = rule.shot("ar/log_sheet.png") { AppRoot(runningState(), NoActions, initialSheet = SheetKind.Log) }
     @Test fun logRecording() = rule.shot("ar/log_recording.png") { AppRoot(runningState().copy(recording = RECORDING), NoActions, initialSheet = SheetKind.Log) }
     @Test fun connectSheet() = rule.shot("ar/connect_sheet.png") { AppRoot(runningState(remote = true), NoActions, initialSheet = SheetKind.Connect) }
+    @Test fun mainPaused() = rule.shot("ar/main_paused.png") { AppRoot(runningState().copy(paused = true), NoActions) }
     @Test fun settings() = rule.shot("ar/settings.png") { AppRoot(runningState(), NoActions, initialSettings = true) }
     @Test fun settingsAdvanced() = rule.shot("ar/settings_advanced_open.png") { AppRoot(runningState(), NoActions, initialSettings = true, initialAdvancedOpen = true) }
 }

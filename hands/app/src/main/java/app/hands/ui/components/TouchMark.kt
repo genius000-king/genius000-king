@@ -26,8 +26,8 @@ import app.hands.ui.theme.HandsColors
 import app.hands.ui.theme.LocalMotionEnabled
 
 @Composable
-private fun phase(ms: Int, reverse: Boolean): State<Float> {
-    if (!LocalMotionEnabled.current) return remember { mutableFloatStateOf(0.35f) }
+private fun phase(ms: Int, reverse: Boolean, still: Boolean = false): State<Float> {
+    if (!LocalMotionEnabled.current || still) return remember { mutableFloatStateOf(0.35f) }
     return rememberInfiniteTransition(label = "mark").animateFloat(
         0f, 1f,
         infiniteRepeatable(tween(ms, easing = if (reverse) FastOutSlowInEasing else LinearEasing), if (reverse) RepeatMode.Reverse else RepeatMode.Restart),
@@ -41,9 +41,9 @@ private fun phase(ms: Int, reverse: Boolean): State<Float> {
  * read inside the draw lambda.
  */
 @Composable
-fun TouchMark(size: Dp, emit: () -> Float, modifier: Modifier = Modifier) {
-    val breathe = phase(3600, true)
-    val ripple = phase(2800, false)
+fun TouchMark(size: Dp, emit: () -> Float, modifier: Modifier = Modifier, still: Boolean = false) {
+    val breathe = phase(3600, true, still)
+    val ripple = phase(2800, false, still)
     Box(modifier.size(size)) {
         Canvas(Modifier.requiredSize(size * 3)) {
             val c = Offset(this.size.width / 2, this.size.height / 2)

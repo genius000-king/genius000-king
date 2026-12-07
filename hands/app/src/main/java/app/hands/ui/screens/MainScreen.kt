@@ -91,7 +91,10 @@ fun MainScreen(
         CircleIconButton(HandsIcons.Sliders, stringResource(R.string.menu_cd), onSettings, size = 46.dp, modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp))
 
         // the touch mark travels from the centre to the header row
-        Box(Modifier.align(Alignment.TopCenter).offset(y = markCy - markSize / 2)) { TouchMark(markSize, { p }) }
+        val live by animateFloatAsState(if (state.paused) 0f else 1f, tween(400), label = "live")
+        Box(Modifier.align(Alignment.TopCenter).offset(y = markCy - markSize / 2).graphicsLayer { alpha = 0.4f + 0.6f * live }) {
+            TouchMark(markSize, { p * live }, still = state.paused)
+        }
 
         // OFF: brand + tagline under the mark
         Column(
@@ -115,7 +118,7 @@ fun MainScreen(
         if (p > 0.02f) Column(
             Modifier
                 .align(Alignment.Center)
-                .padding(top = 40.dp, bottom = 60.dp)
+                .padding(top = 40.dp, bottom = 104.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
                     alpha = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
@@ -136,30 +139,40 @@ fun MainScreen(
             Ticker(state, onLog, Modifier.fillMaxWidth())
         }
 
-        // pinned bottom pill: "Turn on" (filled) morphs into "Turn off" (outlined, danger text)
-        ModePill(on, { actions.toggleServer(!on) }, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), p)
+        // pinned bottom pill: "Turn on" (filled) morphs into "Pause" (outlined) / "Resume" (filled); "Stop completely" under it
+        val mode = if (!on) 0 else if (state.paused) 2 else 1
+        ModePill(
+            mode, { when (mode) { 0 -> actions.toggleServer(true); 1 -> actions.setPaused(true); else -> actions.setPaused(false) } },
+            Modifier.align(Alignment.BottomCenter).padding(bottom = lerp(24.dp, 64.dp, p)),
+        )
+        if (p > 0.02f) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).height(40.dp).graphicsLayer { alpha = ((p - 0.4f) / 0.6f).coerceIn(0f, 1f) }
+                .clip(HandsShapes.pill).pressable(onClick = { actions.toggleServer(false) }).padding(horizontal = 22.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.action_full_stop), style = HandsType.label.copy(color = HandsColors.danger, fontSize = 15.sp), maxLines = 1) }
     }
 }
 
 @Composable
-private fun ModePill(on: Boolean, onClick: () -> Unit, modifier: Modifier, p: Float) {
+private fun ModePill(mode: Int, onClick: () -> Unit, modifier: Modifier) {
     val spring = spring<Color>(0.86f, 380f)
-    val fill by animateColorAsState(if (on) Color.Transparent else HandsColors.pill, spring, label = "pillFill")
-    val edge by animateColorAsState(if (on) HandsColors.danger.copy(alpha = 0.45f) else Color.Transparent, spring, label = "pillEdge")
+    val filled = mode != 1
+    val fill by animateColorAsState(if (filled) HandsColors.pill else Color.Transparent, spring, label = "pillFill")
+    val edge by animateColorAsState(if (filled) Color.Transparent else HandsColors.strokeStrong, spring, label = "pillEdge")
     Box(
         modifier
             .fillMaxWidth()
             .height(56.dp)
             .clip(HandsShapes.pill)
             .background(fill)
-            .border(1.dp, if (on) edge else HandsColors.strokeStrong.copy(alpha = 0f), HandsShapes.pill)
+            .border(1.dp, edge, HandsShapes.pill)
             .pressable(haptic = true, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(on, transitionSpec = { (fadeIn(tween(180)) + slideInVertically(spring(0.85f, 400f)) { it / 3 }) togetherWith (fadeOut(tween(100)) + slideOutVertically { -it / 3 }) }, label = "pillLabel") { o ->
+        AnimatedContent(mode, transitionSpec = { (fadeIn(tween(180)) + slideInVertically(spring(0.85f, 400f)) { it / 3 }) togetherWith (fadeOut(tween(100)) + slideOutVertically { -it / 3 }) }, label = "pillLabel") { m ->
             Text(
-                stringResource(if (o) R.string.action_stop else R.string.action_start),
-                style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, color = if (o) HandsColors.danger else HandsColors.onPill),
+                stringResource(when (m) { 0 -> R.string.action_start; 1 -> R.string.action_pause; else -> R.string.action_resume }),
+                style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, color = if (m == 1) HandsColors.textPrimary else HandsColors.onPill),
             )
         }
     }
@@ -257,7 +270,7 @@ private fun Ticker(state: UiState, onLog: () -> Unit, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        StatusDot(pulse = latest != null)
+        StatusDot(color = if (state.paused) HandsColors.warning else HandsColors.success, pulse = latest != null && !state.paused)
         AnimatedContent(
             latest?.id,
             modifier = Modifier.weight(1f),
@@ -265,7 +278,9 @@ private fun Ticker(state: UiState, onLog: () -> Unit, modifier: Modifier) {
             label = "ticker",
         ) { id ->
             val e = state.events.firstOrNull { it.id == id }
-            if (e == null) {
+            if (state.paused) {
+                Text(stringResource(R.string.ticker_paused), style = HandsType.label.copy(color = HandsColors.warning, fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (e == null) {
                 val a = shimmerAlpha()
                 Text(stringResource(R.string.live_empty), style = HandsType.label.copy(color = HandsColors.textSecondary.copy(alpha = 0.55f + 0.45f * a), fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else Row(verticalAlignment = Alignment.CenterVertically) {

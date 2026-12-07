@@ -179,3 +179,29 @@ class McpDispatcherTest {
         assertTrue((m as JsonObject).isNotEmpty())
     }
 }
+
+class PauseTest {
+    private fun req(id: Int, method: String, params: String = "{}") = """{"jsonrpc":"2.0","id":$id,"method":"$method","params":$params}"""
+
+    @Test fun pausedRejectsToolCallsButProtocolStillWorks() = kotlinx.coroutines.test.runTest {
+        val device = FakeDevice()
+        var paused = true
+        val d = McpDispatcher(ToolRegistry(device), EventLog(), "1.0", isPaused = { paused })
+        fun parse(s: String?) = JsonRpc.json.parseToJsonElement(s!!).jsonObject["result"]!!.jsonObject
+
+        for (tool in listOf("tap" to """{"x":1,"y":2}""", "screenshot" to "{}", "get_ui_tree" to "{}", "device_info" to "{}", "batch" to """{"actions":[{"tool":"wait","args":{"ms":1}}]}""")) {
+            val r = parse(d.handle(req(1, "tools/call", """{"name":"${tool.first}","arguments":${tool.second}}""")).body)
+            assertTrue(tool.first, r["isError"]!!.jsonPrimitive.boolean)
+            assertTrue(r["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.startsWith("Control is paused by the phone's owner"))
+        }
+        assertTrue(device.calls.isEmpty())
+        // initialize / tools/list / ping keep working
+        assertEquals(200, d.handle(req(2, "initialize", """{"protocolVersion":"2025-06-18"}""")).status)
+        assertTrue(parse(d.handle(req(3, "tools/list")).body)["tools"]!!.jsonArray.isNotEmpty())
+        assertEquals("{}", parse(d.handle(req(4, "ping")).body).toString())
+
+        paused = false
+        assertFalse(parse(d.handle(req(5, "tools/call", """{"name":"tap","arguments":{"x":1,"y":2}}""")).body)["isError"]!!.jsonPrimitive.boolean)
+        assertEquals(listOf("tap 1.0,2.0"), device.calls)
+    }
+}

@@ -44,6 +44,8 @@ class McpDispatcher(
     private val thumbnail: (ByteArray) -> ByteArray? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     private val toolTimeoutMs: Long = 120_000,
+    /** True while the phone's owner has paused AI control: tool calls are refused, the protocol still answers. */
+    private val isPaused: () -> Boolean = { false },
 ) {
     /** One phone: tool calls from several clients are executed one at a time. */
     private val deviceLock = Mutex()
@@ -127,8 +129,8 @@ class McpDispatcher(
             else -> return JsonRpc.error(id, JsonRpc.INVALID_PARAMS, "arguments must be an object")
         }
         val t0 = clock()
-        val result = try {
-            deviceLock.withLock { withTimeout(toolTimeoutMs) { registry.call(name, args) } }
+        val result = if (isPaused()) ToolResult.error(PAUSED_MESSAGE) else try {
+            deviceLock.withLock { withTimeout(toolTimeoutMs) { if (isPaused()) ToolResult.error(PAUSED_MESSAGE) else registry.call(name, args) } }
         } catch (_: TimeoutCancellationException) {
             ToolResult.error("Tool '$name' timed out after ${toolTimeoutMs / 1000}s")
         }
@@ -155,6 +157,7 @@ class McpDispatcher(
     }
 
     companion object {
+        const val PAUSED_MESSAGE = "Control is paused by the phone's owner. Wait or ask them to resume."
         val SUPPORTED_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26")
 
         const val INSTRUCTIONS =

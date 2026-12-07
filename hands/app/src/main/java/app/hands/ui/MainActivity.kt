@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
         private val g get() = graph
         private fun launch(block: suspend () -> Unit) { g.scope.launch { block() } }
 
+        override fun setPaused(on: Boolean) { g.server.setPaused(on) }
+
         override fun toggleServer(on: Boolean) { if (on) HandsService.start(this@MainActivity) else HandsService.stop(this@MainActivity) }
 
         override fun grant(kind: PermKind) {

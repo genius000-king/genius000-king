@@ -93,4 +93,11 @@
     <string name="set_provider">Tunnel provider</string>
     <string name="set_quality">Screenshot size</string>
     <string name="settings_footer">%1$s · version %2$s</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_full_stop">Stop completely</string>
+    <string name="ticker_paused">Control paused</string>
+    <string name="notif_pause">Pause</string>
+    <string name="notif_resume">Resume</string>
+    <string name="notif_state_paused">Control paused · links unchanged</string>
 </resources>

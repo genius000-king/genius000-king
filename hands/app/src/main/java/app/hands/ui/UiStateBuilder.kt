@@ -18,7 +18,7 @@ object UiStateBuilder {
         val ticker = flow { while (true) { emit(g.eventLog.requestsInLast(60_000)); delay(2000) } }
         val flows: List<Flow<Any?>> = listOf(
             g.settings.state, g.server.state, g.connection, g.tunnel.state, g.eventLog.events, g.eventLog.actionCount,
-            g.recorder.state, g.recorder.lastVideo, perms, forceOnboarding, ticker,
+            g.recorder.state, g.recorder.lastVideo, perms, forceOnboarding, ticker, g.server.paused,
         )
         return combine(flows) { a ->
             @Suppress("UNCHECKED_CAST")
@@ -38,6 +38,7 @@ object UiStateBuilder {
                 recording = a[6] as ScreenRecorder.State,
                 hasLastVideo = a[7] != null,
                 version = version,
+                paused = a[11] as Boolean,
             )
         }
     }

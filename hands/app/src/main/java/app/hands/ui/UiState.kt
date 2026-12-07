@@ -34,6 +34,7 @@ data class UiState(
     val recording: ScreenRecorder.State = ScreenRecorder.State.Idle,
     val hasLastVideo: Boolean = false,
     val version: String = "1.0",
+    val paused: Boolean = false,
 ) {
     val running: Boolean get() = server is ServerState.Running
     val starting: Boolean get() = server is ServerState.Starting
@@ -41,6 +42,7 @@ data class UiState(
 
 interface UiActions {
     fun toggleServer(on: Boolean) {}
+    fun setPaused(on: Boolean) {}
     fun grant(kind: PermKind) {}
     fun finishOnboarding() {}
     fun reopenOnboarding() {}

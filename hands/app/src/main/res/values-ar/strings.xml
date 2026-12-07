@@ -93,4 +93,11 @@
     <string name="set_provider">مزوّد النفق</string>
     <string name="set_quality">حجم لقطة الشاشة</string>
     <string name="settings_footer">%1$s · الإصدار %2$s</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_full_stop">إيقاف كامل</string>
+    <string name="ticker_paused">التحكم متوقف مؤقتاً</string>
+    <string name="notif_pause">إيقاف مؤقت</string>
+    <string name="notif_resume">استئناف</string>
+    <string name="notif_state_paused">التحكم متوقف مؤقتاً · الرابط كما هو</string>
 </resources>

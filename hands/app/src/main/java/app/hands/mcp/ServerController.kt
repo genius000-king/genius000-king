@@ -53,13 +53,24 @@ class ServerController(
     val state: StateFlow<ServerState> = _state.asStateFlow()
     private var server: McpServer? = null
 
+    private val _paused = MutableStateFlow(false)
+    /** AI control paused by the owner: server and tunnel keep running (links unchanged), tool calls are refused. Not persisted. */
+    val paused: StateFlow<Boolean> = _paused.asStateFlow()
+
+    fun setPaused(on: Boolean) {
+        if (_paused.value == on) return
+        _paused.value = on
+        log.add(if (on) "pause" else "resume", "", 0, true)
+    }
+
     @Synchronized
     fun start() {
         if (_state.value is ServerState.Running || _state.value is ServerState.Starting) return
         _state.value = ServerState.Starting
         val s = settings.state.value
         try {
-            val dispatcher = McpDispatcher(ToolRegistry(device), log, version, ::thumbnail)
+            _paused.value = false // control always resumes on a fresh server start
+            val dispatcher = McpDispatcher(ToolRegistry(device), log, version, ::thumbnail, isPaused = { _paused.value })
             val srv = McpServer(s.port, { settings.state.value.token }, dispatcher, log, version, LiveStream(device, feed))
             srv.start()
             server = srv
@@ -74,6 +85,7 @@ class ServerController(
     fun stop() {
         server?.stop()
         server = null
+        _paused.value = false
         _state.value = ServerState.Stopped
     }
 
