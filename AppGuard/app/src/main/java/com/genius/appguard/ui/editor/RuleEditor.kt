@@ -87,6 +87,7 @@ fun RuleEditorScreen(rule: BlockRule, onChange: (BlockRule) -> Unit, onBack: () 
             SwitchRow("اهتزاز", style.vibrate, { update(draft.copy(style = style.copy(vibrate = it))) })
 
             SectionTitle("متقدم")
+            SwitchRow("شبكة أمان", draft.undoLeaks, { update(draft.copy(undoLeaks = it)) }, subtitle = "إن وصلت ضغطة للعنصر رغم الطبقة، يضغط «رجوع» فوراً")
             SwitchRow("كل العناصر المتشابهة", draft.matchAll, { update(draft.copy(matchAll = it)) }, subtitle = "لقفل كل صفوف قائمة تحمل نفس المعرّف")
             HairlineDivider(Modifier.padding(vertical = 12.dp))
             Text(

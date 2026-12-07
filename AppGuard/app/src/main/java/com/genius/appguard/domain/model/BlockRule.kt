@@ -16,6 +16,8 @@ data class BlockRule(
     val enabled: Boolean = true,
     /** When true every element that matches the signature is shielded (e.g. all list rows with that id). */
     val matchAll: Boolean = false,
+    /** Safety net: if a tap still reaches the element (reported as a click), press Back at once. */
+    val undoLeaks: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val blockedCount: Long = 0,
     val lastBlockedAt: Long = 0,

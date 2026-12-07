@@ -58,4 +58,20 @@ class VisibleAreaTest {
         val r = ShieldGeometry.shieldRect(visible, 8, IntRect(20, 20, 30, 30))
         assertTrue(r.contains(visible))
     }
+
+    @Test fun `scroll cover keeps the old spot and adds the new one`() {
+        val list = IntRect(0, 200, 1080, 2000)
+        val shield = IntRect(100, 1000, 300, 1100)
+        // Content moved up by 150px: cover both 1000..1100 and 850..950.
+        assertEquals(IntRect(100, 850, 300, 1100), ShieldGeometry.scrollCover(shield, list, 0, -150))
+    }
+
+    @Test fun `scroll cover never shrinks and ignores shields outside the list`() {
+        val list = IntRect(0, 200, 1080, 2000)
+        val fab = IntRect(900, 2100, 1040, 2240)
+        assertEquals(fab, ShieldGeometry.scrollCover(fab, list, 0, -300))
+        val nearEdge = IntRect(100, 220, 300, 320)
+        val r = ShieldGeometry.scrollCover(nearEdge, list, 0, -400) // moved fully out of the list
+        assertTrue(r.contains(nearEdge))
+    }
 }

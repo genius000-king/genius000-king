@@ -19,4 +19,20 @@ object ShieldGeometry {
             maxOf(clipped.bottom, visible.bottom),
         )
     }
+
+    /**
+     * Fail-closed cover while a list scrolls and the exact position is not known yet.
+     *
+     * We do not know whether the shielded element is inside the scrolled content (it moves by
+     * [dx],[dy]) or fixed on top of it (it stays). So we cover *both* places until the next scan:
+     * the old rectangle plus the shifted one clipped to the scrolling container.
+     */
+    fun scrollCover(current: IntRect, container: IntRect, dx: Int, dy: Int): IntRect {
+        if (!current.intersects(container)) return current
+        val moved = current.offset(dx, dy).intersect(container) ?: return current
+        return IntRect(
+            minOf(current.left, moved.left), minOf(current.top, moved.top),
+            maxOf(current.right, moved.right), maxOf(current.bottom, moved.bottom),
+        )
+    }
 }

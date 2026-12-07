@@ -41,10 +41,13 @@ class ShieldView(
     private var pulse = 0f
     private var lastBlockAt: Long? = null
 
-    init {
-        alpha = 0f
-        scaleX = 0.9f; scaleY = 0.9f
-        animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+    init { appear() }
+
+    /** Quick entrance. Purely visual: the window blocks touches from its first frame. */
+    fun appear() {
+        alpha = 0.35f
+        scaleX = 0.94f; scaleY = 0.94f
+        animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(110).setInterpolator(DecelerateInterpolator()).start()
     }
 
     @SuppressLint("ClickableViewAccessibility")

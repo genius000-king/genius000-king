@@ -1,6 +1,10 @@
 package com.genius.appguard.service
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.genius.appguard.domain.geometry.IntRect
@@ -29,6 +33,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The brain of the service.
@@ -56,22 +61,33 @@ class GuardEngine(
     private val overlays = OverlayController(service, ::onShieldTouched)
 
     @Volatile private var watchedPackages: Set<String> = emptySet()
+    /** Packages that currently have at least one active rule (excludes the picker target). */
+    @Volatile private var guardedPackages: Set<String> = emptySet()
     @Volatile private var picking = false
+
+    private val main = Handler(Looper.getMainLooper())
+    /** Incremented by every scan request; a scan remembers the number it started from. */
+    private val requestSeq = AtomicLong(0)
+    /** The curtain comes down once a scan that started after it went up has been rendered. */
+    private var curtainUntilSeq = 0L
+    private val curtainTimeout = Runnable { overlays.lowerCurtain(); curtainUntilSeq = 0 }
 
     fun start() {
         scope.launch {
             combine(repository.rules, repository.settings, GuardBridge.pickRequest) { rules, settings, pick ->
-                val active = if (settings.protectionEnabled) rules.filter { it.enabled }.map { it.packageName } else emptyList()
-                (active + listOfNotNull(pick?.packageName)).toSet()
-            }.collect {
-                watchedPackages = it
+                val active = if (settings.protectionEnabled) rules.filter { it.enabled }.map { it.packageName }.toSet() else emptySet()
+                active to (active + listOfNotNull(pick?.packageName))
+            }.collect { (guarded, watched) ->
+                guardedPackages = guarded
+                watchedPackages = watched
                 requestScan()
             }
         }
         scope.launch(scanDispatcher) {
             for (ignored in requests) {
+                val seq = requestSeq.get()
                 try {
-                    scanAndRender()
+                    scanAndRender(seq)
                 } catch (t: Throwable) {
                     Log.e(TAG, "scan failed", t)
                 }
@@ -81,31 +97,81 @@ class GuardEngine(
         scope.launch {
             while (isActive) {
                 delay(HEARTBEAT_MS)
-                if (overlays.hasShields || overlays.isCapsuleShown) requestScan()
+                if (overlays.hasShields || overlays.isCapsuleShown || foregroundGuarded) requestScan()
             }
         }
     }
 
     fun stop() {
+        main.removeCallbacks(curtainTimeout)
         overlays.destroy()
         scope.cancel()
     }
 
+    /** Main thread. Anything that must happen *before* the next scan is done here, synchronously. */
     fun onEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString()
         when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> requestScan()
-            else -> if (event.packageName?.toString() in watchedPackages) requestScan()
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                // A new screen/dialog of a guarded app: block everything until shields are in place.
+                if (pkg != null && pkg in guardedPackages && !picking) raiseCurtain()
+                requestScan()
+            }
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> requestScan()
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (pkg in watchedPackages) {
+                coverScroll(event)
+                requestScan()
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED,
+            AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> if (pkg != null && pkg in guardedPackages && !picking) catchLeak(event, pkg)
+            else -> if (pkg in watchedPackages) requestScan()
         }
     }
 
     fun requestScan() {
+        requestSeq.incrementAndGet()
         requests.trySend(Unit)
+    }
+
+    // ------------------------------------------------------------------ fail-closed layers
+
+    @Volatile private var foregroundGuarded = false
+
+    private fun raiseCurtain() {
+        val (sw, sh) = ScreenMetrics.size(service)
+        overlays.raiseCurtain(IntRect(0, 0, sw, sh))
+        curtainUntilSeq = requestSeq.get() + 1 // the requestScan() that follows
+        main.removeCallbacks(curtainTimeout)
+        main.postDelayed(curtainTimeout, CURTAIN_MAX_MS)
+    }
+
+    private fun coverScroll(event: AccessibilityEvent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !overlays.hasShields) return
+        val dx = event.scrollDeltaX
+        val dy = event.scrollDeltaY
+        if (dx == 0 && dy == 0) return
+        val source = try { event.source } catch (t: Throwable) { null } ?: return
+        val r = Rect().also { source.getBoundsInScreen(it) }
+        // Content moves opposite to the scroll position change.
+        overlays.coverScroll(IntRect(r.left, r.top, r.right, r.bottom), -dx, -dy)
+    }
+
+    /** Last line of defence: a click on a protected element got through — undo it immediately. */
+    private fun catchLeak(event: AccessibilityEvent, pkg: String) {
+        val source = try { event.source } catch (t: Throwable) { null } ?: return
+        val node = scanner.snapshotOf(source)
+        val rule = repository.rules.value.firstOrNull {
+            it.enabled && it.undoLeaks && it.packageName == pkg && NodeMatcher.isProtectedElement(it.signature, node, it.matchAll)
+        } ?: return
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        Log.w(TAG, "Leaked tap on ${rule.name} undone")
+        onShieldTouched(rule.id, node.bounds)
+        requestScan()
     }
 
     // ------------------------------------------------------------------ tracking
 
-    private suspend fun scanAndRender() {
+    private suspend fun scanAndRender(seq: Long) {
         val settings = repository.settings.value
         val rules = if (settings.protectionEnabled) repository.rules.value.filter { it.enabled } else emptyList()
         val pick = GuardBridge.pickRequest.value
@@ -121,10 +187,19 @@ class GuardEngine(
         val (sw, sh) = ScreenMetrics.size(service)
         val specs = buildShields(scan, rules, sw, sh)
         val showCapsule = pick != null && pick.packageName in scan.foregroundPackages
+        val guardedOnScreen = scan.windows.filter { it.packageName in guardedPackages }
+        foregroundGuarded = guardedOnScreen.isNotEmpty()
+        val spare = rules.count { r -> guardedOnScreen.any { it.packageName == r.packageName } }
 
         withContext(Dispatchers.Main) {
             if (picking) return@withContext
             overlays.renderShields(specs)
+            overlays.prewarm(spare)
+            if (curtainUntilSeq != 0L && seq >= curtainUntilSeq) {
+                curtainUntilSeq = 0
+                main.removeCallbacks(curtainTimeout)
+                overlays.lowerCurtain()
+            }
             if (showCapsule && pick != null) {
                 overlays.showCapsule(pick.appLabel, onSelect = ::startPicking, onCancel = GuardBridge::cancelPick)
             } else {
@@ -168,6 +243,7 @@ class GuardEngine(
     private fun startPicking() {
         val pick = GuardBridge.pickRequest.value ?: return
         picking = true
+        overlays.lowerCurtain()
         overlays.hideCapsule()
         overlays.clearShields()
         scope.launch {
@@ -217,8 +293,12 @@ class GuardEngine(
 
     companion object {
         private const val TAG = "AppGuard/Engine"
-        private const val MIN_SCAN_GAP_MS = 32L
-        private const val HEARTBEAT_MS = 700L
+        /** Breathing room between back-to-back scans; events in between collapse into one. */
+        private const val MIN_SCAN_GAP_MS = 8L
+        /** Re-check positions this often while a guarded app is on screen (catches silent moves). */
+        private const val HEARTBEAT_MS = 250L
+        /** Never leave the user locked out if a scan stalls. */
+        private const val CURTAIN_MAX_MS = 600L
         private const val MIN_SIDE_PX = 4
     }
 }

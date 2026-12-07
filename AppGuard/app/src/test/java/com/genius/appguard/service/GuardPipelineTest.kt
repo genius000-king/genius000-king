@@ -19,6 +19,7 @@ import com.genius.appguard.service.overlay.ShieldView
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -27,7 +28,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.genius.appguard.service.overlay.OverlayController
 import org.robolectric.shadows.ShadowAccessibilityNodeInfo
+import org.robolectric.shadows.ShadowAccessibilityRecord
 import org.robolectric.shadows.ShadowAccessibilityWindowInfo
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import org.robolectric.shadow.api.Shadow
@@ -110,9 +113,21 @@ class GuardPipelineTest {
         style = style,
     )
 
-    private fun shields(): List<View> {
+    private fun windows(): List<View> {
         val wm = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        return Shadow.extract<ShadowWindowManagerImpl>(wm).views.filterIsInstance<ShieldView>()
+        return Shadow.extract<ShadowWindowManagerImpl>(wm).views
+    }
+
+    /** Shields on screen (pooled windows parked off-screen are not counted). */
+    private fun shields(): List<View> = allShieldWindows().filter { (it.layoutParams as WindowManager.LayoutParams).x != OverlayController.PARK }
+    private fun allShieldWindows(): List<View> = windows().filterIsInstance<ShieldView>()
+
+    private fun curtain(): View? = windows().firstOrNull { (it.layoutParams as WindowManager.LayoutParams).title == "AppGuard:curtain" }
+    private fun curtainUp() = curtain()?.let { (it.layoutParams as WindowManager.LayoutParams).x != OverlayController.PARK } == true
+
+    private fun event(type: Int, pkg: String = target, source: AccessibilityNodeInfo? = null) = AccessibilityEvent.obtain(type).apply {
+        packageName = pkg
+        source?.let { Shadow.extract<ShadowAccessibilityRecord>(this).setSourceNode(it) }
     }
 
     /** Pump the main looper while the background scan thread works. */
@@ -222,5 +237,67 @@ class GuardPipelineTest {
         assertEquals(sendBounds.left - pad, r.left)
         assertEquals(minOf(sendBounds.right + pad, 1080), r.right)
         assertEquals(minOf(sendBounds.bottom + pad, 2400), r.bottom)
+    }
+
+    // ------------------------------------------------------------------ fail-closed layers
+
+    @Test fun `a new screen of the guarded app is covered instantly, then uncovered once shields are placed`() {
+        addRule(labelRule())
+        shadowOf(service).setWindows(listOf(window(chatScreen(), screen, layer = 1)))
+        waitFor { app.container.rules.rules.value.isNotEmpty() }
+
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
+        // Synchronous: before the main looper even runs, the whole screen already eats touches.
+        assertTrue("curtain must be up immediately", curtainUp())
+        assertEquals(ScreenMetrics.size(service).first, (curtain()!!.layoutParams as WindowManager.LayoutParams).width)
+        assertTrue(curtain()!!.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 500f, 500f, 0)))
+
+        waitFor { shields().size == 1 && !curtainUp() }
+    }
+
+    @Test fun `screens of other apps never raise the curtain`() {
+        addRule(labelRule())
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, pkg = "com.other.app"))
+        assertFalse(curtainUp())
+    }
+
+    @Test fun `a click that leaks through is undone with Back`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        val leaked = node(sendBounds, id = "$target:id/send", desc = "Send", clickable = true)
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_VIEW_CLICKED, source = leaked))
+        assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK), shadowOf(service).globalActionsPerformed)
+        waitFor { app.container.rules.rules.value.single().blockedCount == 1L }
+    }
+
+    @Test fun `clicks on other elements are left alone`() {
+        addRule(labelRule())
+        val other = node(Rect(900, 40, 1060, 160), id = "$target:id/call", desc = "Call", clickable = true)
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_VIEW_CLICKED, source = other))
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+    }
+
+    @Test fun `safety net can be switched off per rule`() {
+        addRule(labelRule().copy(undoLeaks = false))
+        val leaked = node(sendBounds, id = "$target:id/send", desc = "Send", clickable = true)
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_VIEW_CLICKED, source = leaked))
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+    }
+
+    @Test fun `shield windows are pooled and reused instead of re-created`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+        val first = shields().single()
+
+        showWindows(window(chatScreen(pkg = "com.other.app"), screen, layer = 1))
+        waitFor { shields().isEmpty() }
+        assertTrue("window stays attached, parked off-screen", first in allShieldWindows())
+
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+        assertTrue("same window brought back", shields().single() === first)
     }
 }

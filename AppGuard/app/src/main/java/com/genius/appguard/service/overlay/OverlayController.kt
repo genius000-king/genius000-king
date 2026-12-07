@@ -34,12 +34,23 @@ class OverlayController(
     private class Shield(val view: ShieldView, val params: WindowManager.LayoutParams, var spec: ShieldSpec)
     private val shields = LinkedHashMap<String, Shield>()
 
+    /**
+     * Windows already attached but parked off-screen. Re-using one is a single relayout,
+     * noticeably faster than attaching a brand-new window (which must also draw its first
+     * frame before it can receive touches).
+     */
+    private val parked = ArrayList<Shield>()
+
+    /** Invisible full-screen blocker raised while the target app is switching screens. */
+    private var curtain: Pair<View, WindowManager.LayoutParams>? = null
+
     private var capsule: ComposeWindow? = null
     private var picker: ComposeWindow? = null
     private val messages = ArrayList<ComposeWindow>()
 
     val hasShields: Boolean get() = shields.isNotEmpty()
     val isCapsuleShown: Boolean get() = capsule != null
+    val isCurtainUp: Boolean get() = curtain?.second?.let { it.x != PARK } == true
 
     // ---------------------------------------------------------------- shields
 
@@ -49,36 +60,109 @@ class OverlayController(
         while (iterator.hasNext()) {
             val (key, shield) = iterator.next()
             if (key !in wanted) {
-                safeRemove(shield.view)
                 iterator.remove()
+                park(shield)
             }
         }
         for (spec in specs) {
             val existing = shields[spec.key]
             if (existing == null) {
-                addShield(spec)
+                obtainShield(spec)?.let { shields[spec.key] = it }
             } else if (existing.spec != spec) {
                 existing.spec = spec
                 existing.view.style = spec.style
-                val p = existing.params
-                if (p.x != spec.rect.left || p.y != spec.rect.top || p.width != spec.rect.width || p.height != spec.rect.height) {
-                    p.x = spec.rect.left; p.y = spec.rect.top; p.width = spec.rect.width; p.height = spec.rect.height
-                    safeUpdate(existing.view, p)
-                }
+                place(existing, spec.rect)
             }
         }
     }
 
-    private fun addShield(spec: ShieldSpec) {
+    /** Make sure [count] spare windows are attached and waiting, so the next shield appears instantly. */
+    fun prewarm(count: Int) {
+        while (parked.size < count.coerceAtMost(MAX_PARKED)) {
+            val shield = newShield(ShieldSpec("", "", com.genius.appguard.domain.geometry.IntRect(PARK, PARK, PARK + 1, PARK + 1), OverlayStyle())) ?: return
+            parked += shield
+        }
+    }
+
+    private fun obtainShield(spec: ShieldSpec): Shield? {
+        val reused = parked.removeLastOrNull()
+        if (reused != null) {
+            reused.spec = spec
+            reused.view.style = spec.style
+            reused.view.appear()
+            place(reused, spec.rect)
+            return reused
+        }
+        return newShield(spec)
+    }
+
+    private fun newShield(spec: ShieldSpec): Shield? {
         lateinit var shield: Shield
         val view = ShieldView(context) { onShieldTouched(shield.spec.ruleId, shield.spec.rect) }
         view.style = spec.style
         val params = OverlayParams.absolute(spec.rect.left, spec.rect.top, spec.rect.width, spec.rect.height, title = "AppGuard:shield")
         shield = Shield(view, params, spec)
-        if (safeAdd(view, params)) shields[spec.key] = shield
+        return if (safeAdd(view, params)) shield else null
     }
 
-    fun clearShields() = renderShields(emptyList())
+    private fun place(shield: Shield, rect: com.genius.appguard.domain.geometry.IntRect) {
+        val p = shield.params
+        if (p.x != rect.left || p.y != rect.top || p.width != rect.width || p.height != rect.height) {
+            p.x = rect.left; p.y = rect.top; p.width = rect.width; p.height = rect.height
+            safeUpdate(shield.view, p)
+        }
+    }
+
+    private fun park(shield: Shield) {
+        if (parked.size >= MAX_PARKED) {
+            safeRemove(shield.view)
+            return
+        }
+        place(shield, com.genius.appguard.domain.geometry.IntRect(PARK, PARK, PARK + 1, PARK + 1))
+        parked += shield
+    }
+
+    /**
+     * Called synchronously from a scroll event: cover old *and* new position of every shield
+     * inside the scrolled container until the exact scan lands. Never uncovers anything.
+     */
+    fun coverScroll(container: com.genius.appguard.domain.geometry.IntRect, dx: Int, dy: Int) {
+        for (shield in shields.values) {
+            val cover = com.genius.appguard.domain.geometry.ShieldGeometry.scrollCover(shield.spec.rect, container, dx, dy)
+            if (cover != shield.spec.rect) {
+                shield.spec = shield.spec.copy(rect = cover)
+                place(shield, cover)
+            }
+        }
+    }
+
+    fun clearShields() {
+        renderShields(emptyList())
+    }
+
+    // ---------------------------------------------------------------- curtain
+
+    fun raiseCurtain(rect: com.genius.appguard.domain.geometry.IntRect) {
+        val c = curtain ?: run {
+            val view = object : View(context) {
+                @android.annotation.SuppressLint("ClickableViewAccessibility")
+                override fun onTouchEvent(event: android.view.MotionEvent) = true
+            }
+            val params = OverlayParams.absolute(PARK, PARK, 1, 1, title = "AppGuard:curtain")
+            if (!safeAdd(view, params)) return
+            (view to params).also { curtain = it }
+        }
+        val p = c.second
+        p.x = rect.left; p.y = rect.top; p.width = rect.width; p.height = rect.height
+        safeUpdate(c.first, p)
+    }
+
+    fun lowerCurtain() {
+        val c = curtain ?: return
+        if (c.second.x == PARK) return
+        c.second.x = PARK; c.second.y = PARK; c.second.width = 1; c.second.height = 1
+        safeUpdate(c.first, c.second)
+    }
 
     // ---------------------------------------------------------------- message pill
 
@@ -145,6 +229,10 @@ class OverlayController(
 
     fun destroy() {
         clearShields()
+        parked.forEach { safeRemove(it.view) }
+        parked.clear()
+        curtain?.let { safeRemove(it.first) }
+        curtain = null
         hideCapsule()
         hidePicker()
         messages.forEach { it.remove() }
@@ -183,7 +271,8 @@ class OverlayController(
     }
 
     private fun safeUpdate(view: View, params: WindowManager.LayoutParams) {
-        if (!view.isAttachedToWindow) return
+        // parent (the ViewRootImpl) is set synchronously by addView; isAttachedToWindow only after the first frame.
+        if (view.parent == null) return
         try { wm.updateViewLayout(view, params) } catch (t: Throwable) { Log.w(TAG, "updateViewLayout failed", t) }
     }
 
@@ -191,5 +280,10 @@ class OverlayController(
         try { wm.removeViewImmediate(view) } catch (t: Throwable) { Log.w(TAG, "removeView failed", t) }
     }
 
-    companion object { private const val TAG = "AppGuard/Overlay" }
+    companion object {
+        private const val TAG = "AppGuard/Overlay"
+        /** Off-screen parking spot for idle windows. */
+        const val PARK = -20_000
+        private const val MAX_PARKED = 8
+    }
 }

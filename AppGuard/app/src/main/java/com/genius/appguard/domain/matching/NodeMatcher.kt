@@ -69,6 +69,29 @@ object NodeMatcher {
         return s
     }
 
+    /**
+     * Is [node] (e.g. the source of a click event) the element this rule protects?
+     * Used to catch a tap that slipped through. Structure-only rules cannot be checked
+     * from a single node, so they never match here (no false "Back" presses).
+     */
+    fun isProtectedElement(signature: NodeSignature, node: NodeSnapshot, matchAll: Boolean): Boolean {
+        val id = signature.viewId?.takeIf { it.isNotBlank() }
+        val text = signature.text?.takeIf { it.isNotBlank() }
+        val desc = signature.contentDescription?.takeIf { it.isNotBlank() }
+        return when {
+            id != null -> {
+                if (node.viewId != id) return false
+                // Single-row rules on shared ids: the label must agree when both sides have one.
+                matchAll ||
+                    (text == null || node.text.isNullOrBlank() || node.text == text) &&
+                    (desc == null || node.contentDescription.isNullOrBlank() || node.contentDescription == desc)
+            }
+            text != null || desc != null ->
+                (text != null && node.text == text) || (desc != null && node.contentDescription == desc)
+            else -> false
+        }
+    }
+
     fun relative(bounds: IntRect, screenWidth: Int, screenHeight: Int): RelativeRect? {
         if (screenWidth <= 0 || screenHeight <= 0) return null
         return RelativeRect(

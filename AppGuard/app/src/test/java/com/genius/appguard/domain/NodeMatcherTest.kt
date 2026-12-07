@@ -5,6 +5,7 @@ import com.genius.appguard.domain.matching.NodeMatcher
 import com.genius.appguard.domain.matching.NodeSnapshot
 import com.genius.appguard.domain.model.NodeSignature
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,5 +83,17 @@ class NodeMatcherTest {
     @Test fun `empty bounds are never matched`() {
         val sig = NodeSignature(viewId = "app:id/x")
         assertTrue(NodeMatcher.match(sig, listOf(node(5, 5, 5, 5, id = "app:id/x")), w, h, false).isEmpty())
+    }
+
+    @Test fun `leak check - same id same row is protected, other row is not`() {
+        val sig = NodeSignature(viewId = "app:id/row", text = "Ahmed")
+        assertTrue(NodeMatcher.isProtectedElement(sig, node(0, 0, 1, 1, id = "app:id/row", text = "Ahmed"), matchAll = false))
+        assertFalse(NodeMatcher.isProtectedElement(sig, node(0, 0, 1, 1, id = "app:id/row", text = "Sara"), matchAll = false))
+        assertTrue(NodeMatcher.isProtectedElement(sig, node(0, 0, 1, 1, id = "app:id/row", text = "Sara"), matchAll = true))
+    }
+
+    @Test fun `leak check - structure only rules never trigger Back`() {
+        val sig = NodeSignature(className = "android.view.View", indexPath = listOf(0, 1))
+        assertFalse(NodeMatcher.isProtectedElement(sig, node(0, 0, 1, 1, cls = "android.view.View", path = listOf(0, 1)), matchAll = false))
     }
 }

@@ -92,6 +92,10 @@ class ScreenScanner(private val service: AccessibilityService) {
         return out
     }
 
+    /** Snapshot of a single node, e.g. the source of a click event. */
+    fun snapshotOf(node: AccessibilityNodeInfo): NodeSnapshot =
+        node.snapshot(emptyList(), node.packageName?.toString() ?: "", 0)
+
     private fun AccessibilityNodeInfo.snapshot(path: List<Int>, pkg: String, windowIndex: Int): NodeSnapshot {
         val r = Rect().also { getBoundsInScreen(it) }
         return NodeSnapshot(
