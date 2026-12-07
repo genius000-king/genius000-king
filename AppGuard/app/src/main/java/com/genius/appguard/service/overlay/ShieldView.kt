@@ -35,6 +35,19 @@ class ShieldView(
         }
 
     private val density = resources.displayMetrics.density
+    /** Insets (px) between the touch window and the drawn mark: the invisible touch margin. */
+    private var insetL = 0f; private var insetT = 0f; private var insetR = 0f; private var insetB = 0f
+
+    fun setVisual(visual: com.genius.appguard.domain.geometry.IntRect?, window: com.genius.appguard.domain.geometry.IntRect) {
+        val l = ((visual?.left ?: window.left) - window.left).coerceAtLeast(0).toFloat()
+        val t = ((visual?.top ?: window.top) - window.top).coerceAtLeast(0).toFloat()
+        val r = (window.right - (visual?.right ?: window.right)).coerceAtLeast(0).toFloat()
+        val b = (window.bottom - (visual?.bottom ?: window.bottom)).coerceAtLeast(0).toFloat()
+        if (l != insetL || t != insetT || r != insetR || b != insetB) {
+            insetL = l; insetT = t; insetR = r; insetB = b
+            invalidate()
+        }
+    }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val rect = RectF()
@@ -83,8 +96,17 @@ class ShieldView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
+        val fw = width.toFloat(); val fh = height.toFloat()
+        if (fw <= 0f || fh <= 0f) return
+        // Draw in the visual area only; the margin around it is invisible but still blocks.
+        canvas.save()
+        canvas.translate(insetL, insetT)
+        val w = (fw - insetL - insetR).coerceAtLeast(1f); val h = (fh - insetT - insetB).coerceAtLeast(1f)
+        drawShield(canvas, w, h)
+        canvas.restore()
+    }
+
+    private fun drawShield(canvas: Canvas, w: Float, h: Float) {
         val accent = (style.color.argb and 0xFFFFFFFF).toInt()
         val opacity = style.opacity.coerceIn(0.15f, 1f)
         val inset = 1.5f * density

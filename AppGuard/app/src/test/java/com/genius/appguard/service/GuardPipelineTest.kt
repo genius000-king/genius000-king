@@ -88,6 +88,12 @@ class GuardPipelineTest {
         }
 
     private val screen = Rect(0, 0, 1080, 2400)
+    private val margin get() = (10 * app.resources.displayMetrics.density).toInt()
+    /** Element grown by the invisible touch margin, kept inside the app window. */
+    private fun touch(r: Rect, window: Rect = screen) = Rect(
+        maxOf(r.left - margin, window.left), maxOf(r.top - margin, window.top),
+        minOf(r.right + margin, window.right), minOf(r.bottom + margin, window.bottom),
+    )
     private val sendBounds = Rect(940, 2200, 1060, 2320)
 
     private fun chatScreen(send: Rect = sendBounds, pkg: String = target): AccessibilityNodeInfo {
@@ -130,12 +136,15 @@ class GuardPipelineTest {
         source?.let { Shadow.extract<ShadowAccessibilityRecord>(this).setSourceNode(it) }
     }
 
+    /** Run the main looper and move Robolectric's (otherwise frozen) clock along with real time. */
+    private fun tick() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(15))
+
     /** Pump the main looper while the background scan thread works. */
     private fun waitFor(timeoutMs: Long = 4000, condition: () -> Boolean) {
         val end = SystemClock.uptimeMillis() + timeoutMs
         val realEnd = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < realEnd) {
-            shadowOf(Looper.getMainLooper()).idle()
+            tick()
             if (condition()) return
             Thread.sleep(15)
         }
@@ -156,7 +165,7 @@ class GuardPipelineTest {
         waitFor { shields().size == 1 }
 
         val shield = shields().single()
-        assertEquals(sendBounds, shield.rect())
+        assertEquals(touch(sendBounds), shield.rect())
         val p = shield.layoutParams as WindowManager.LayoutParams
         assertEquals(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, p.type)
         assertEquals(0, p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
@@ -182,14 +191,15 @@ class GuardPipelineTest {
 
         val moved = Rect(940, 1500, 1060, 1620)
         showWindows(window(chatScreen(send = moved), screen, layer = 1))
-        waitFor { shields().singleOrNull()?.rect() == moved }
+        waitFor { shields().singleOrNull()?.rect() == touch(moved) }
     }
 
     @Test fun `keyboard above the element trims the shield so the keyboard stays usable`() {
         addRule(labelRule())
         val keyboard = window(null, Rect(0, 2260, 1080, 2400), layer = 5, type = AccessibilityWindowInfo.TYPE_INPUT_METHOD)
         showWindows(window(chatScreen(), screen, layer = 1), keyboard)
-        waitFor { shields().singleOrNull()?.rect() == Rect(940, 2200, 1060, 2260) }
+        // Element + margin, but cut at the keyboard's top edge.
+        waitFor { shields().singleOrNull()?.rect() == Rect(940 - margin, 2200 - margin, 1060 + margin, 2260) }
     }
 
     @Test fun `shield disappears when the target app leaves the screen`() {
@@ -224,13 +234,13 @@ class GuardPipelineTest {
         )
         showWindows(window(chatScreen(), screen, layer = 1))
         waitFor { shields().size == 2 }
-        assertTrue(shields().any { it.rect() == Rect(900, 40, 1060, 160) })
+        assertTrue(shields().any { it.rect() == touch(Rect(900, 40, 1060, 160)) })
     }
 
     @Test fun `padding grows the shield but never past the app window`() {
         addRule(labelRule(style = OverlayStyle(paddingDp = 16)))
         val density = app.resources.displayMetrics.density
-        val pad = (16 * density).toInt()
+        val pad = (16 * density).toInt() + margin
         showWindows(window(chatScreen(), screen, layer = 1))
         waitFor { shields().size == 1 }
         val r = shields().single().rect()
@@ -261,15 +271,65 @@ class GuardPipelineTest {
         assertFalse(curtainUp())
     }
 
-    @Test fun `a click that leaks through is undone with Back`() {
+    @Test fun `a leaked click freezes the screen and undoes the screen it opens`() {
         addRule(labelRule())
         showWindows(window(chatScreen(), screen, layer = 1))
         waitFor { shields().size == 1 }
 
         val leaked = node(sendBounds, id = "$target:id/send", desc = "Send", clickable = true)
         service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_VIEW_CLICKED, source = leaked))
+        // No Back yet: pressing it now would close the current chat, not what the tap opens.
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+        assertTrue("further taps are frozen", curtainUp())
+
+        // ~200 ms later the tap's screen appears → that is what gets closed.
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
         assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK), shadowOf(service).globalActionsPerformed)
         waitFor { app.container.rules.rules.value.single().blockedCount == 1L }
+        // Only once.
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
+        assertEquals(1, shadowOf(service).globalActionsPerformed.size)
+    }
+
+    @Test fun `a leaked click that opens nothing never presses Back`() {
+        addRule(labelRule())
+        val leaked = node(sendBounds, id = "$target:id/send", desc = "Send", clickable = true)
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_VIEW_CLICKED, source = leaked))
+        waitFor(2500) { !curtainUp() }
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+    }
+
+    @Test fun `a shield survives a scan that briefly misses its element`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        // Same app, but this frame the button is missing from the tree (redraw, node swap…).
+        val blip = node(screen).add(node(Rect(0, 0, 1080, 200), id = "$target:id/toolbar"))
+        showWindows(window(blip, screen, layer = 1))
+        val until = System.currentTimeMillis() + 150
+        while (System.currentTimeMillis() < until) {
+            tick(); Thread.sleep(10)
+            assertEquals("no hole during the blip", 1, shields().size)
+        }
+        // If it really is gone, the shield follows after the hold time.
+        waitFor(3000) { shields().isEmpty() }
+    }
+
+    @Test fun `curtain stays while the new screen is still loading its content`() {
+        addRule(labelRule())
+        waitFor { app.container.rules.rules.value.isNotEmpty() }
+        tick() // let the engine learn which apps are guarded
+        val loading = node(screen) // window shown, content not there yet
+        shadowOf(service).setWindows(listOf(window(loading, screen, layer = 1)))
+        service.onAccessibilityEvent(event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
+        assertTrue(curtainUp())
+        // Real time passes but the clock stays inside the settle window: empty scans must not open it.
+        repeat(8) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(15) }
+        assertTrue("first empty scan must not open the screen", curtainUp())
+        // Content arrives → shield placed → curtain down.
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 && !curtainUp() }
     }
 
     @Test fun `clicks on other elements are left alone`() {

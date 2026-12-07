@@ -18,7 +18,16 @@ import com.genius.appguard.service.picker.PickerSession
 import com.genius.appguard.ui.theme.AppGuardTheme
 
 /** A shield the engine wants on screen right now. [key] is stable across scans so windows are moved, not re-created. */
-data class ShieldSpec(val key: String, val ruleId: String, val rect: IntRect, val style: OverlayStyle)
+data class ShieldSpec(
+    val key: String,
+    val ruleId: String,
+    /** Window rectangle = the area that swallows touches (element + padding + invisible touch margin). */
+    val rect: IntRect,
+    val style: OverlayStyle,
+    /** Where the visible mark is drawn, in screen coordinates (inside [rect]). Null = fill [rect]. */
+    val visual: IntRect? = null,
+    val packageName: String = "",
+)
 
 /**
  * Owns every window AppGuard adds on top of other apps. Main thread only.
@@ -71,6 +80,7 @@ class OverlayController(
             } else if (existing.spec != spec) {
                 existing.spec = spec
                 existing.view.style = spec.style
+                existing.view.setVisual(spec.visual, spec.rect)
                 place(existing, spec.rect)
             }
         }
@@ -89,6 +99,7 @@ class OverlayController(
         if (reused != null) {
             reused.spec = spec
             reused.view.style = spec.style
+            reused.view.setVisual(spec.visual, spec.rect)
             reused.view.appear()
             place(reused, spec.rect)
             return reused
@@ -100,6 +111,7 @@ class OverlayController(
         lateinit var shield: Shield
         val view = ShieldView(context) { onShieldTouched(shield.spec.ruleId, shield.spec.rect) }
         view.style = spec.style
+        view.setVisual(spec.visual, spec.rect)
         val params = OverlayParams.absolute(spec.rect.left, spec.rect.top, spec.rect.width, spec.rect.height, title = "AppGuard:shield")
         shield = Shield(view, params, spec)
         return if (safeAdd(view, params)) shield else null
