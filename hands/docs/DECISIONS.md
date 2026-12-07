@@ -43,3 +43,10 @@ The user found the previous main screen cluttered. The app has one job (hand the
 - Connect and Log stay as bottom sheets, reached from Settings and from the ticker.
 - Replaced and deleted: PowerOrb, tabs, stat tiles, the earlier single-screen layout. Onboarding and all visual tokens and motion rules are unchanged.
 - Limits: screenshots are Robolectric renders (blur and animation timing are approximate). No device run was done.
+
+## v1.2 — tunnel fixes
+- **Pinggy host is `free.pinggy.io:443`** (current official free endpoint; `a.pinggy.io` was outdated).
+- **Default provider is "auto"**: pinggy first (SSH over 443 passes most carrier/Wi-Fi firewalls), then localhost.run (SSH on 22, often blocked on mobile networks). Settings key bumped to `tunnel_provider_v2` so old installs pick up the new default.
+- **Bouncy Castle added** so JSch can do curve25519 key exchange and Ed25519 host keys on Android < 13, whose JCE lacks X25519/Ed25519 (a likely cause of handshake failure on device).
+- **The failure reason is shown** on the link card (e.g. "pinggy: … timed out · localhost.run: … refused") instead of a generic failure.
+- Not verifiable from the build container: its network blocks raw SSH, so neither provider could be reached from here.

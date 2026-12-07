@@ -16,13 +16,19 @@ interface TunnelProvider {
 }
 
 object TunnelProviders {
+    /** Default: try pinggy (SSH on 443, passes most firewalls/carriers) then localhost.run (SSH on 22). */
+    const val AUTO = "auto"
     const val LOCALHOST_RUN = "localhost.run"
     const val PINGGY = "pinggy"
 
+    private fun pinggy() = SshTunnelProvider(PINGGY, "pinggy", host = "free.pinggy.io", port = 443, user = "a", remotePort = 0)
+    private fun localhostRun() = SshTunnelProvider(LOCALHOST_RUN, "localhost.run", host = "localhost.run", port = 22, user = "nokey", remotePort = 80)
+
     fun byId(id: String): TunnelProvider = when (id) {
-        PINGGY -> SshTunnelProvider(PINGGY, "pinggy", host = "a.pinggy.io", port = 443, user = "a", remotePort = 0)
-        else -> SshTunnelProvider(LOCALHOST_RUN, "localhost.run", host = "localhost.run", port = 22, user = "nokey", remotePort = 80)
+        PINGGY -> pinggy()
+        LOCALHOST_RUN -> localhostRun()
+        else -> ChainTunnelProvider(AUTO, "Auto", listOf(pinggy(), localhostRun()))
     }
 
-    val all = listOf(LOCALHOST_RUN, PINGGY)
+    val all = listOf(AUTO, PINGGY, LOCALHOST_RUN)
 }

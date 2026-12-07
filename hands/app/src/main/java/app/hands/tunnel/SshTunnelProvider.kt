@@ -43,12 +43,17 @@ class SshTunnelProvider(
                 s.setConfig(Properties().apply {
                     put("StrictHostKeyChecking", "no") // accept-new: documented in docs/DECISIONS.md
                     put("PreferredAuthentications", "none,password,keyboard-interactive,publickey")
-                    // Algorithms every Android 11+ JCE provider has; curve25519 last because it may be missing.
-                    put("kex", "ecdh-sha2-nistp256,ecdh-sha2-nistp384,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group-exchange-sha256,curve25519-sha256")
+                    // Android's JCE lacks X25519/Ed25519 before API 33: use JSch's Bouncy Castle implementations.
+                    put("xdh", "com.jcraft.jsch.bc.XDH")
+                    put("keypairgen.eddsa", "com.jcraft.jsch.bc.KeyPairGenEdDSA")
+                    put("ssh-ed25519", "com.jcraft.jsch.bc.SignatureEd25519")
+                    put("kex", "curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group-exchange-sha256")
                 })
                 s.setServerAliveInterval(keepAliveMs)
                 s.setServerAliveCountMax(3)
-                s.connect(connectTimeoutMs)
+                try { s.connect(connectTimeoutMs) } catch (e: com.jcraft.jsch.JSchException) {
+                    throw IllegalStateException(friendly(e), e)
+                }
 
                 s.setPortForwardingR(null, remotePort, "127.0.0.1", localPort)
 
@@ -88,6 +93,16 @@ class SshTunnelProvider(
             runCatching { session?.disconnect() }
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun friendly(e: Throwable): String {
+        val m = (e.cause?.message ?: e.message ?: e.javaClass.simpleName)
+        return when {
+            m.contains("timeout", true) || m.contains("timed out", true) -> "$host:$port timed out (network may block it)"
+            m.contains("refused", true) -> "$host:$port refused"
+            m.contains("UnknownHost", true) || e.cause is java.net.UnknownHostException -> "cannot resolve $host"
+            else -> m
+        }
+    }
 
     private object AcceptAll : UserInfo {
         override fun getPassphrase(): String? = null

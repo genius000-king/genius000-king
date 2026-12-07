@@ -168,7 +168,7 @@ private fun ModePill(on: Boolean, onClick: () -> Unit, modifier: Modifier, p: Fl
 private sealed interface Ticket {
     data class Ready(val url: String) : Ticket
     data object Connecting : Ticket
-    data object Failed : Ticket
+    data class Failed(val reason: String) : Ticket
     data object NoWifi : Ticket
 }
 
@@ -176,7 +176,7 @@ private fun ticketOf(state: UiState): Ticket {
     if (state.settings.remoteEnabled) {
         return when (state.tunnel) {
             is TunnelState.Connected -> state.remoteUrl?.let { Ticket.Ready(it) } ?: Ticket.Connecting
-            is TunnelState.Failed -> Ticket.Failed
+            is TunnelState.Failed -> Ticket.Failed((state.tunnel as TunnelState.Failed).message)
             else -> Ticket.Connecting
         }
     }
@@ -199,7 +199,7 @@ private fun LinkTicket(state: UiState, actions: UiActions, modifier: Modifier, i
             .pressable(haptic = true) {
                 when (t) {
                     is Ticket.Ready -> { actions.copy(t.url); done = true }
-                    Ticket.Failed -> actions.retryTunnel()
+                    is Ticket.Failed -> actions.retryTunnel()
                     else -> Unit
                 }
             }
@@ -216,14 +216,14 @@ private fun LinkTicket(state: UiState, actions: UiActions, modifier: Modifier, i
                         val a = shimmerAlpha()
                         Text("https://••••••••.•••\n/mcp/••••…••••", style = mono.copy(color = HandsColors.textPrimary.copy(alpha = a * 0.7f)), maxLines = 2)
                     }
-                    Ticket.Failed -> Text("https://••••••••.•••\n/mcp/••••…••••", style = mono.copy(color = HandsColors.textTertiary), maxLines = 2)
+                    is Ticket.Failed -> Text(v.reason, style = HandsType.caption.copy(color = HandsColors.textSecondary, textAlign = TextAlign.Center, textDirection = TextDirection.Ltr), maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Ticket.NoWifi -> Text("—", style = mono.copy(color = HandsColors.textTertiary))
                 }
             }
         }
         // footer
         AnimatedContent(
-            if (done) 3 else when (t) { is Ticket.Ready -> 0; Ticket.Connecting -> 1; Ticket.Failed -> 2; Ticket.NoWifi -> 4 },
+            if (done) 3 else when (t) { is Ticket.Ready -> 0; Ticket.Connecting -> 1; is Ticket.Failed -> 2; Ticket.NoWifi -> 4 },
             transitionSpec = { (fadeIn(tween(180)) + scaleIn(spring(0.7f, 500f), 0.92f)) togetherWith fadeOut(tween(100)) },
             label = "ticketFooter",
         ) { k ->

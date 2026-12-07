@@ -9,6 +9,7 @@ ktor = "3.2.3"
 coroutines = "1.10.2"
 serialization = "1.9.0"
 jsch = "2.28.9"
+bouncycastle = "1.82"
 zxing = "3.5.4"
 roborazzi = "1.43.0"
 robolectric = "4.14.1"
@@ -36,6 +37,7 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 sshd-core = { module = "org.apache.sshd:sshd-core", version = "2.15.0" }
 junit = { module = "junit:junit", version.ref = "junit" }

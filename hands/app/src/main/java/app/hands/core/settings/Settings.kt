@@ -21,7 +21,7 @@ data class SettingsState(
     val port: Int = 8765,
     val token: String = "",
     val touchIndicators: Boolean = true,
-    val tunnelProvider: String = "localhost.run",
+    val tunnelProvider: String = "auto",
     val screenshotMaxSide: Int = 1600,
     val language: String = "system",
     val keepRunning: Boolean = true,
@@ -38,7 +38,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val port = intPreferencesKey("port")
         val token = stringPreferencesKey("token")
         val touch = booleanPreferencesKey("touch_indicators")
-        val provider = stringPreferencesKey("tunnel_provider")
+        val provider = stringPreferencesKey("tunnel_provider_v2") // v2: default changed to "auto"
         val maxSide = intPreferencesKey("screenshot_max_side")
         val language = stringPreferencesKey("language")
         val keep = booleanPreferencesKey("keep_running")
@@ -53,7 +53,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             port = p[K.port] ?: 8765,
             token = p[K.token].orEmpty(),
             touchIndicators = p[K.touch] ?: true,
-            tunnelProvider = p[K.provider] ?: "localhost.run",
+            tunnelProvider = p[K.provider] ?: "auto",
             screenshotMaxSide = p[K.maxSide] ?: 1600,
             language = p[K.language] ?: "system",
             keepRunning = p[K.keep] ?: true,
