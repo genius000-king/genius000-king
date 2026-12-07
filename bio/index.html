@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة الأحياء 2-1</title>
+<meta name="claude:search" content="صفحة مراجعة لمادة الأحياء للصف الثاني الثانوي، الفصل الأول: مملكة الحيوان والنباتات. تعرض ورقة العمل الأصلية لكل درس في الوسط، مع تعريفات مظللة بالأصفر، وأسئلة اختيار من متعدد، وأسئلة علل، وزر إنهاء لكل درس مع نسبة التقدم، واختبار شامل عشوائي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0; --surface:#fff; --ink:#1a1a18; --muted:#6a6a64; --line:#e3e1da;
+  --accent:#14603f; --accent-soft:#e6f1ea; --hl:#ffe14d; --ok:#14603f; --bad:#b3261e;
+  --ok-bg:#e6f1ea; --bad-bg:#fbe9e7; --r:12px;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top h1{font-size:17px;font-weight:700;white-space:nowrap}
+.menu{display:none;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.prog{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;max-width:360px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.prog span{font-size:13px;color:var(--muted);white-space:nowrap}
+.nav{display:flex;gap:6px}
+.nav a{padding:6px 14px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid var(--line)}
+.nav a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* layout */
+.layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 56px)}
+aside{background:var(--surface);border-inline-end:1px solid var(--line);padding:16px 14px 40px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+main{padding:28px 28px 80px;min-width:0}
+.wrap{max-width:940px;margin:0 auto}
+
+/* sidebar */
+.gtitle{font-size:12px;font-weight:600;color:var(--muted);margin:18px 6px 6px;letter-spacing:.02em}
+.gtitle:first-of-type{margin-top:6px}
+.row{display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:8px}
+.row:hover{background:var(--bg)}
+.row.cur{background:var(--accent-soft)}
+.row.out .lt{opacity:.4}
+.chk{flex:none;width:22px;height:22px;border-radius:50%;border:1.6px solid #b9b7ae;display:grid;place-items:center;background:#fff}
+.chk svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:3;opacity:0}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.chk.on svg{opacity:1}
+.chk.sq{border-radius:6px}
+.lt{flex:1;min-width:0;font-size:14.5px;line-height:1.5}
+.lt small{display:block;color:var(--muted);font-size:12px}
+.num{color:var(--muted);font-size:12px;width:18px;text-align:center;flex:none}
+.sidetools{display:flex;gap:6px;margin:4px 6px 8px;flex-wrap:wrap}
+.pill{padding:5px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:#fff}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hint{font-size:12.5px;color:var(--muted);margin:0 6px 8px}
+
+/* lesson */
+.crumb{font-size:13px;color:var(--muted)}
+.lh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 18px}
+.lh h2{font-size:28px;line-height:1.35;font-weight:700}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:9px 20px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:15px}
+.btn:hover{border-color:#bbb9b0}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.done{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+
+.sheet{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px;position:relative}
+.sheet img{display:block;width:100%;height:auto;border-radius:6px;cursor:zoom-in}
+.zoomhint{position:absolute;top:18px;inset-inline-start:18px;background:rgba(26,26,24,.82);color:#fff;font-size:12.5px;padding:4px 10px;border-radius:99px;pointer-events:none}
+.cap{font-size:13px;color:var(--muted);margin:8px 2px 0;text-align:center}
+
+section.blk{margin-top:44px}
+section.blk>h3{font-size:20px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+section.blk>h3 .n{font-size:13px;font-weight:500;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 10px}
+
+/* definition card */
+.def{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-bottom:12px}
+.term{display:inline;font-size:19px;font-weight:700;background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 92%,transparent 92%);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.keys{list-style:none;padding:0;margin:12px 0 10px;display:grid;gap:6px}
+.keys li{display:flex;gap:10px;font-weight:500;font-size:15.5px;padding-inline-start:2px}
+.keys li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:11px}
+.dtxt{font-size:15.5px;color:#34342f;padding-top:10px;border-top:1px dashed var(--line)}
+.def.hide .keys,.def.hide .dtxt{filter:blur(7px);user-select:none;cursor:pointer}
+.def.hide{cursor:pointer}
+
+/* why cards */
+.why{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+.why button{width:100%;text-align:start;padding:14px 18px;font-weight:600;display:flex;justify-content:space-between;gap:12px}
+.why .a{display:none;padding:0 18px 16px;color:#34342f}
+.why.open .a{display:block}
+.why.open button span:last-child{transform:rotate(180deg)}
+
+/* quiz */
+.q{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:12px}
+.q h4{font-size:16.5px;font-weight:600;margin-bottom:12px;display:flex;gap:10px}
+.q h4 b{color:var(--muted);font-weight:500;flex:none}
+.opts{display:grid;gap:8px}
+.opt{text-align:start;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15.5px;line-height:1.6}
+.opt:hover:not(:disabled){border-color:#9a988f;background:#fafaf7}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.score{margin-top:16px;padding:18px 20px;border-radius:var(--r);background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.score b{font-size:22px}
+.score .btn{background:#fff;color:var(--ink);border-color:#fff}
+
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:52px}
+.pager a{padding:12px 18px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:500;max-width:48%}
+.pager small{display:block;color:var(--muted);font-size:12px}
+
+/* defs page + exam */
+.page-h{font-size:28px;font-weight:700;margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:18px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+.search{flex:1;min-width:180px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.lg{font-size:14px;color:var(--muted);font-weight:600;margin:28px 0 10px}
+.cards{display:grid;gap:12px;max-width:520px}
+.opts-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(20,20,18,.92);display:none;flex-direction:column}
+.lb.on{display:flex}
+.lbbar{display:flex;gap:8px;justify-content:center;align-items:center;padding:10px}
+.lbbar button{background:#fff;border-radius:8px;padding:6px 16px;font-weight:600;min-width:44px}
+.lbbar button.x{background:var(--hl)}
+.lbs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;text-align:center}
+.lbs img{width:100%;height:auto;background:#fff;display:inline-block}
+
+.scrim{display:none}
+@media (max-width:860px){
+  .layout{display:block}
+  .menu{display:block}
+  aside{position:fixed;z-index:30;inset-block:56px 0;inset-inline-start:0;width:min(86vw,320px);height:auto;transform:translateX(100%);transition:transform .22s;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+  aside.open{transform:none}
+  .scrim.on{display:block;position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.3);z-index:25}
+  main{padding:18px 14px 70px}
+  .top{padding:8px 12px;gap:8px}
+  .top h1{font-size:15px}
+  .prog span{display:none}
+  .lh h2{font-size:23px}
+  .nav a{padding:5px 10px;font-size:13px}
+}
+@media (max-width:540px){ .top h1{display:none} }
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="الدروس">☰ الدروس</button>
+  <h1>أحياء 2-1</h1>
+  <div class="prog"><div class="bar"><i id="pb"></i></div><span id="pt"></span></div>
+  <nav class="nav">
+    <a href="#defs" id="n-defs">التعريفات</a>
+    <a href="#exam" id="n-exam">اختبار شامل</a>
+  </nav>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+  <aside id="side"></aside>
+  <main><div class="wrap" id="view"></div></main>
+</div>
+<div class="lb" id="lb">
+  <div class="lbbar"><button id="zo">−</button><button id="zi">+</button><button class="x" id="zx">إغلاق</button></div>
+  <div class="lbs" id="lbs"><img id="lbi" alt=""></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---- state ---- */
+let S = { done: {}, out: {} };
+try { const raw = localStorage.getItem("bio21"); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+const save = () => { try { localStorage.setItem("bio21", JSON.stringify(S)); } catch (e) {} };
+const inScope = (l) => !S.out[l.id];
+let editScope = false;
+
+/* ---- sidebar ---- */
+function renderSide() {
+  const cur = location.hash.startsWith("#lesson-") ? +location.hash.slice(8) : 0;
+  let h = `<div class="sidetools">
+      <button class="pill ${editScope ? "on" : ""}" id="es">${editScope ? "تم تحديد النطاق" : "تحديد نطاق الاختبار"}</button>
+      ${editScope ? '<button class="pill" id="sa">الكل</button><button class="pill" id="sn">لا شيء</button>' : ""}
+    </div>
+    <p class="hint">${editScope ? "علّم الدروس الموجودة في اختبارك. الباقي يختفي من التعريفات والاختبار الشامل." : "الدائرة = تم الدرس. اضغط الاسم لفتحه."}</p>`;
+  let last = "";
+  LESSONS.forEach(l => {
+    if (l.g !== last) { h += `<div class="gtitle">${GROUPS[l.g]}</div>`; last = l.g; }
+    const on = editScope ? inScope(l) : !!S.done[l.id];
+    h += `<div class="row ${cur === l.id ? "cur" : ""} ${!inScope(l) && !editScope ? "out" : ""}">
+        <button class="chk ${editScope ? "sq" : ""} ${on ? "on" : ""}" data-id="${l.id}" aria-label="${editScope ? "ضمن الاختبار" : "تم"}">${CHECK}</button>
+        <a class="lt" href="#lesson-${l.id}">${esc(l.t)}<small>${esc(l.p)}</small></a>
+      </div>`;
+  });
+  $("#side").innerHTML = h;
+  $("#es").onclick = () => { editScope = !editScope; renderSide(); };
+  if (editScope) {
+    $("#sa").onclick = () => { S.out = {}; save(); renderSide(); updProg(); };
+    $("#sn").onclick = () => { LESSONS.forEach(l => S.out[l.id] = true); save(); renderSide(); updProg(); };
+  }
+  $("#side").querySelectorAll(".chk").forEach(b => b.onclick = () => {
+    const id = +b.dataset.id;
+    if (editScope) { S.out[id] ? delete S.out[id] : (S.out[id] = true); }
+    else { S.done[id] ? delete S.done[id] : (S.done[id] = true); }
+    save(); renderSide(); updProg(); syncLessonBtns(id);
+  });
+}
+function updProg() {
+  const sc = LESSONS.filter(inScope), d = sc.filter(l => S.done[l.id]).length;
+  $("#pb").style.width = (sc.length ? d / sc.length * 100 : 0) + "%";
+  $("#pt").textContent = `${d} / ${sc.length} دروس`;
+}
+function syncLessonBtns(id) {
+  const b = $("#donebtn"); if (b && +b.dataset.id === id) setDoneBtn(b, !!S.done[id]);
+  const s = $("#scopesw"); if (s && +s.dataset.id === id) s.checked = inScope(LESSONS.find(l => l.id === id));
+}
+function setDoneBtn(b, on) { b.className = "btn " + (on ? "done" : "pri"); b.textContent = on ? "✓ تم الدرس" : "تم، أنهيت هذا الدرس"; }
+
+/* ---- quiz ---- */
+function renderQuiz(box, qs, label) {
+  box.innerHTML = ""; let right = 0, answered = 0;
+  const wrap = document.createElement("div");
+  qs.forEach((q, i) => {
+    const opts = shuffle([q.a, ...q.w]);
+    const c = el(`<div class="q"><h4><b>${i + 1}.</b><span>${esc(q.q)}</span></h4><div class="opts"></div></div>`);
+    const o = $(".opts", c);
+    opts.forEach(t => {
+      const b = el(`<button class="opt">${esc(t)}</button>`);
+      b.onclick = () => {
+        o.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (x.textContent === q.a) x.classList.add("ok"); });
+        if (t === q.a) right++; else b.classList.add("bad");
+        answered++;
+        if (answered === qs.length) {
+          const s = el(`<div class="score"><div>النتيجة: <b>${right} / ${qs.length}</b></div><button class="btn">إعادة المحاولة</button></div>`);
+          $("button", s).onclick = () => { renderQuiz(box, shuffle(qs), label); box.scrollIntoView({ behavior: "smooth", block: "start" }); };
+          wrap.appendChild(s); s.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      };
+      o.appendChild(b);
+    });
+    wrap.appendChild(c);
+  });
+  box.appendChild(wrap);
+}
+
+/* ---- def card ---- */
+const defCard = (d, hide) => `<div class="def ${hide ? "hide" : ""}">
+  <div><span class="term">${esc(d.term)}</span></div>
+  <ul class="keys"><li>${esc(d.k[0])}</li><li>${esc(d.k[1])}</li></ul>
+  <div class="dtxt">${esc(d.def)}</div></div>`;
+const bindReveal = (root) => root.querySelectorAll(".def.hide").forEach(c => c.onclick = () => c.classList.remove("hide"));
+
+/* ---- views ---- */
+function lessonView(id) {
+  const i = LESSONS.findIndex(l => l.id === id); if (i < 0) return homeView();
+  const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  const nn = String(l.id).padStart(2, "0");
+  $("#view").innerHTML = `
+    <div class="crumb">${GROUPS[l.g]} · الدرس ${l.id} · ${esc(l.p)}</div>
+    <div class="lh"><h2>${esc(l.t)}</h2>
+      <div class="acts">
+        <label class="sw"><input type="checkbox" id="scopesw" data-id="${l.id}" ${inScope(l) ? "checked" : ""}> ضمن اختباري</label>
+        <button id="donebtn" data-id="${l.id}"></button>
+      </div></div>
+    <div class="sheet"><span class="zoomhint">اضغط للتكبير</span><img src="img/l${nn}.jpg" alt="ورقة عمل: ${esc(l.t)}" id="sheetimg"></div>
+    <div class="cap">ورقة العمل الأصلية بإجاباتها · هي المرجع الأساسي، والباقي تثبيت لها</div>
+    ${l.defs.length ? `<section class="blk"><h3>التعريفات <span class="n">${l.defs.length}</span></h3>
+      <div id="defs"></div></section>` : ""}
+    ${l.ws.length ? `<section class="blk"><h3>علل وأسئلة سريعة <span class="n">${l.ws.length}</span></h3><div id="why"></div></section>` : ""}
+    <section class="blk"><h3>اختبر نفسك <span class="n">${l.qs.length} سؤال</span></h3><div id="quiz"></div></section>
+    <div class="pager">
+      ${prev ? `<a href="#lesson-${prev.id}"><small>السابق</small>${esc(prev.t)}</a>` : "<span></span>"}
+      ${next ? `<a href="#lesson-${next.id}" style="text-align:end"><small>التالي</small>${esc(next.t)}</a>` : "<span></span>"}
+    </div>`;
+  const db = $("#donebtn"); setDoneBtn(db, !!S.done[l.id]);
+  db.onclick = () => { S.done[l.id] ? delete S.done[l.id] : (S.done[l.id] = true); save(); setDoneBtn(db, !!S.done[l.id]); renderSide(); updProg(); };
+  $("#scopesw").onchange = (e) => { e.target.checked ? delete S.out[l.id] : (S.out[l.id] = true); save(); renderSide(); updProg(); };
+  $("#sheetimg").onclick = () => openLB(`img/l${nn}.jpg`);
+  if (l.defs.length) $("#defs").innerHTML = l.defs.map(d => defCard(d, false)).join("");
+  if (l.ws.length) {
+    const w = $("#why");
+    l.ws.forEach(x => { const c = el(`<div class="why"><button><span>${esc(x.q)}</span><span>⌄</span></button><div class="a">${esc(x.a)}</div></div>`); $("button", c).onclick = () => c.classList.toggle("open"); w.appendChild(c); });
+  }
+  renderQuiz($("#quiz"), l.qs);
+}
+
+function defsView() {
+  const sc = LESSONS.filter(inScope);
+  $("#view").innerHTML = `<h2 class="page-h">كل التعريفات</h2>
+    <p class="sub">${sc.reduce((a, l) => a + l.defs.length, 0)} تعريف من الدروس الموجودة في نطاق اختبارك. المصطلح بالأصفر، ثم نقطتان رئيسيتان، ثم التعريف الكامل.</p>
+    <div class="tools"><input class="search" id="sq" placeholder="ابحث عن مصطلح…"><button class="pill" id="hm">وضع الحفظ: أخفِ التعريف</button></div>
+    <div id="dl"></div>`;
+  let hide = false;
+  const draw = () => {
+    const q = $("#sq").value.trim(); let h = "";
+    sc.forEach(l => {
+      const ds = l.defs.filter(d => !q || d.term.includes(q) || d.def.includes(q));
+      if (ds.length) h += `<div class="lg">${l.id}. ${esc(l.t)}</div><div>${ds.map(d => defCard(d, hide)).join("")}</div>`;
+    });
+    $("#dl").innerHTML = h || '<p class="sub">لا نتائج.</p>';
+    bindReveal($("#dl"));
+  };
+  $("#sq").oninput = draw;
+  $("#hm").onclick = (e) => { hide = !hide; e.target.classList.toggle("on", hide); draw(); };
+  draw();
+}
+
+function examView() {
+  const sc = LESSONS.filter(inScope), pool = sc.flatMap(l => l.qs);
+  $("#view").innerHTML = `<h2 class="page-h">اختبار شامل</h2>
+    <p class="sub">أسئلة عشوائية من ${sc.length} دروس في نطاق اختبارك (${pool.length} سؤال متاح).</p>
+    <div class="opts-row" id="cnt"></div><div id="ex"></div>`;
+  [10, 20, 30, 50].forEach(n => {
+    const b = el(`<button class="pill">${Math.min(n, pool.length)} سؤال</button>`);
+    b.onclick = () => { $("#cnt").querySelectorAll(".pill").forEach(x => x.classList.remove("on")); b.classList.add("on"); renderQuiz($("#ex"), shuffle(pool).slice(0, n)); };
+    $("#cnt").appendChild(b);
+  });
+}
+
+function homeView() {
+  const first = LESSONS.find(l => inScope(l) && !S.done[l.id]) || LESSONS[0];
+  $("#view").innerHTML = `<h2 class="page-h">مراجعة الأحياء 2-1</h2>
+    <p class="sub">مملكة الحيوان ثم النباتات · ${LESSONS.length} دروس · ورقة العمل أولاً، ثم التعريفات، ثم الأسئلة.</p>
+    <div class="def" style="max-width:520px">
+      <p style="margin-bottom:12px"><b>الخطوة الأولى:</b> من القائمة اضغط «تحديد نطاق الاختبار» وعلّم الدروس اللي في اختبارك فقط.</p>
+      <a class="btn pri" href="#lesson-${first.id}" style="display:inline-block">ابدأ من: ${esc(first.t)}</a>
+    </div>`;
+}
+
+/* ---- lightbox ---- */
+let zoom = 1;
+function openLB(src) { zoom = 1; $("#lbi").src = src; $("#lbi").style.width = "100%"; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; }
+function closeLB() { $("#lb").classList.remove("on"); document.body.style.overflow = ""; }
+const setZ = (z) => { zoom = Math.max(1, Math.min(4, z)); $("#lbi").style.width = zoom * 100 + "%"; };
+$("#zi").onclick = () => setZ(zoom + .5); $("#zo").onclick = () => setZ(zoom - .5); $("#zx").onclick = closeLB;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLB(); });
+
+/* ---- router ---- */
+function route() {
+  const h = location.hash || "#home";
+  $("#n-defs").classList.toggle("on", h === "#defs"); $("#n-exam").classList.toggle("on", h === "#exam");
+  if (h.startsWith("#lesson-")) lessonView(+h.slice(8));
+  else if (h === "#defs") defsView();
+  else if (h === "#exam") examView();
+  else homeView();
+  renderSide(); updProg(); closeMenu(); window.scrollTo(0, 0);
+}
+const closeMenu = () => { $("#side").classList.remove("open"); $("#scrim").classList.remove("on"); };
+$("#menu").onclick = () => { $("#side").classList.toggle("open"); $("#scrim").classList.toggle("on"); };
+$("#scrim").onclick = closeMenu;
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
