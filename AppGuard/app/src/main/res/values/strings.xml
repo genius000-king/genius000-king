@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AppGuard</string>
+    <string name="accessibility_label">AppGuard — حماية العناصر</string>
+    <string name="accessibility_description">يحدد AppGuard مكان العناصر التي اخترت حظرها داخل التطبيقات، ويضع فوقها طبقة تمنع الضغط عليها. يقرأ بنية الشاشة فقط للتطبيقات التي أضفت لها قواعد، ولا يرسل أي بيانات خارج جهازك ولا ينفّذ أي إجراء نيابة عنك.</string>
+</resources>

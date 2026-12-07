@@ -1,0 +1,226 @@
+package com.genius.appguard.service
+
+import android.content.Context
+import android.graphics.Rect
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.test.core.app.ApplicationProvider
+import com.genius.appguard.AppGuardApplication
+import com.genius.appguard.domain.model.BlockRule
+import com.genius.appguard.domain.model.NodeSignature
+import com.genius.appguard.domain.model.OverlayStyle
+import com.genius.appguard.service.overlay.ShieldView
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAccessibilityNodeInfo
+import org.robolectric.shadows.ShadowAccessibilityWindowInfo
+import org.robolectric.shadows.ShadowWindowManagerImpl
+import org.robolectric.shadow.api.Shadow
+
+/**
+ * End-to-end through the real code path:
+ * AccessibilityService → GuardEngine → ScreenScanner → NodeMatcher → VisibleArea → OverlayController → WindowManager.
+ * Only the screen content (windows + node tree) is faked.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class GuardPipelineTest {
+
+    private lateinit var app: AppGuardApplication
+    private lateinit var service: GuardAccessibilityService
+    private val target = "com.target.chat"
+
+    @Before fun setUp() {
+        app = ApplicationProvider.getApplicationContext()
+        service = Robolectric.setupService(GuardAccessibilityService::class.java)
+        // onServiceConnected is protected in AccessibilityService; call our override directly.
+        GuardAccessibilityService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+    }
+
+    @After fun tearDown() {
+        service.onDestroy()
+        GuardBridge.cancelPick()
+    }
+
+    // ------------------------------------------------------------------ fake screen
+
+    private fun node(bounds: Rect, id: String? = null, desc: String? = null, clickable: Boolean = false, pkg: String = target) =
+        AccessibilityNodeInfo.obtain().apply {
+            setBoundsInScreen(bounds)
+            isVisibleToUser = true
+            isClickable = clickable
+            packageName = pkg
+            className = if (clickable) "android.widget.ImageButton" else "android.widget.FrameLayout"
+            id?.let { viewIdResourceName = it }
+            desc?.let { contentDescription = it }
+        }
+
+    private fun AccessibilityNodeInfo.add(vararg children: AccessibilityNodeInfo) = apply {
+        val s = Shadow.extract<ShadowAccessibilityNodeInfo>(this)
+        children.forEach { s.addChild(it) }
+    }
+
+    private fun window(root: AccessibilityNodeInfo?, bounds: Rect, layer: Int, type: Int = AccessibilityWindowInfo.TYPE_APPLICATION) =
+        AccessibilityWindowInfo.obtain().apply {
+            val s = Shadow.extract<ShadowAccessibilityWindowInfo>(this)
+            root?.let { s.setRoot(it) }
+            s.setBoundsInScreen(bounds)
+            s.setLayer(layer)
+            s.setType(type)
+        }
+
+    private val screen = Rect(0, 0, 1080, 2400)
+    private val sendBounds = Rect(940, 2200, 1060, 2320)
+
+    private fun chatScreen(send: Rect = sendBounds, pkg: String = target): AccessibilityNodeInfo {
+        val root = node(screen, pkg = pkg)
+        root.add(
+            node(Rect(0, 0, 1080, 200), id = "$pkg:id/toolbar"),
+            node(Rect(900, 40, 1060, 160), id = "$pkg:id/call", desc = "Call", clickable = true, pkg = pkg),
+            node(send, id = "$pkg:id/send", desc = "Send", clickable = true, pkg = pkg),
+        )
+        return root
+    }
+
+    private fun showWindows(vararg windows: AccessibilityWindowInfo) {
+        shadowOf(service).setWindows(windows.toList())
+        service.onAccessibilityEvent(AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOWS_CHANGED))
+    }
+
+    private fun addRule(rule: BlockRule) = runBlocking { app.container.rules.upsert(rule) }
+
+    private fun labelRule(id: String = "r1", style: OverlayStyle = OverlayStyle(paddingDp = 0)) = BlockRule(
+        id = id, packageName = target, appLabel = "Chat", name = "Send",
+        signature = NodeSignature(contentDescription = "Send", className = "android.widget.ImageButton"),
+        style = style,
+    )
+
+    private fun shields(): List<View> {
+        val wm = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return Shadow.extract<ShadowWindowManagerImpl>(wm).views.filterIsInstance<ShieldView>()
+    }
+
+    /** Pump the main looper while the background scan thread works. */
+    private fun waitFor(timeoutMs: Long = 4000, condition: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + timeoutMs
+        val realEnd = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < realEnd) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(15)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("condition not met in ${timeoutMs}ms (uptime ${end})", condition())
+    }
+
+    private fun View.rect(): Rect {
+        val p = layoutParams as WindowManager.LayoutParams
+        return Rect(p.x, p.y, p.x + p.width, p.y + p.height)
+    }
+
+    // ------------------------------------------------------------------ tests
+
+    @Test fun `shield is placed exactly over the element and is a touchable accessibility overlay`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        val shield = shields().single()
+        assertEquals(sendBounds, shield.rect())
+        val p = shield.layoutParams as WindowManager.LayoutParams
+        assertEquals(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, p.type)
+        assertEquals(0, p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+    }
+
+    @Test fun `touching the shield is consumed and counted as a blocked attempt`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 10f, 10f, 0)
+        val up = MotionEvent.obtain(0, 10, MotionEvent.ACTION_UP, 10f, 10f, 0)
+        val shield = shields().single()
+        assertTrue("shield must consume DOWN", shield.dispatchTouchEvent(down))
+        assertTrue("shield must consume UP", shield.dispatchTouchEvent(up))
+        waitFor { app.container.rules.rules.value.single().blockedCount == 1L }
+    }
+
+    @Test fun `shield follows the element when it moves`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        val moved = Rect(940, 1500, 1060, 1620)
+        showWindows(window(chatScreen(send = moved), screen, layer = 1))
+        waitFor { shields().singleOrNull()?.rect() == moved }
+    }
+
+    @Test fun `keyboard above the element trims the shield so the keyboard stays usable`() {
+        addRule(labelRule())
+        val keyboard = window(null, Rect(0, 2260, 1080, 2400), layer = 5, type = AccessibilityWindowInfo.TYPE_INPUT_METHOD)
+        showWindows(window(chatScreen(), screen, layer = 1), keyboard)
+        waitFor { shields().singleOrNull()?.rect() == Rect(940, 2200, 1060, 2260) }
+    }
+
+    @Test fun `shield disappears when the target app leaves the screen`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        showWindows(window(chatScreen(pkg = "com.other.app"), screen, layer = 1))
+        waitFor { shields().isEmpty() }
+    }
+
+    @Test fun `master switch and per-rule switch remove shields`() {
+        addRule(labelRule())
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+
+        runBlocking { app.container.rules.setEnabled("r1", false) }
+        waitFor { shields().isEmpty() }
+        runBlocking { app.container.rules.setEnabled("r1", true) }
+        waitFor { shields().size == 1 }
+        runBlocking { app.container.rules.updateSettings { it.copy(protectionEnabled = false) } }
+        waitFor { shields().isEmpty() }
+    }
+
+    @Test fun `id based rule finds its element by resource id`() {
+        addRule(labelRule(id = "label"))
+        addRule(
+            BlockRule(
+                id = "byId", packageName = target, appLabel = "Chat", name = "Call",
+                signature = NodeSignature(viewId = "$target:id/call"), style = OverlayStyle(paddingDp = 0),
+            ),
+        )
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 2 }
+        assertTrue(shields().any { it.rect() == Rect(900, 40, 1060, 160) })
+    }
+
+    @Test fun `padding grows the shield but never past the app window`() {
+        addRule(labelRule(style = OverlayStyle(paddingDp = 16)))
+        val density = app.resources.displayMetrics.density
+        val pad = (16 * density).toInt()
+        showWindows(window(chatScreen(), screen, layer = 1))
+        waitFor { shields().size == 1 }
+        val r = shields().single().rect()
+        assertEquals(sendBounds.left - pad, r.left)
+        assertEquals(minOf(sendBounds.right + pad, 1080), r.right)
+        assertEquals(minOf(sendBounds.bottom + pad, 2400), r.bottom)
+    }
+}
