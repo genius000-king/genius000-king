@@ -15,6 +15,7 @@ class Screenshot(
     val height: Int,
     /** Extra warning text, e.g. "screen looks black: secure window". */
     val note: String? = null,
+    val encodeMs: Long = 0,
 ) {
     val description: String
         get() = "Coordinate space: ${width}x${height} (matches screenshot). Origin top-left." + (note?.let { " $it" } ?: "")

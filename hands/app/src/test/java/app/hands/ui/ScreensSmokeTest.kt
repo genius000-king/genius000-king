@@ -76,13 +76,28 @@ class ScreensSmokeEnTest {
         show(st(running = true))
         rule.onNodeWithText("Your link").assertIsDisplayed()
         rule.onNodeWithText("tap_element", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Turn off").assertIsDisplayed()
+        rule.onNodeWithText("Pause").assertIsDisplayed()
+        rule.onNodeWithText("Stop completely").assertIsDisplayed()
     }
-    @Test fun turnOffCallsToggle() {
+    @Test fun fullStopCallsToggle() {
         var got: Boolean? = null
         show(st(running = true), object : UiActions { override fun toggleServer(on: Boolean) { got = on } })
-        rule.onNodeWithText("Turn off").performClick()
+        rule.onNodeWithText("Stop completely").performClick()
         assertEquals(false, got)
+    }
+    @Test fun pauseAndResumeCallSetPaused() {
+        val got = mutableListOf<Boolean>()
+        val a = object : UiActions { override fun setPaused(on: Boolean) { got += on } }
+        val paused = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { CompositionLocalProvider(LocalNowOverride provides NOWMS, LocalEnterAnimations provides false) { HandsTheme { AppRoot(st(running = true).copy(paused = paused.value), a) } } }
+        rule.waitForIdle()
+        rule.onNodeWithText("Pause").performClick()
+        assertEquals(listOf(true), got)
+        paused.value = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Control paused").assertIsDisplayed()
+        rule.onNodeWithText("Resume").performClick()
+        assertEquals(listOf(true, false), got)
     }
     @Test fun ticketIsMaskedAndTappingItCopiesTheFullUrl() {
         var copied: String? = null
@@ -158,7 +173,7 @@ class ScreensSmokeArTest {
     }
 
     @Test fun arabicOff() { show { AppRoot(st(), NoActions) }; rule.onNodeWithText("تشغيل").assertIsDisplayed(); rule.onNodeWithText("أعطِ الذكاء الاصطناعي يدين على جوالك").assertIsDisplayed() }
-    @Test fun arabicOn() { show { AppRoot(st(running = true), NoActions) }; rule.onNodeWithText("رابطك").assertIsDisplayed(); rule.onNodeWithText("إيقاف").assertIsDisplayed() }
+    @Test fun arabicOn() { show { AppRoot(st(running = true), NoActions) }; rule.onNodeWithText("رابطك").assertIsDisplayed(); rule.onNodeWithText("إيقاف مؤقت").assertIsDisplayed(); rule.onNodeWithText("إيقاف كامل").assertIsDisplayed() }
     @Test fun arabicDurationsAndTimesUseLatinDigits() {
         show { AppRoot(st(running = true), NoActions, initialSheet = SheetKind.Log) }
         rule.onNodeWithText("0.6 ث").assertIsDisplayed()

@@ -85,7 +85,7 @@ class McpDispatcherTest {
         val o = d.handle(req(3, "tools/call", """{"name":"tap","arguments":{"x":10,"y":"20.5"}}"""))
         val r = parse(o.body).jsonObject["result"]!!.jsonObject
         assertFalse(r["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("Tapped", r["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+        assertTrue(r["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.startsWith("Tapped\n⏱ "))
         assertEquals(listOf("tap 10.0,20.5"), device.calls)
         val ev = log.events.value.single()
         assertEquals("tap", ev.tool); assertTrue(ev.ok); assertEquals("x=10 y=\"20.5\"", ev.summary)
@@ -95,7 +95,7 @@ class McpDispatcherTest {
         device.failTap = "Accessibility service is off."
         val r = parse(d.handle(req(3, "tools/call", """{"name":"tap","arguments":{"x":1,"y":2}}""")).body).jsonObject["result"]!!.jsonObject
         assertTrue(r["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("Accessibility service is off.", r["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+        assertTrue(r["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.startsWith("Accessibility service is off.\n⏱ "))
         assertFalse(log.events.value.single().ok)
     }
 
@@ -127,7 +127,7 @@ class McpDispatcherTest {
         device.screenshotFails = true
         r = parse(d.handle(req(4, "tools/call", """{"name":"tap","arguments":{"x":1,"y":2,"screenshot_after":true}}""")).body).jsonObject["result"]!!.jsonObject
         assertFalse(r["isError"]!!.jsonPrimitive.boolean)
-        assertTrue(r["content"]!!.jsonArray.last().jsonObject["text"]!!.jsonPrimitive.content.contains("screenshot_after failed"))
+        assertTrue(r["content"]!!.jsonArray.last().jsonObject["text"]!!.jsonPrimitive.content.contains("screenshot failed"))
     }
 
     @Test fun tapElementUsesCenter() = runTest {

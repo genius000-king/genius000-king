@@ -61,12 +61,20 @@ class AndroidDevice(
         return CoordMapper(b.width(), b.height(), maxSide ?: stickyMaxSide ?: config.maxSide)
     }
 
+    private suspend inline fun gest(block: () -> Unit) {
+        val t = coroutineContext[CallTiming]
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        try { block() } finally { t?.let { it.gestureMs += android.os.SystemClock.elapsedRealtime() - t0 } }
+    }
+
     /** Honours the per-call [SettleContext] (`settle: none`, shorter quiet window inside `batch`). */
     private suspend fun after(e: Engine, what: String, floorQuiet: Long = 0, max: Long = SettleContext.DEFAULT_MAX_MS): ActionOutcome {
         val ctx = coroutineContext[SettleContext]
         if (ctx?.mode == SettleMode.None) return ActionOutcome("$what. Settle skipped (settle=none).")
         val quiet = maxOf(ctx?.quietMs ?: SettleContext.DEFAULT_QUIET_MS, floorQuiet)
+        val t0 = android.os.SystemClock.elapsedRealtime()
         val settled = e.svc.awaitSettled(quiet, max)
+        coroutineContext[CallTiming]?.let { it.settleMs += android.os.SystemClock.elapsedRealtime() - t0 }
         val pkg = e.svc.foregroundPackage() ?: "unknown"
         return ActionOutcome("$what. UI settled: $settled. Foreground app: $pkg.")
     }
@@ -97,7 +105,7 @@ class AndroidDevice(
     override suspend fun screenshot(options: ShotOptions): Screenshot {
         val e = eng()
         options.maxSide?.let { stickyMaxSide = it.coerceIn(320, 4000) }
-        return e.capture.capture(mapper(e), options)
+        return e.capture.capture(mapper(e), options).also { shot -> coroutineContext[CallTiming]?.let { it.encodeMs += shot.encodeMs } }
     }
 
     override suspend fun uiTree(format: String, includeAll: Boolean, maxNodes: Int): String {
@@ -124,28 +132,28 @@ class AndroidDevice(
     override suspend fun tap(x: Double, y: Double): ActionOutcome {
         val e = eng(); val m = mapper(e)
         feed?.emit("tap", x.toInt(), y.toInt())
-        e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
+        gest { e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y)) }
         return after(e, "Tapped (${fmt(x)}, ${fmt(y)})")
     }
 
     override suspend fun doubleTap(x: Double, y: Double): ActionOutcome {
         val e = eng(); val m = mapper(e)
         feed?.emit("double", x.toInt(), y.toInt())
-        e.gestures.doubleTap(m.toDeviceX(x), m.toDeviceY(y))
+        gest { e.gestures.doubleTap(m.toDeviceX(x), m.toDeviceY(y)) }
         return after(e, "Double-tapped (${fmt(x)}, ${fmt(y)})")
     }
 
     override suspend fun longPress(x: Double, y: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
         feed?.emit("long", x.toInt(), y.toInt(), durMs = durationMs)
-        e.gestures.longPress(m.toDeviceX(x), m.toDeviceY(y), durationMs)
+        gest { e.gestures.longPress(m.toDeviceX(x), m.toDeviceY(y), durationMs) }
         return after(e, "Long-pressed (${fmt(x)}, ${fmt(y)}) for ${durationMs}ms")
     }
 
     override suspend fun swipe(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
         feed?.emit("swipe", x1.toInt(), y1.toInt(), x2.toInt(), y2.toInt(), durationMs)
-        e.gestures.swipe(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
+        gest { e.gestures.swipe(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs) }
         return after(e, "Swiped (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
     }
 
@@ -165,25 +173,27 @@ class AndroidDevice(
         val sx = cx - dx * span / 2; val sy = cy - dy * span / 2
         val ex = cx + dx * span / 2; val ey = cy + dy * span / 2
         feed?.emit("swipe", sx.toInt(), sy.toInt(), ex.toInt(), ey.toInt(), 350)
-        e.gestures.swipe(m.toDeviceX(sx), m.toDeviceY(sy), m.toDeviceX(ex), m.toDeviceY(ey), 350)
+        gest { e.gestures.swipe(m.toDeviceX(sx), m.toDeviceY(sy), m.toDeviceX(ex), m.toDeviceY(ey), 350) }
         return after(e, "Scrolled $dir by ${span.toInt()}px")
     }
 
     override suspend fun drag(x1: Double, y1: Double, x2: Double, y2: Double, durationMs: Long): ActionOutcome {
         val e = eng(); val m = mapper(e)
         feed?.emit("swipe", x1.toInt(), y1.toInt(), x2.toInt(), y2.toInt(), durationMs + 400)
-        e.gestures.drag(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs)
+        gest { e.gestures.drag(m.toDeviceX(x1), m.toDeviceY(y1), m.toDeviceX(x2), m.toDeviceY(y2), durationMs) }
         return after(e, "Dragged (${fmt(x1)}, ${fmt(y1)}) → (${fmt(x2)}, ${fmt(y2)})")
     }
 
     override suspend fun pinch(x: Double, y: Double, zoomIn: Boolean): ActionOutcome {
         val e = eng(); val m = mapper(e)
         val unit = min(m.screenW, m.screenH).toFloat()
-        e.gestures.pinch(
-            m.toDeviceX(x), m.toDeviceY(y), zoomIn,
-            radiusFar = unit * 0.30f, radiusNear = unit * 0.05f, durationMs = 400,
-            maxX = (m.screenW - 1).toFloat(), maxY = (m.screenH - 1).toFloat(),
-        )
+        gest {
+            e.gestures.pinch(
+                m.toDeviceX(x), m.toDeviceY(y), zoomIn,
+                radiusFar = unit * 0.30f, radiusNear = unit * 0.05f, durationMs = 400,
+                maxX = (m.screenW - 1).toFloat(), maxY = (m.screenH - 1).toFloat(),
+            )
+        }
         return after(e, "Pinched ${if (zoomIn) "in (zoom in)" else "out (zoom out)"} at (${fmt(x)}, ${fmt(y)})")
     }
 
@@ -201,7 +211,7 @@ class AndroidDevice(
         val dev = plan.map { g ->
             PlannedGesture(g.strokes.map { s -> PlannedStroke(s.points.map { Pt(m.toDeviceX(it.x).toDouble(), m.toDeviceY(it.y).toDouble()) }, s.startMs, s.durationMs) })
         }
-        e.gestures.drawGestures(dev)
+        gest { e.gestures.drawGestures(dev) }
         val points = strokes.sumOf { it.size }
         return after(e, "Drew ${strokes.size} stroke(s) / $points points in ${plan.size} gesture(s)")
     }
@@ -211,7 +221,7 @@ class AndroidDevice(
     override suspend fun typeText(text: String, x: Double?, y: Double?, clear: Boolean, submit: Boolean): ActionOutcome {
         val e = eng(); val m = mapper(e)
         if (x != null && y != null) {
-            e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y))
+            gest { e.gestures.tap(m.toDeviceX(x), m.toDeviceY(y)) }
             e.svc.awaitSettled(150, 1000)
         }
         val typed = e.text.type(text, clear, submit)
@@ -267,7 +277,14 @@ class AndroidDevice(
         val target = withContext(Dispatchers.Default) { apps.resolve(name) }
             ?: throw DeviceException("No installed app matches \"$name\". Call list_apps to see what is available.")
         withContext(Dispatchers.Main) { apps.launch(target) }
-        return after(e, "Launched ${target.label} (${target.packageName})", 500, 4000)
+        // Return as soon as the target app is in the foreground instead of a fixed settle.
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val up = awaitCondition(4000, 40, android.os.SystemClock::elapsedRealtime) { e.svc.foregroundPackage() == target.packageName }
+        coroutineContext[CallTiming]?.let { it.settleMs += android.os.SystemClock.elapsedRealtime() - t0 }
+        val ctx = coroutineContext[SettleContext]
+        val label = "Launched ${target.label} (${target.packageName})" + if (up) "" else " (foreground not confirmed after 4 s)"
+        if (ctx?.mode == SettleMode.None) return ActionOutcome("$label. Settle skipped (settle=none).")
+        return after(e, label, 0, 600)
     }
 
     override suspend fun listApps(query: String?): List<AppEntry> {

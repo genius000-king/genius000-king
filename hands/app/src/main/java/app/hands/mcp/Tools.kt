@@ -3,6 +3,7 @@ package app.hands.mcp
 import app.hands.device.A11Y_OFF_MESSAGE
 import app.hands.device.ActionOutcome
 import app.hands.device.BatchResult
+import app.hands.device.CallTiming
 import app.hands.device.DeviceApi
 import app.hands.device.DeviceException
 import app.hands.device.FileEntry
@@ -39,10 +40,27 @@ class ToolRegistry(private val device: DeviceApi) {
     suspend fun call(name: String, args: JsonObject, defaultSettle: SettleContext? = null): ToolResult {
         val def = byName[name] ?: return ToolResult.error("Unknown tool: $name")
         val a = Args(args)
+        val timing = CallTiming()
+        val t0 = System.nanoTime()
+        val r = withContext(timing) { run(def, a, defaultSettle) }
+        return withTimingLine(r, timing.format((System.nanoTime() - t0) / 1_000_000))
+    }
+
+    /** Appends the `⏱` line to the last text item (or adds one when the result has no text). */
+    private fun withTimingLine(r: ToolResult, line: String): ToolResult {
+        val i = r.content.indexOfLast { it is Content.Text }
+        if (i < 0) return ToolResult(r.content + Content.Text(line), r.isError)
+        val c = r.content.toMutableList()
+        c[i] = Content.Text((c[i] as Content.Text).text + "\n" + line)
+        return ToolResult(c, r.isError)
+    }
+
+    private suspend fun run(def: ToolDef, a: Args, defaultSettle: SettleContext?): ToolResult {
         return try {
             val settle = if (def.acceptsScreenshotAfter) settleOf(a) ?: defaultSettle else null
+            val observe = if (def.acceptsScreenshotAfter) observeOf(a) else Observe.None
             var r = if (settle != null) withContext(settle) { def.handler(a) } else def.handler(a)
-            if (def.acceptsScreenshotAfter && a.bool("screenshot_after") && !r.isError) r = withScreenshot(r)
+            if (observe != Observe.None && !r.isError) r = withObservation(r, observe)
             r
         } catch (e: CancellationException) {
             throw e
@@ -61,27 +79,51 @@ class ToolRegistry(private val device: DeviceApi) {
         return mode?.let { SettleContext(it) }
     }
 
-    private suspend fun withScreenshot(r: ToolResult): ToolResult = try {
-        val s = device.screenshot(ShotOptions())
-        ToolResult(r.content + Content.Text(s.description) + Content.Image(s.bytes, s.mimeType))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        ToolResult(r.content + Content.Text("(screenshot_after failed: ${e.message ?: e.javaClass.simpleName})"))
+    private enum class Observe(val ui: Boolean, val shot: Boolean) { None(false, false), Screenshot(false, true), Ui(true, false), Both(true, true) }
+
+    /** `observe_after`, with `screenshot_after=true` as an alias for observe_after=screenshot. */
+    private fun observeOf(a: Args): Observe = when (val v = a.str("observe_after")?.trim()?.lowercase()) {
+        null, "" -> if (a.bool("screenshot_after")) Observe.Screenshot else Observe.None
+        "none" -> Observe.None
+        "screenshot" -> Observe.Screenshot
+        "ui" -> Observe.Ui
+        "both" -> Observe.Both
+        else -> throw ToolError("observe_after must be none, screenshot, ui or both (got '$v')")
+    }
+
+    /**
+     * Post-action state in the same response. `ui` = cheap text_only tree (no screenshot rate limit).
+     * The screenshot keeps the CURRENT coordinate space (so coordinates stay valid) with JPEG quality 70.
+     */
+    private suspend fun withObservation(r: ToolResult, o: Observe): ToolResult {
+        val extra = ArrayList<Content>()
+        if (o.ui) try {
+            extra += Content.Text("UI after:\n" + device.uiTree("text_only", false, OBSERVE_UI_NODES))
+        } catch (e: CancellationException) { throw e } catch (e: Throwable) {
+            extra += Content.Text("(observe_after ui failed: ${e.message ?: e.javaClass.simpleName})")
+        }
+        if (o.shot) try {
+            val s = device.screenshot(ShotOptions(quality = OBSERVE_QUALITY))
+            extra += Content.Text(s.description); extra += Content.Image(s.bytes, s.mimeType)
+        } catch (e: CancellationException) { throw e } catch (e: Throwable) {
+            extra += Content.Text("(observe_after screenshot failed: ${e.message ?: e.javaClass.simpleName})")
+        }
+        return ToolResult(r.content + extra)
     }
 
     // ---------------------------------------------------------------- definitions
 
     private fun buildTools(): List<ToolDef> {
-        val after = bool("screenshot_after", "If true, a fresh screenshot is appended to the result (saves a round-trip). Default false.")
-        val settleProp = str("settle", "auto (default): wait until the UI stops changing (quiet 200 ms, max 1.5 s) before returning. none: return right after the gesture completes (fastest; use when chaining steps and you will verify later).", listOf("auto", "none"))
+        val after = bool("screenshot_after", "Alias for observe_after=screenshot.")
+        val observeProp = str("observe_after", "Return the post-action state in the same response: none (default) | ui (cheap text-only list of visible texts with centers, instant, no screenshot rate limit) | screenshot (JPEG q70) | both. Saves a round trip.", listOf("none", "screenshot", "ui", "both"))
+        val settleProp = str("settle", "auto (default): wait until the UI stops changing (quiet 120 ms, max 1 s) before returning. none: return right after the gesture completes (fastest; use when chaining steps and you will verify later).", listOf("auto", "none"))
         val out = ArrayList<ToolDef>()
 
         fun obs(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
             out += ToolDef(name, desc, inputSchema(required, *props), false, h)
         }
         fun act(name: String, desc: String, required: List<String> = emptyList(), vararg props: Prop, h: suspend (Args) -> ToolResult) {
-            out += ToolDef(name, desc, inputSchema(required, *props, after, settleProp), true, h)
+            out += ToolDef(name, desc, inputSchema(required, *props, after, observeProp, settleProp), true, h)
         }
         fun ok(o: ActionOutcome) = ToolResult.text(o.message)
 
@@ -198,7 +240,7 @@ class ToolRegistry(private val device: DeviceApi) {
         }
         act(
             "batch",
-            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order with a short settle (150 ms) between them; set args.settle=\"none\" on a step to skip it. Returns one line per step. stop_on_error (default true) stops at the first failing step. screenshot_after appends ONE screenshot at the very end. Use it for known sequences; use single calls when each step depends on what you see.",
+            "Run up to 50 action steps in ONE call (big latency win over the tunnel: e.g. 9 calculator taps = 1 round trip). `actions` = [{\"tool\":\"tap\",\"args\":{\"x\":100,\"y\":200}}, ...]. Allowed tools: ${BATCH_TOOLS.joinToString(", ")}. Steps run in order with a short settle (100 ms) between them; set args.settle=\"none\" on a step to skip it. Returns one line per step. stop_on_error (default true) stops at the first failing step. observe_after (ui | screenshot | both) returns the final state ONCE at the very end (per-step observe_after is ignored). Use it for known sequences; use single calls when each step depends on what you see.",
             listOf("actions"),
             actionsArray("actions", "Steps: [{tool, args}]. Max 50."),
             bool("stop_on_error", "Stop at the first failed step (default true)."),
@@ -215,9 +257,10 @@ class ToolRegistry(private val device: DeviceApi) {
             listOf("key"), str("key", "One of the key names above."),
         ) { a -> ok(device.pressKey(a.reqStr("key"))) }
         act(
-            "open_app", "Launch an app by package name or by (fuzzy, case/diacritic-insensitive) label, e.g. \"chrome\", \"واتساب\", \"com.android.settings\". Returns what was launched.",
+            "open_app", "Launch an app by package name or by (fuzzy, case/diacritic-insensitive) label, e.g. \"chrome\", \"واتساب\", \"com.android.settings\". Returns as soon as the app is in the foreground. Optional `then` = batch steps to run right after launch (\"open the app and tap X\" in one call).",
             listOf("name"), str("name", "App label or package name."),
-        ) { a -> ok(device.openApp(a.reqStr("name"))) }
+            actionsArray("then", "Optional steps [{tool,args}] to run after launch, same format as batch.actions."),
+        ) { a -> openAppThen(a) }
         obs("list_apps", "List launchable apps as `label — package`, optionally filtered by `query`.", emptyList(), str("query", "Optional filter on label or package.")) { a ->
             val l = device.listApps(a.str("query"))
             ToolResult.text(if (l.isEmpty()) "No launchable apps match." else l.joinToString("\n") { "${it.label} — ${it.packageName}" })
@@ -268,18 +311,20 @@ class ToolRegistry(private val device: DeviceApi) {
         return out
     }
 
-    private suspend fun runBatch(a: Args): ToolResult {
-        val steps = a.objList("actions")
+    private fun parseSteps(steps: List<JsonObject>): List<Pair<String, JsonObject>> {
         if (steps.isEmpty()) throw ToolError("actions must contain at least one step")
         if (steps.size > MAX_BATCH) throw ToolError("Too many steps (${steps.size}); the limit is $MAX_BATCH per batch")
-        val parsed = steps.mapIndexed { i, st ->
+        return steps.mapIndexed { i, st ->
             val name = (st["tool"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: throw ToolError("Step ${i + 1}: missing 'tool'")
             if (name !in BATCH_TOOLS) throw ToolError("Step ${i + 1}: tool '$name' is not allowed in batch. Allowed: ${BATCH_TOOLS.joinToString(", ")}")
             val args = (st["args"] as? JsonObject) ?: JsonObject(emptyMap())
-            // one screenshot at the end only
-            name to JsonObject(args.filterKeys { it != "screenshot_after" })
+            // one observation at the end only
+            name to JsonObject(args.filterKeys { it != "screenshot_after" && it != "observe_after" })
         }
-        val stopOnError = a.bool("stop_on_error", true)
+    }
+
+    /** Runs validated steps; returns (lines, ok, failed). Each step line is `N. tool OK|FAILED: first line`. */
+    private suspend fun runSteps(parsed: List<Pair<String, JsonObject>>, stopOnError: Boolean): Triple<List<String>, Int, Int> {
         val inner = SettleContext(SettleMode.Auto, SettleContext.BATCH_QUIET_MS)
         val lines = ArrayList<String>()
         var ok = 0; var failed = 0
@@ -292,9 +337,25 @@ class ToolRegistry(private val device: DeviceApi) {
                 if (stopOnError) { lines += "Stopped after step ${i + 1} (stop_on_error); ${parsed.size - i - 1} step(s) not run."; break }
             } else { ok++; lines += "${i + 1}. $name OK: $msg" }
         }
-        lines += "$ok ok, $failed failed."
-        val text = lines.joinToString("\n")
+        return Triple(lines, ok, failed)
+    }
+
+    private suspend fun runBatch(a: Args): ToolResult {
+        val parsed = parseSteps(a.objList("actions"))
+        val stopOnError = a.bool("stop_on_error", true)
+        val (lines, ok, failed) = runSteps(parsed, stopOnError)
+        val text = (lines + "$ok ok, $failed failed.").joinToString("\n")
         return if (failed > 0 && (stopOnError || ok == 0)) ToolResult.error(text) else ToolResult.text(text)
+    }
+
+    private suspend fun openAppThen(a: Args): ToolResult {
+        val then = a.o["then"]
+        val parsed = if (then == null) null else parseSteps(a.objList("then")) // validate BEFORE launching
+        val launched = device.openApp(a.reqStr("name"))
+        if (parsed == null) return ToolResult.text(launched.message)
+        val (lines, ok, failed) = runSteps(parsed, a.bool("stop_on_error", true))
+        val text = (listOf(launched.message) + lines + "$ok ok, $failed failed.").joinToString("\n")
+        return if (failed > 0) ToolResult.error(text) else ToolResult.text(text)
     }
 
     private fun moveItem(o: JsonObject): MoveItem {
@@ -337,6 +398,8 @@ class ToolRegistry(private val device: DeviceApi) {
     companion object {
         const val OFF_MESSAGE = A11Y_OFF_MESSAGE
         const val MAX_BATCH = 50
+        private const val OBSERVE_QUALITY = 70
+        private const val OBSERVE_UI_NODES = 200
         val BATCH_TOOLS = listOf("tap", "tap_element", "double_tap", "long_press", "swipe", "drag", "scroll", "pinch", "type_text", "press_key", "wait", "open_app", "draw", "path")
     }
 }

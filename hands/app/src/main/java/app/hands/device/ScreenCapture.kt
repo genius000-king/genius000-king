@@ -23,7 +23,7 @@ import kotlin.coroutines.resumeWithException
 /** AccessibilityService.takeScreenshot wrapper: rate limit, overlay hiding, scaling, grid (SPEC §2.4). */
 class ScreenCapture(private val service: AccessibilityService, private val overlay: TouchOverlay) {
     private val mutex = Mutex()
-    private var lastAt = 0L
+    private val throttle = CaptureThrottle()
     private val executor = Executors.newSingleThreadExecutor()
 
     private class Failure(val code: Int) : Exception("takeScreenshot failed: $code")
@@ -32,20 +32,22 @@ class ScreenCapture(private val service: AccessibilityService, private val overl
         var raw: Bitmap? = null
         var attempts = 0
         while (raw == null) {
-            val wait = lastAt + MIN_INTERVAL_MS - SystemClock.elapsedRealtime()
-            if (wait > 0) delay(wait) // wait, do not fail
+            val wait = throttle.waitMs(SystemClock.elapsedRealtime())
+            if (wait > 0) delay(wait) // wait only the remainder of the window, do not fail
             val hide = overlay.isAttached
             try {
                 if (hide) { overlay.setCaptureHidden(true); delay(40) } // ~2 frames
+                throttle.mark(SystemClock.elapsedRealtime()) // the system measures from the request, not the reply
                 raw = takeOnce()
             } catch (f: Failure) {
-                lastAt = SystemClock.elapsedRealtime()
-                if (f.code == ERROR_INTERVAL_TOO_SHORT && attempts++ < 3) continue
+                if (f.code == ERROR_INTERVAL_TOO_SHORT) {
+                    throttle.intervalTooShort(SystemClock.elapsedRealtime())
+                    if (attempts++ < 3) continue
+                }
                 throw DeviceException(describe(f.code))
             } finally {
                 if (hide) overlay.setCaptureHidden(false)
             }
-            lastAt = SystemClock.elapsedRealtime()
         }
         withContext(Dispatchers.Default) { process(raw!!, mapper, options) }
     }
@@ -107,7 +109,8 @@ class ScreenCapture(private val service: AccessibilityService, private val overl
         Log.i("HandsShot", "scale ${t1 - t0} ms, encode ${t2 - t1} ms, ${w}x$h ${if (png) "png" else "jpeg q$quality"}, ${bytes.size / 1024} KB")
         return Screenshot(
             bytes, if (png) "image/png" else "image/jpeg", w, h,
-            if (black) "Warning: the image is almost completely black. The foreground app probably blocks screenshots (FLAG_SECURE), or the screen is off." else null,
+            encodeMs = t2 - t1,
+            note = if (black) "Warning: the image is almost completely black. The foreground app probably blocks screenshots (FLAG_SECURE), or the screen is off." else null,
         )
     }
 
@@ -140,7 +143,6 @@ class ScreenCapture(private val service: AccessibilityService, private val overl
     }
 
     companion object {
-        const val MIN_INTERVAL_MS = 1050L
         private const val ERROR_INTERVAL_TOO_SHORT = 3
     }
 }

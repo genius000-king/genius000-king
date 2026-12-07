@@ -141,7 +141,7 @@ class McpDispatcher(
             summary = ArgSummary.summarize(args),
             durationMs = took,
             ok = !result.isError,
-            error = if (result.isError) result.firstText?.take(200) else null,
+            error = if (result.isError) result.firstText?.substringBefore("\n⏱")?.take(200) else null,
             thumbnail = thumb,
         )
         if (sink != null && result.hasImage) {
@@ -166,7 +166,10 @@ class McpDispatcher(
                 "in screenshot image space. Prefer element centers from get_ui_tree (`c`) over guessing from pixels.\n" +
                 "Speed: every call costs a network round trip, so prefer `batch` for known multi-step sequences (e.g. a run of\n" +
                 "taps), `draw` / `path` for drawings (many strokes in one call), and `get_ui_tree format=text_only` to read\n" +
-                "page/list content cheaply (works for WebViews). Use `settle=\"none\"` on steps you will verify later.\n" +
+                "page/list content cheaply (works for WebViews). Act fast: chain known steps in `batch`, verify with\n" +
+                "observe_after=\"ui\" (instant) and only take screenshots when visual details matter. Use `settle=\"none\"`\n" +
+                "on steps you will verify later; `open_app` accepts `then` steps. Call `screenshot max_side=1080` once to make\n" +
+                "every later screenshot smaller and faster (it also sets the coordinate space).\n" +
                 "The screen may change between calls; re-observe before critical taps. Destructive file deletes go to a trash\n" +
                 "folder. The user sees a marker for every touch you make."
     }

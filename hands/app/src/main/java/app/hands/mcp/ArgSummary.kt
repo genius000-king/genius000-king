@@ -12,7 +12,7 @@ object ArgSummary {
     fun summarize(args: JsonObject): String {
         val parts = ArrayList<String>()
         for ((k, v) in args) {
-            if (k == "screenshot_after") continue
+            if (k == "screenshot_after" || k == "observe_after") continue
             val s = when (v) {
                 is JsonPrimitive -> if (v.isString) "\"" + clip(v.content) + "\"" else v.content
                 is JsonArray -> "[${v.size}]"

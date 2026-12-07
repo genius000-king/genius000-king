@@ -67,7 +67,7 @@ class BatchDrawToolsTest {
     @Test fun batchUsesShortAutoSettleAndStepCanOverride() = runTest {
         call("batch", """{"actions":[{"tool":"tap","args":{"x":1,"y":2}}]}""")
         assertEquals(SettleMode.Auto, device.lastSettle!!.mode)
-        assertEquals(150L, device.lastSettle!!.quietMs)
+        assertEquals(100L, device.lastSettle!!.quietMs)
         call("batch", """{"actions":[{"tool":"tap","args":{"x":1,"y":2,"settle":"none"}}]}""")
         assertEquals(SettleMode.None, device.lastSettle!!.mode)
     }
