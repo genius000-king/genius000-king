@@ -73,6 +73,7 @@ private val steps = listOf(
     Step(PermKind.Notifications, HandsIcons.Bell, R.string.perm_notif_title, R.string.perm_notif_why, null),
     Step(PermKind.Battery, HandsIcons.Battery, R.string.perm_batt_title, R.string.perm_batt_why, null),
     Step(PermKind.Files, HandsIcons.Folder, R.string.perm_files_title, R.string.perm_files_why, R.string.tag_optional),
+    Step(PermKind.Keyboard, HandsIcons.Keyboard, R.string.perm_kbd_title, R.string.perm_kbd_why, R.string.tag_optional),
 )
 
 private fun UiState.granted(k: PermKind) = when (k) {
@@ -80,6 +81,7 @@ private fun UiState.granted(k: PermKind) = when (k) {
     PermKind.Notifications -> perms.notifications
     PermKind.Battery -> perms.battery
     PermKind.Files -> perms.files
+    PermKind.Keyboard -> perms.keyboard
 }
 
 /** One permission at a time. Auto-advances (with an animation) when granted; ends on a check and lands on the main screen. */

@@ -46,8 +46,11 @@ class ScreensArTest : ScreensBase() {
     @Test fun onboardingStep1Granted() = rule.shot("ar/onboarding_step1_granted.png", settleMs = 800) {
         AppRoot(baseState().copy(showOnboarding = true, perms = Perms(accessibility = true)), NoActions, initialOnboardingStep = 0)
     }
+    @Test fun onboardingKeyboard() = rule.shot("ar/onboarding_keyboard.png") {
+        AppRoot(baseState().copy(showOnboarding = true, perms = Perms(true, true, true, true, false)), NoActions, initialOnboardingStep = 4)
+    }
     @Test fun onboardingDone() = rule.shot("ar/onboarding_done.png") {
-        AppRoot(baseState().copy(showOnboarding = true, perms = Perms(true, true, true, true)), NoActions, initialOnboardingStep = 4)
+        AppRoot(baseState().copy(showOnboarding = true, perms = Perms(true, true, true, true, true)), NoActions, initialOnboardingStep = 5)
     }
     @Test fun mainOff() = rule.shot("ar/main_off.png") { AppRoot(baseState(), NoActions) }
     @Test fun mainOnLocal() = rule.shot("ar/main_on_local.png") { AppRoot(runningState(), NoActions) }

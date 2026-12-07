@@ -17,6 +17,7 @@ object Permissions {
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
         battery = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName),
         files = Environment.isExternalStorageManager(),
+        keyboard = app.hands.device.AndroidIme.isEnabled(ctx),
     )
 
     fun accessibilityEnabled(ctx: Context): Boolean {

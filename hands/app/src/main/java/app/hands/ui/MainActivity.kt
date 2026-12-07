@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
             val pkg = Uri.parse("package:$packageName")
             when (kind) {
                 PermKind.Accessibility -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                PermKind.Keyboard -> runCatching { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
                 PermKind.Notifications -> if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 PermKind.Battery -> runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)) }
                     .onFailure { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
             launch { g.settings.setTouchIndicators(on) }
         }
         override fun setKeepRunning(on: Boolean) { launch { g.settings.setKeepRunning(on) } }
+        override fun setKeepHandsKeyboard(on: Boolean) { launch { g.settings.setKeepHandsKeyboard(on) } }
         override fun setProvider(id: String) { launch { g.settings.setTunnelProvider(id) } }
         override fun setMaxSide(v: Int) { launch { g.settings.setScreenshotMaxSide(v) } }
         override fun setLanguage(l: String) {

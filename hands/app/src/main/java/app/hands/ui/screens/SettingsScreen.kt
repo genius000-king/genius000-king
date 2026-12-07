@@ -95,6 +95,8 @@ fun SettingsScreen(
                     Divider()
                     Row1(HandsIcons.Clock, stringResource(R.string.set_keep)) { HandsToggle(s.keepRunning, actions::setKeepRunning, label = stringResource(R.string.set_keep)) }
                     Divider()
+                    Row1(HandsIcons.Keyboard, stringResource(R.string.set_keep_kbd)) { HandsToggle(s.keepHandsKeyboard, actions::setKeepHandsKeyboard, label = stringResource(R.string.set_keep_kbd)) }
+                    Divider()
                     Row1(HandsIcons.Globe, stringResource(R.string.set_language)) {}
                     val langs = listOf("system", "ar", "en")
                     Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -114,6 +116,8 @@ fun SettingsScreen(
                     PermRow(HandsIcons.Battery, R.string.perm_batt_title, state.perms.battery, false) { actions.grant(PermKind.Battery) }
                     Divider()
                     PermRow(HandsIcons.Folder, R.string.perm_files_title, state.perms.files, false) { actions.grant(PermKind.Files) }
+                    Divider()
+                    PermRow(HandsIcons.Keyboard, R.string.perm_kbd_title, state.perms.keyboard, false) { actions.grant(PermKind.Keyboard) }
                 }
                 Collapsible(stringResource(R.string.set_advanced), Modifier.enter(4), initiallyOpen = initialAdvancedOpen) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

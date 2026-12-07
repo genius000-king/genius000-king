@@ -27,12 +27,12 @@ class AndroidDevice(
     private val feed: TouchFeed? = null,
 ) : DeviceApi {
 
-    private class Engine(val svc: HandsAccessibilityService, labels: GestureLabels, indicators: () -> Boolean) {
+    private class Engine(val svc: HandsAccessibilityService, labels: GestureLabels, indicators: () -> Boolean, keepHandsKeyboard: () -> Boolean) {
         val overlay: TouchOverlay = svc.overlay ?: TouchOverlay(svc)
         val gestures = Gestures(svc, overlay, indicators, labels)
         val capture = ScreenCapture(svc, overlay)
         val tree = UiTree(svc)
-        val text = TextInput(svc)
+        val text = TextInput(svc) { keepHandsKeyboard() }
     }
 
     @Volatile private var engine: Engine? = null
@@ -52,7 +52,7 @@ class AndroidDevice(
         val svc = HandsAccessibilityService.instance.value ?: throw DeviceException(A11Y_OFF_MESSAGE)
         val e = engine
         if (e != null && e.svc === svc) return e
-        return Engine(svc, labels) { config.touchIndicators && HandsAccessibilityService.indicatorsWanted }.also { engine = it }
+        return Engine(svc, labels, { config.touchIndicators && HandsAccessibilityService.indicatorsWanted }, { config.keepHandsKeyboard }).also { engine = it }
     }
 
     private fun mapper(e: Engine, maxSide: Int? = null): CoordMapper {
@@ -257,13 +257,16 @@ class AndroidDevice(
             if (!ok) throw DeviceException("The system refused the '$k' action")
             return after(e, "Pressed $k")
         }
+        val imeKey = ImeKeys.normalize(if (k in setOf("search", "submit", "go", "done")) "enter" else k)
+        if (ImeKeys.isImeKey(imeKey) && e.text.ime.hasConnection() && e.text.ime.press(imeKey)) return after(e, "Pressed $k (Hands keyboard)")
         when (k) {
             "enter", "search", "submit", "go", "done" ->
                 if (!e.text.submitIme()) throw DeviceException("No focused text field accepted Enter; tap a field first")
             "backspace", "delete" ->
                 if (!e.text.backspace()) throw DeviceException("No focused text field; tap one first")
             else -> throw DeviceException(
-                "Unknown key '$key'. Valid: home, back, recents, notifications, quick_settings, power_dialog, lock_screen, take_system_screenshot, split_screen, enter, search, backspace",
+                if (ImeKeys.isImeKey(imeKey)) "Key '$key' needs the Hands keyboard: enable it in Android keyboard settings (the Hands app offers a shortcut) and focus a text field."
+                else "Unknown key '$key'. Valid: home, back, recents, notifications, quick_settings, power_dialog, lock_screen, take_system_screenshot, split_screen, enter, search, backspace, and with the Hands keyboard: tab, delete, left, right, up, down, escape, select_all",
             )
         }
         return after(e, "Pressed $k")

@@ -161,16 +161,13 @@ class McpDispatcher(
         val SUPPORTED_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26")
 
         const val INSTRUCTIONS =
-            "You control a real Android phone through touch. Workflow: call `screenshot` (and `get_ui_tree` when you need\n" +
-                "exact targets) → act with tap/swipe/type_text/press_key → verify with another screenshot. All coordinates are\n" +
-                "in screenshot image space. Prefer element centers from get_ui_tree (`c`) over guessing from pixels.\n" +
-                "Speed: every call costs a network round trip, so prefer `batch` for known multi-step sequences (e.g. a run of\n" +
-                "taps), `draw` / `path` for drawings (many strokes in one call), and `get_ui_tree format=text_only` to read\n" +
-                "page/list content cheaply (works for WebViews). Act fast: chain known steps in `batch`, verify with\n" +
-                "observe_after=\"ui\" (instant) and only take screenshots when visual details matter. Use `settle=\"none\"`\n" +
-                "on steps you will verify later; `open_app` accepts `then` steps. Call `screenshot max_side=1080` once to make\n" +
-                "every later screenshot smaller and faster (it also sets the coordinate space).\n" +
-                "The screen may change between calls; re-observe before critical taps. Destructive file deletes go to a trash\n" +
-                "folder. The user sees a marker for every touch you make."
+            "You control a real Android phone through touch. Look once (`screenshot` or `get_ui_tree`), then act. All\n" +
+                "coordinates are in screenshot image space; prefer element centers from get_ui_tree and tap_element over guessing.\n" +
+                "Move like a fast human: plan the whole sequence and send it as ONE `batch` using tap_element / type_into /\n" +
+                "wait_for (they wait for their target themselves, so no sleeps and no screenshots between steps you can predict).\n" +
+                "Verify once at the end with observe_after=\"ui\" (instant); take screenshots only when visual details matter.\n" +
+                "Type with type_text / type_into (instant, via the Hands keyboard when enabled). Use `draw` for drawings and\n" +
+                "`get_ui_tree format=text_only` to read pages. open_app accepts `then` steps. Destructive file deletes go to a\n" +
+                "trash folder. The user sees a marker for every touch you make."
     }
 }

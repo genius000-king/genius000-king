@@ -12,9 +12,10 @@ data class Perms(
     val notifications: Boolean = false,
     val battery: Boolean = false,
     val files: Boolean = false,
+    val keyboard: Boolean = false,
 )
 
-enum class PermKind { Accessibility, Notifications, Battery, Files }
+enum class PermKind { Accessibility, Notifications, Battery, Files, Keyboard }
 
 enum class SheetKind { Connect, Log }
 
@@ -52,6 +53,7 @@ interface UiActions {
     fun setPort(p: Int) {}
     fun setTouchIndicators(on: Boolean) {}
     fun setKeepRunning(on: Boolean) {}
+    fun setKeepHandsKeyboard(on: Boolean) {}
     fun setProvider(id: String) {}
     fun setMaxSide(v: Int) {}
     fun setLanguage(l: String) {}

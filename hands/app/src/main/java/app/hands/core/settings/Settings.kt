@@ -28,6 +28,7 @@ data class SettingsState(
     val remoteEnabled: Boolean = false,
     val onboardingDone: Boolean = false,
     val wasRunning: Boolean = false,
+    val keepHandsKeyboard: Boolean = false,
 )
 
 private val Context.store: DataStore<Preferences> by preferencesDataStore(name = "hands_settings")
@@ -45,6 +46,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val remote = booleanPreferencesKey("remote_enabled")
         val onboarding = booleanPreferencesKey("onboarding_done")
         val wasRunning = booleanPreferencesKey("was_running")
+        val keepKbd = booleanPreferencesKey("keep_hands_keyboard")
     }
 
     val state: StateFlow<SettingsState> = context.store.data.map { p ->
@@ -60,6 +62,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             remoteEnabled = p[K.remote] ?: false,
             onboardingDone = p[K.onboarding] ?: false,
             wasRunning = p[K.wasRunning] ?: false,
+            keepHandsKeyboard = p[K.keepKbd] ?: false,
         )
     }.stateIn(scope, SharingStarted.Eagerly, SettingsState())
 
@@ -83,5 +86,6 @@ class Settings(private val context: Context, scope: CoroutineScope) {
     suspend fun setKeepRunning(v: Boolean) { context.store.edit { it[K.keep] = v } }
     suspend fun setRemoteEnabled(v: Boolean) { context.store.edit { it[K.remote] = v } }
     suspend fun setOnboardingDone(v: Boolean) { context.store.edit { it[K.onboarding] = v } }
+    suspend fun setKeepHandsKeyboard(v: Boolean) { context.store.edit { it[K.keepKbd] = v } }
     suspend fun setWasRunning(v: Boolean) { context.store.edit { it[K.wasRunning] = v } }
 }

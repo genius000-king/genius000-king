@@ -13,7 +13,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Text entry via ACTION_SET_TEXT with a clipboard-paste fallback (SPEC §2.6). */
-class TextInput(private val service: AccessibilityService) {
+class TextInput(private val service: HandsAccessibilityService, private val keepHands: () -> Boolean = { false }) {
+    val ime = AndroidIme(service) { service.awaitEvent(it) }
+
 
     class Target(val node: AccessibilityNodeInfo, val bounds: Rect)
 
@@ -71,14 +73,13 @@ class TextInput(private val service: AccessibilityService) {
 
     class Typed(val result: TextEntry.Result, val bounds: Rect)
 
-    /** Enters text with set_text → verify → clipboard paste fallback. */
+    /** Enters text: Hands keyboard commit → set_text → paste (last resort), see [TextTyper]. */
     suspend fun type(text: String, clear: Boolean, submit: Boolean): Typed {
         val t = findFocusedInput()
             ?: throw DeviceException("No text field is focused; tap one first")
-        val result = TextEntry.enter(NodeField(t.node), text, clear)
+        val result = TextTyper.type(ime, NodeField(t.node), text, clear, keepHands())
         if (submit) {
-            delay(120)
-            submitIme()
+            if (ime.hasConnection() && ime.press("enter")) Unit else { delay(60); submitIme() }
         }
         return Typed(result, t.bounds)
     }

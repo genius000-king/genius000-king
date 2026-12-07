@@ -100,4 +100,11 @@
     <string name="notif_pause">Pause</string>
     <string name="notif_resume">Resume</string>
     <string name="notif_state_paused">Control paused · links unchanged</string>
+    <string name="kbd_label">Hands keyboard</string>
+    <string name="kbd_subtype">Hands</string>
+    <string name="kbd_bar_text">Hands is typing…</string>
+    <string name="kbd_switch">⌨ Switch</string>
+    <string name="perm_kbd_title">Hands keyboard — instant typing</string>
+    <string name="perm_kbd_why">Turn it on in the keyboard settings so the AI can type whole texts at once, even in notes and documents.</string>
+    <string name="set_keep_kbd">Stay on the Hands keyboard</string>
 </resources>

@@ -79,6 +79,11 @@ class ScreensSmokeEnTest {
         rule.onNodeWithText("Pause").assertIsDisplayed()
         rule.onNodeWithText("Stop completely").assertIsDisplayed()
     }
+    @Test fun settingsShowsKeyboardRowAndToggle() {
+        show(st(running = true), settings = true)
+        rule.onNodeWithText("Hands keyboard — instant typing").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Stay on the Hands keyboard").performScrollTo().assertIsDisplayed()
+    }
     @Test fun fullStopCallsToggle() {
         var got: Boolean? = null
         show(st(running = true), object : UiActions { override fun toggleServer(on: Boolean) { got = on } })

@@ -111,6 +111,8 @@ interface DeviceApi {
 interface DeviceConfig {
     val maxSide: Int
     val touchIndicators: Boolean
+    /** Stay on the Hands keyboard after typing instead of switching back to the previous one. */
+    val keepHandsKeyboard: Boolean get() = false
 }
 
 /** Lets the engine ask for a screen recording without knowing about Activities / MediaProjection. */

@@ -36,6 +36,7 @@ class ServerController(
     private val config = object : DeviceConfig {
         override val maxSide get() = settings.state.value.screenshotMaxSide
         override val touchIndicators get() = settings.state.value.touchIndicators
+        override val keepHandsKeyboard get() = settings.state.value.keepHandsKeyboard
     }
 
     val device: DeviceApi = AndroidDevice(
