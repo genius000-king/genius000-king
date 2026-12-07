@@ -2,7 +2,7 @@ package app.hands.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,20 +10,21 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,30 +36,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import app.hands.R
 import app.hands.core.Links
 import app.hands.mcp.ServerState
 import app.hands.tunnel.TunnelState
-import app.hands.ui.SheetKind
 import app.hands.ui.UiActions
 import app.hands.ui.UiState
-import app.hands.ui.components.AppMark
 import app.hands.ui.components.CircleIconButton
-import app.hands.ui.components.GlassCard
 import app.hands.ui.components.HandsIcons
-import app.hands.ui.components.HandsToggle
-import app.hands.ui.components.PowerOrb
+import app.hands.ui.components.PillSegmented
 import app.hands.ui.components.StatusDot
-import app.hands.ui.components.enter
+import app.hands.ui.components.TouchMark
 import app.hands.ui.components.pressable
 import app.hands.ui.components.shimmerAlpha
 import app.hands.ui.theme.HandsColors
@@ -67,221 +66,216 @@ import app.hands.ui.theme.HandsType
 import app.hands.ui.theme.LocalMotionEnabled
 import kotlinx.coroutines.delay
 
-/** The single main screen: header, power orb, status line, link card, live feed. */
+/**
+ * One job: hand the AI a link. OFF = brand + one "Turn on" pill. ON = link ticket, activity ticker, one "Turn off"
+ * pill. The two states are one layout driven by a single spring progress, so the mark travels up and shrinks, the
+ * ticket rises out of the pill and the pill morphs from filled to outlined.
+ */
 @Composable
-fun MainScreen(state: UiState, actions: UiActions, onSheet: (SheetKind) -> Unit, modifier: Modifier = Modifier) {
-    Column(
+fun MainScreen(
+    state: UiState,
+    actions: UiActions,
+    onSettings: () -> Unit,
+    onLog: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialCopied: Boolean = false,
+) {
+    val on = state.running || state.starting
+    val p by animateFloatAsState(if (on) 1f else 0f, if (LocalMotionEnabled.current) spring(0.86f, 240f) else androidx.compose.animation.core.snap(), label = "mainOn")
+    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        val h = maxHeight
+        val markSize = lerp(96.dp, 54.dp, p)
+        val markCy = lerp(h * 0.37f, 31.dp, p)
+
+        // header: settings circle only
+        CircleIconButton(HandsIcons.Sliders, stringResource(R.string.menu_cd), onSettings, size = 46.dp, modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp))
+
+        // the touch mark travels from the centre to the header row
+        Box(Modifier.align(Alignment.TopCenter).offset(y = markCy - markSize / 2)) { TouchMark(markSize, { p }) }
+
+        // OFF: brand + tagline under the mark
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = h * 0.37f + 48.dp + 22.dp)
+                .graphicsLayer { alpha = (1f - p * 2.2f).coerceIn(0f, 1f); translationY = -p * 40.dp.toPx() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.app_name), style = HandsType.display, maxLines = 1)
+            val err = (state.server as? ServerState.Error)?.message
+            Text(
+                if (err != null) stringResource(R.string.orb_error) else stringResource(R.string.app_tagline),
+                style = HandsType.body.copy(color = if (err != null) HandsColors.danger else HandsColors.textSecondary),
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        // ON: segmented, ticket, ticker
+        if (p > 0.02f) Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 74.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                    translationY = (1f - p) * 90.dp.toPx()
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    val s = 0.94f + 0.06f * p
+                    scaleX = s; scaleY = s
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PillSegmented(
+                listOf(stringResource(R.string.seg_local), stringResource(R.string.seg_remote)),
+                if (state.settings.remoteEnabled) 1 else 0, { actions.setRemote(it == 1) }, itemHeight = 40.dp,
+            )
+            val ticketH = (h - 74.dp - 96.dp - 40.dp - 52.dp - 42.dp).coerceIn(268.dp, 400.dp)
+            LinkTicket(state, actions, Modifier.fillMaxWidth().height(ticketH), initialCopied)
+            Ticker(state, onLog, Modifier.fillMaxWidth())
+        }
+
+        // pinned bottom pill: "Turn on" (filled) morphs into "Turn off" (outlined, danger text)
+        ModePill(on, { actions.toggleServer(!on) }, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), p)
+    }
+}
+
+@Composable
+private fun ModePill(on: Boolean, onClick: () -> Unit, modifier: Modifier, p: Float) {
+    val spring = spring<Color>(0.86f, 380f)
+    val fill by animateColorAsState(if (on) Color.Transparent else HandsColors.pill, spring, label = "pillFill")
+    val edge by animateColorAsState(if (on) HandsColors.danger.copy(alpha = 0.45f) else Color.Transparent, spring, label = "pillEdge")
+    Box(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = 6.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .height(56.dp)
+            .clip(HandsShapes.pill)
+            .background(fill)
+            .border(1.dp, if (on) edge else HandsColors.strokeStrong.copy(alpha = 0f), HandsShapes.pill)
+            .pressable(haptic = true, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Header({ onSheet(SheetKind.Settings) }, Modifier.enter(0))
-        PowerOrb(
-            on = state.running, busy = state.starting,
-            onToggle = { actions.toggleServer(!(state.running || state.starting)) },
-            contentDescription = stringResource(if (state.running) R.string.orb_cd_on else R.string.orb_cd_off),
-            modifier = Modifier.enter(1),
-        )
-        StatusLine(state, Modifier.enter(2))
-        LinkCard(state, actions, onSheet, Modifier.enter(3))
-        LiveSection(state, onSheet, Modifier.enter(4))
-    }
-}
-
-@Composable
-private fun Header(onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppMark(42.dp)
-            Text(stringResource(R.string.app_name), style = HandsType.headline.copy(fontSize = 22.sp), maxLines = 1)
-        }
-        CircleIconButton(HandsIcons.Sliders, stringResource(R.string.menu_cd), onSettings, size = 46.dp)
-    }
-}
-
-@Composable
-private fun StatusLine(state: UiState, modifier: Modifier = Modifier) {
-    val key = when {
-        state.server is ServerState.Error -> 3
-        state.starting -> 2
-        state.running -> 1
-        else -> 0
-    }
-    AnimatedContent(
-        key, modifier = modifier.height(30.dp),
-        transitionSpec = { (fadeIn(tween(220)) + slideInVertically(spring(0.85f, 380f)) { it / 3 }) togetherWith fadeOut(tween(120)) },
-        label = "statusLabel",
-    ) { k ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (k == 1) StatusDot()
+        AnimatedContent(on, transitionSpec = { (fadeIn(tween(180)) + slideInVertically(spring(0.85f, 400f)) { it / 3 }) togetherWith (fadeOut(tween(100)) + slideOutVertically { -it / 3 }) }, label = "pillLabel") { o ->
             Text(
-                if (k == 3) stringResource(R.string.orb_error) else stringResource(when (k) { 1 -> R.string.orb_on; 2 -> R.string.orb_starting; else -> R.string.orb_off }),
-                style = HandsType.body.copy(
-                    fontWeight = FontWeight.Medium, fontSize = 17.sp,
-                    color = when (k) { 3 -> HandsColors.danger; 0 -> HandsColors.textSecondary; else -> HandsColors.textPrimary },
-                ),
-                maxLines = 1,
+                stringResource(if (o) R.string.action_stop else R.string.action_start),
+                style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, color = if (o) HandsColors.danger else HandsColors.onPill),
             )
         }
     }
 }
 
-private sealed interface UrlView {
-    data class Ready(val url: String, val active: Boolean) : UrlView
-    data object Connecting : UrlView
-    data object Failed : UrlView
-    data object NoWifi : UrlView
-    data object NeedsOn : UrlView
+private sealed interface Ticket {
+    data class Ready(val url: String) : Ticket
+    data object Connecting : Ticket
+    data object Failed : Ticket
+    data object NoWifi : Ticket
 }
 
-private fun urlView(state: UiState): UrlView {
+private fun ticketOf(state: UiState): Ticket {
     if (state.settings.remoteEnabled) {
-        if (!state.running) return UrlView.NeedsOn
         return when (state.tunnel) {
-            is TunnelState.Connected -> state.remoteUrl?.let { UrlView.Ready(it, true) } ?: UrlView.Connecting
-            is TunnelState.Failed -> UrlView.Failed
-            else -> UrlView.Connecting
+            is TunnelState.Connected -> state.remoteUrl?.let { Ticket.Ready(it) } ?: Ticket.Connecting
+            is TunnelState.Failed -> Ticket.Failed
+            else -> Ticket.Connecting
         }
     }
-    return state.localUrl?.let { UrlView.Ready(it, state.running) } ?: UrlView.NoWifi
+    return state.localUrl?.let { Ticket.Ready(it) } ?: Ticket.NoWifi
 }
 
+/** The whole card is the copy button. */
 @Composable
-private fun LinkCard(state: UiState, actions: UiActions, onSheet: (SheetKind) -> Unit, modifier: Modifier = Modifier) {
-    val view = urlView(state)
-    var revealed by remember { mutableStateOf(false) }
-    GlassCard(modifier.fillMaxWidth().animateContentSize(spring(0.85f, 380f))) {
-        UrlBox(view, revealed, { revealed = !revealed }, actions)
-        val copyUrl = (view as? UrlView.Ready)?.takeIf { it.active }?.url
-        Box(Modifier.padding(top = 12.dp)) { CopyPill(copyUrl) { actions.copy(it) } }
-        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.link_anywhere), style = HandsType.body.copy(fontSize = 15.sp), modifier = Modifier.weight(1f), maxLines = 1)
-            HandsToggle(state.settings.remoteEnabled, { actions.setRemote(it) }, label = stringResource(R.string.link_anywhere))
-        }
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp).clip(HandsShapes.pill).pressable { onSheet(SheetKind.Connect) }.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Text(stringResource(R.string.link_how), style = HandsType.label.copy(color = HandsColors.textSecondary, fontSize = 13.sp))
-        }
-    }
-}
-
-@Composable
-private fun UrlBox(view: UrlView, revealed: Boolean, onToggle: () -> Unit, actions: UiActions) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(HandsShapes.inner)
-            .background(HandsColors.surfaceRaised)
-            .border(1.dp, HandsColors.stroke, HandsShapes.inner)
-            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val ltr = HandsType.mono.copy(fontSize = 12.sp, lineHeight = 17.sp, textDirection = TextDirection.Ltr)
-        AnimatedContent(
-            view, modifier = Modifier.weight(1f),
-            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
-            label = "urlState",
-        ) { v ->
-            when (v) {
-                is UrlView.Ready -> Text(
-                    if (revealed) v.url else Links.display(v.url),
-                    style = ltr.copy(color = if (v.active) HandsColors.textPrimary else HandsColors.textTertiary),
-                    maxLines = if (revealed) 3 else 2, overflow = TextOverflow.Ellipsis,
-                )
-                UrlView.Connecting -> {
-                    val a = shimmerAlpha()
-                    Text(stringResource(R.string.link_connecting), style = HandsType.label.copy(color = HandsColors.textPrimary.copy(alpha = a)))
-                }
-                UrlView.Failed -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.link_failed), style = HandsType.label.copy(color = HandsColors.danger))
-                    Box(Modifier.clip(HandsShapes.pill).pressable { actions.retryTunnel() }.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Text(stringResource(R.string.link_retry), style = HandsType.label.copy(color = HandsColors.textPrimary))
-                    }
-                }
-                UrlView.NoWifi -> Text(stringResource(R.string.link_no_wifi), style = HandsType.label.copy(color = HandsColors.warning))
-                UrlView.NeedsOn -> Text(stringResource(R.string.link_needs_on), style = HandsType.label.copy(color = HandsColors.textTertiary))
-            }
-        }
-        if (view is UrlView.Ready) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).pressable(onClick = onToggle),
-                contentAlignment = Alignment.Center,
-            ) {
-                AnimatedContent(revealed, transitionSpec = { (fadeIn(tween(140)) + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut(tween(100)) + scaleOut(targetScale = 0.6f)) }, label = "eye") { r ->
-                    Icon(if (r) HandsIcons.EyeOff else HandsIcons.Eye, stringResource(if (r) R.string.link_hide else R.string.link_show), tint = HandsColors.textSecondary, modifier = Modifier.size(19.dp))
-                }
-            }
-        }
-    }
-}
-
-/** Full-width pill: "Copy link" morphs into a green "Copied" for 1.5 s. Copies the FULL url. */
-@Composable
-private fun CopyPill(url: String?, onCopy: (String) -> Unit) {
-    var done by remember { mutableStateOf(false) }
+private fun LinkTicket(state: UiState, actions: UiActions, modifier: Modifier, initialCopied: Boolean) {
+    val t = ticketOf(state)
+    var done by remember { mutableStateOf(initialCopied) }
     LaunchedEffect(done) { if (done) { delay(1500); done = false } }
-    val enabled = url != null
-    val bg by animateColorAsState(
-        when { done -> Color0Green; enabled -> HandsColors.pill; else -> HandsColors.pill.copy(alpha = 0.16f) },
-        spring(0.82f, 380f), label = "copyBg",
-    )
-    val fg by animateColorAsState(
-        when { done -> HandsColors.success; enabled -> HandsColors.onPill; else -> HandsColors.textTertiary },
-        spring(0.82f, 380f), label = "copyFg",
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .clip(HandsShapes.pill)
-            .background(bg)
-            .pressable(enabled = enabled, haptic = true) { if (url != null) { onCopy(url); done = true } },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    val border by animateColorAsState(if (done) HandsColors.success.copy(alpha = 0.8f) else HandsColors.stroke, tween(260), label = "ticketBorder")
+    val wash by animateColorAsState(if (done) Color(0xFF17241C) else HandsColors.surface, tween(260), label = "ticketWash")
+    Column(
+        modifier
+            .clip(HandsShapes.card)
+            .background(wash)
+            .border(1.dp, border, HandsShapes.card)
+            .pressable(haptic = true) {
+                when (t) {
+                    is Ticket.Ready -> { actions.copy(t.url); done = true }
+                    Ticket.Failed -> actions.retryTunnel()
+                    else -> Unit
+                }
+            }
+            .padding(24.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        Text(stringResource(R.string.ticket_label), style = HandsType.label.copy(fontSize = 14.sp))
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val mono = HandsType.mono.copy(fontSize = 17.sp, lineHeight = 26.sp, textDirection = TextDirection.Ltr, textAlign = TextAlign.Center)
+            AnimatedContent(t, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "ticketBody") { v ->
+                when (v) {
+                    is Ticket.Ready -> Text(Links.display(v.url), style = mono, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Ticket.Connecting -> {
+                        val a = shimmerAlpha()
+                        Text("https://••••••••.•••\n/mcp/••••…••••", style = mono.copy(color = HandsColors.textPrimary.copy(alpha = a * 0.7f)), maxLines = 2)
+                    }
+                    Ticket.Failed -> Text("https://••••••••.•••\n/mcp/••••…••••", style = mono.copy(color = HandsColors.textTertiary), maxLines = 2)
+                    Ticket.NoWifi -> Text("—", style = mono.copy(color = HandsColors.textTertiary))
+                }
+            }
+        }
+        // footer
         AnimatedContent(
-            done,
-            transitionSpec = { (fadeIn(tween(160)) + scaleIn(spring(0.7f, 500f), 0.85f)) togetherWith (fadeOut(tween(100)) + scaleOut(targetScale = 0.85f)) },
-            label = "copyLabel",
-        ) { d ->
+            if (done) 3 else when (t) { is Ticket.Ready -> 0; Ticket.Connecting -> 1; Ticket.Failed -> 2; Ticket.NoWifi -> 4 },
+            transitionSpec = { (fadeIn(tween(180)) + scaleIn(spring(0.7f, 500f), 0.92f)) togetherWith fadeOut(tween(100)) },
+            label = "ticketFooter",
+        ) { k ->
+            val (icon, text, color) = when (k) {
+                3 -> Triple(HandsIcons.Check, R.string.ticket_copied, HandsColors.success)
+                1 -> Triple(null, R.string.ticket_preparing, HandsColors.textSecondary)
+                2 -> Triple(HandsIcons.Refresh, R.string.ticket_failed, HandsColors.warning)
+                4 -> Triple(HandsIcons.Wifi, R.string.link_no_wifi, HandsColors.warning)
+                else -> Triple(HandsIcons.Copy, R.string.ticket_copy, HandsColors.textPrimary)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(if (d) HandsIcons.Check else HandsIcons.Copy, null, tint = fg, modifier = Modifier.size(19.dp))
-                Text(stringResource(if (d) R.string.link_copied else R.string.link_copy), style = HandsType.body.copy(fontWeight = FontWeight.SemiBold, color = fg))
+                if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
+                Text(stringResource(text), style = HandsType.label.copy(color = color, fontSize = 15.sp), maxLines = 1)
             }
         }
     }
 }
 
-private val Color0Green = androidx.compose.ui.graphics.Color(0xFF1B2D23)
-
+/** One quiet line: pulsing dot + the latest action; new actions slide in vertically. Tap opens the log sheet. */
 @Composable
-private fun LiveSection(state: UiState, onSheet: (SheetKind) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.live_title), style = HandsType.label.copy(fontSize = 14.sp))
-            }
-            Box(Modifier.clip(HandsShapes.pill).pressable { onSheet(SheetKind.Log) }.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.live_all), style = HandsType.label.copy(color = HandsColors.textPrimary, fontSize = 14.sp))
+private fun Ticker(state: UiState, onLog: () -> Unit, modifier: Modifier) {
+    val latest = state.events.firstOrNull()
+    Row(
+        modifier
+            .height(52.dp)
+            .clip(HandsShapes.pill)
+            .background(HandsColors.surface)
+            .border(1.dp, HandsColors.stroke, HandsShapes.pill)
+            .pressable(onClick = onLog)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        StatusDot(pulse = latest != null)
+        AnimatedContent(
+            latest?.id,
+            modifier = Modifier.weight(1f),
+            transitionSpec = { (slideInVertically(spring(0.85f, 380f)) { it } + fadeIn(tween(160))) togetherWith (slideOutVertically(tween(180)) { -it } + fadeOut(tween(120))) },
+            label = "ticker",
+        ) { id ->
+            val e = state.events.firstOrNull { it.id == id }
+            if (e == null) {
+                val a = shimmerAlpha()
+                Text(stringResource(R.string.live_empty), style = HandsType.label.copy(color = HandsColors.textSecondary.copy(alpha = 0.55f + 0.45f * a), fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(e.tool, style = HandsType.body.copy(fontWeight = FontWeight.Medium, fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val now by rememberNowMs()
+                Text("  ·  " + app.hands.ui.Formatters.ago(ctx, now - e.atMs), style = HandsType.label.copy(fontSize = 14.sp), maxLines = 1, softWrap = false)
             }
         }
-        if (state.events.isEmpty()) {
-            val a = shimmerAlpha()
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(6.dp).background(HandsColors.textTertiary.copy(alpha = a), CircleShape))
-                Box(Modifier.size(8.dp))
-                Text(stringResource(R.string.live_empty), style = HandsType.caption.copy(color = HandsColors.textSecondary.copy(alpha = 0.6f + 0.4f * a)), textAlign = TextAlign.Center)
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.events.take(3).forEach { e -> androidx.compose.runtime.key(e.id) { EventRow(e, compact = true) } }
-            }
-        }
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        Icon(HandsIcons.ChevronRight, null, tint = HandsColors.textTertiary, modifier = Modifier.size(18.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f })
     }
 }

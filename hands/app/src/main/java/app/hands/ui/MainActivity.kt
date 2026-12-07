@@ -134,6 +134,9 @@ class MainActivity : ComponentActivity() {
             val u = g.recorder.lastVideo.value ?: return
             runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
         }
+        override fun openRecordings() {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
         override fun openLive(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     }
 }

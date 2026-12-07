@@ -188,7 +188,7 @@ private fun RecDot(pulsing: Boolean) {
 // ------------------------------------------------------------------ Settings
 
 @Composable
-private fun SettingRow(title: String, sub: String? = null, trailing: @Composable () -> Unit) {
+fun SettingRow(title: String, sub: String? = null, trailing: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, style = HandsType.body.copy(fontWeight = FontWeight.Medium))
@@ -199,7 +199,7 @@ private fun SettingRow(title: String, sub: String? = null, trailing: @Composable
 }
 
 @Composable
-private fun SettingBlock(title: String, content: @Composable () -> Unit) {
+fun SettingBlock(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = HandsType.body.copy(fontWeight = FontWeight.Medium))
         content()
@@ -207,46 +207,7 @@ private fun SettingBlock(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun SettingsSheetContent(state: UiState, actions: UiActions) {
-    val s = state.settings
-    var confirm by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingRow(stringResource(R.string.set_indicators)) { HandsToggle(s.touchIndicators, actions::setTouchIndicators, label = stringResource(R.string.set_indicators)) }
-        SettingBlock(stringResource(R.string.set_language)) {
-            val langs = listOf("system", "ar", "en")
-            PillSegmented(listOf(stringResource(R.string.lang_system), "العربية", "English"), langs.indexOf(s.language).coerceAtLeast(0), { actions.setLanguage(langs[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
-        }
-        AnimatedContent(confirm, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "regen") { c ->
-            if (!c) OutlinePill(stringResource(R.string.set_token_regen), { confirm = true }, Modifier.fillMaxWidth(), tint = HandsColors.danger)
-            else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.set_token_confirm), style = HandsType.caption.copy(color = HandsColors.warning))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinePill(stringResource(R.string.cancel), { confirm = false }, Modifier.weight(1f))
-                    OutlinePill(stringResource(R.string.confirm_regen), { confirm = false; actions.regenerateToken() }, Modifier.weight(1f), tint = HandsColors.danger)
-                }
-            }
-        }
-        Collapsible(stringResource(R.string.set_advanced)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingRow(stringResource(R.string.set_port)) { PortField(s.port, actions::setPort) }
-                SettingRow(stringResource(R.string.set_keep)) { HandsToggle(s.keepRunning, actions::setKeepRunning, label = stringResource(R.string.set_keep)) }
-                SettingBlock(stringResource(R.string.set_provider)) {
-                    val ids = TunnelProviders.all
-                    PillSegmented(ids.map { TunnelProviders.byId(it).displayName }, ids.indexOf(s.tunnelProvider).coerceAtLeast(0), { actions.setProvider(ids[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
-                }
-                SettingBlock(stringResource(R.string.set_quality)) {
-                    val sizes = listOf(1080, 1600, 2400)
-                    PillSegmented(sizes.map { "$it" }, sizes.indexOf(s.screenshotMaxSide).coerceAtLeast(0), { actions.setMaxSide(sizes[it]) }, fill = true, modifier = Modifier.fillMaxWidth())
-                }
-                OutlinePill(stringResource(R.string.set_setup), actions::reopenOnboarding, Modifier.fillMaxWidth().padding(top = 6.dp))
-                Text(stringResource(R.string.about_text, state.version), style = HandsType.caption.copy(color = HandsColors.textTertiary), modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.Start)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PortField(port: Int, onCommit: (Int) -> Unit) {
+fun PortField(port: Int, onCommit: (Int) -> Unit) {
     var text by remember(port) { mutableStateOf(port.toString()) }
     var focused by remember { mutableStateOf(false) }
     fun commit() { text.toIntOrNull()?.takeIf { it in 1024..65535 }?.let(onCommit) ?: run { text = port.toString() } }

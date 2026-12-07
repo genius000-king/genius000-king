@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performClick
 import app.hands.core.log.LogEvent
@@ -55,39 +56,84 @@ private fun st(running: Boolean = false, remote: Boolean = false, onboarding: Bo
 class ScreensSmokeEnTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(state: UiState, actions: UiActions = NoActions, sheet: SheetKind? = null, step: Int = -1) {
+    private fun show(state: UiState, actions: UiActions = NoActions, sheet: SheetKind? = null, step: Int = -1, settings: Boolean = false) {
         rule.setContent {
             CompositionLocalProvider(LocalNowOverride provides NOWMS, LocalEnterAnimations provides false) {
-                HandsTheme { AppRoot(state, actions, initialSheet = sheet, initialOnboardingStep = step) }
+                HandsTheme { AppRoot(state, actions, initialSheet = sheet, initialOnboardingStep = step, initialSettings = settings) }
             }
         }
         rule.waitForIdle()
     }
 
-    @Test fun mainOff() { show(st()); rule.onNodeWithText("Off — tap to start").assertIsDisplayed(); rule.onNodeWithText("Copy link").assertIsDisplayed() }
-    @Test fun mainOn() { show(st(running = true)); rule.onNodeWithText("Running").assertIsDisplayed(); rule.onNodeWithText("tap_element").assertIsDisplayed() }
-    @Test fun linkIsMaskedAndCopyCopiesFullUrl() {
+    @Test fun mainOffHasOnePrimaryAction() { show(st()); rule.onNodeWithText("Turn on").assertIsDisplayed(); rule.onNodeWithText("Give your AI hands on your phone").assertIsDisplayed() }
+    @Test fun turnOnCallsToggle() {
+        var got: Boolean? = null
+        show(st(), object : UiActions { override fun toggleServer(on: Boolean) { got = on } })
+        rule.onNodeWithText("Turn on").performClick()
+        assertEquals(true, got)
+    }
+    @Test fun mainOnShowsTicketTickerAndStop() {
+        show(st(running = true))
+        rule.onNodeWithText("Your link").assertIsDisplayed()
+        rule.onNodeWithText("tap_element", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Turn off").assertIsDisplayed()
+    }
+    @Test fun turnOffCallsToggle() {
+        var got: Boolean? = null
+        show(st(running = true), object : UiActions { override fun toggleServer(on: Boolean) { got = on } })
+        rule.onNodeWithText("Turn off").performClick()
+        assertEquals(false, got)
+    }
+    @Test fun ticketIsMaskedAndTappingItCopiesTheFullUrl() {
         var copied: String? = null
         show(st(running = true), object : UiActions { override fun copy(text: String) { copied = text } })
         rule.onNodeWithText("http://192.168.1.23:8765\n/mcp/k3J9…6MoE").assertIsDisplayed()
-        rule.onNodeWithText("Copy link").performClick()
+        rule.onNodeWithText("Tap to copy").performClick()
         assertEquals("http://192.168.1.23:8765/mcp/$T", copied)
+        rule.onNodeWithText("Copied").assertIsDisplayed()
     }
-    @Test fun powerOrbTogglesServer() {
-        var got: Boolean? = null
-        show(st(), object : UiActions { override fun toggleServer(on: Boolean) { got = on } })
-        rule.onNodeWithContentDescription("Start Hands").performClick()
-        assertEquals(true, got)
-    }
-    @Test fun remoteToggleCallsAction() {
+    @Test fun segmentedRemoteStartsTunnel() {
         var got: Boolean? = null
         show(st(running = true), object : UiActions { override fun setRemote(on: Boolean) { got = on } })
-        rule.onNodeWithContentDescription("Access from anywhere").performClick()
+        rule.onNodeWithText("Anywhere").performClick()
         assertEquals(true, got)
     }
     @Test fun remoteShowsHttpsLink() { show(st(running = true, remote = true)); rule.onNodeWithText("https://abc.lhr.life\n/mcp/k3J9…6MoE").assertIsDisplayed() }
-    @Test fun liveEmpty() { show(st(running = true).copy(events = emptyList())); rule.onNodeWithText("Waiting for the AI…").assertIsDisplayed() }
-    @Test fun logSheetShowsRowsAndRecord() { show(st(running = true), sheet = SheetKind.Log); rule.onNodeWithText("Start recording").assertIsDisplayed() }
+    @Test fun remoteConnecting() { show(st(running = true, remote = true).copy(tunnel = TunnelState.Connecting(), remoteUrl = null)); rule.onNodeWithText("Preparing your link…").assertIsDisplayed() }
+    @Test fun failedTunnelRetriesOnTap() {
+        var retried = false
+        show(st(running = true, remote = true).copy(tunnel = TunnelState.Failed("boom", 4000), remoteUrl = null), object : UiActions { override fun retryTunnel() { retried = true } })
+        rule.onNodeWithText("Couldn’t connect — tap to retry").performClick()
+        assertEquals(true, retried)
+    }
+    @Test fun tickerEmpty() { show(st(running = true).copy(events = emptyList())); rule.onNodeWithText("Waiting for the AI…").assertIsDisplayed() }
+    @Test fun noWifi() { show(st(running = true).copy(ip = null, localUrl = null)); rule.onNodeWithText("Not on Wi‑Fi").assertIsDisplayed() }
+    @Test fun logSheetShowsRecordControl() { show(st(running = true), sheet = SheetKind.Log); rule.onNodeWithText("Start recording").assertIsDisplayed() }
+    @Test fun connectSheet() { show(st(running = true, remote = true), sheet = SheetKind.Connect); rule.onNodeWithText("Claude Code").assertIsDisplayed() }
+
+    @Test fun settingsScreenGroupsAndAdvancedCollapsed() {
+        show(st(running = true), settings = true)
+        rule.onNodeWithText("Touch indicators").assertIsDisplayed()
+        rule.onNodeWithText("Advanced").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Port").assertDoesNotExist()
+        rule.onNodeWithText("Advanced").performClick()
+        rule.onNodeWithText("Port").performScrollTo().assertIsDisplayed()
+    }
+    @Test fun settingsNewLinkAsksForConfirmation() {
+        var regen = false
+        show(st(running = true), object : UiActions { override fun regenerateToken() { regen = true } }, settings = true)
+        rule.onNodeWithText("New link").performClick()
+        assertEquals(false, regen)
+        rule.onNodeWithText("Create new link").performClick()
+        assertEquals(true, regen)
+    }
+    @Test fun settingsMissingPermissionOpensSystemScreen() {
+        var k: PermKind? = null
+        show(st(running = true), object : UiActions { override fun grant(kind: PermKind) { k = kind } }, settings = true)
+        rule.onNodeWithText("Battery").performScrollTo().performClick()
+        assertEquals(PermKind.Battery, k)
+    }
+
     @Test fun onboardingStartsAtFirstMissingPermission() { show(st(onboarding = true, a11y = false)); rule.onNodeWithText("Accessibility").assertIsDisplayed(); rule.onNodeWithText("Allow").assertIsEnabled() }
     @Test fun onboardingOptionalStepCanBeSkipped() { show(st(onboarding = true), step = 1); rule.onNodeWithText("Skip").performClick(); rule.onNodeWithText("Battery").assertIsDisplayed() }
     @Test fun onboardingGrantCallsAction() {
@@ -95,13 +141,6 @@ class ScreensSmokeEnTest {
         show(st(onboarding = true, a11y = false), object : UiActions { override fun grant(kind: PermKind) { k = kind } })
         rule.onNodeWithText("Allow").performClick()
         assertEquals(PermKind.Accessibility, k)
-    }
-    @Test fun connectSheet() { show(st(running = true, remote = true), sheet = SheetKind.Connect); rule.onNodeWithText("Claude Code").assertIsDisplayed() }
-    @Test fun settingsSheet() { show(st(running = true), sheet = SheetKind.Settings); rule.onNodeWithText("Touch indicators").assertIsDisplayed(); rule.onNodeWithText("Advanced").assertIsDisplayed() }
-    @Test fun noWifi() { show(st(running = true).copy(ip = null, localUrl = null)); rule.onNodeWithText("Not on Wi‑Fi").assertIsDisplayed() }
-    @Test fun failedTunnel() {
-        show(st(running = true, remote = true).copy(tunnel = TunnelState.Failed("boom", 4000), remoteUrl = null))
-        rule.onNodeWithText("Retry").assertIsDisplayed()
     }
 }
 
@@ -118,13 +157,14 @@ class ScreensSmokeArTest {
         rule.waitForIdle()
     }
 
-    @Test fun arabicMain() { show { AppRoot(st(running = true), NoActions) }; rule.onNodeWithText("يعمل").assertIsDisplayed(); rule.onNodeWithText("انسخ الرابط").assertIsDisplayed() }
+    @Test fun arabicOff() { show { AppRoot(st(), NoActions) }; rule.onNodeWithText("تشغيل").assertIsDisplayed(); rule.onNodeWithText("أعطِ الذكاء الاصطناعي يدين على جوالك").assertIsDisplayed() }
+    @Test fun arabicOn() { show { AppRoot(st(running = true), NoActions) }; rule.onNodeWithText("رابطك").assertIsDisplayed(); rule.onNodeWithText("إيقاف").assertIsDisplayed() }
     @Test fun arabicDurationsAndTimesUseLatinDigits() {
         show { AppRoot(st(running = true), NoActions, initialSheet = SheetKind.Log) }
         rule.onNodeWithText("0.6 ث").assertIsDisplayed()
-        rule.onAllNodesWithText("قبل 9 ث")[0].assertIsDisplayed()
+        rule.onNodeWithText("قبل 9 ث").assertIsDisplayed()
     }
-    @Test fun arabicSheets() { show { AppRoot(st(running = true), NoActions, initialSheet = SheetKind.Settings) }; rule.onNodeWithText("مؤشرات اللمس").assertIsDisplayed() }
+    @Test fun arabicSettings() { show { AppRoot(st(running = true), NoActions, initialSettings = true) }; rule.onNodeWithText("مؤشرات اللمس").assertIsDisplayed() }
 
     @Test fun segmentedShowsEveryLabelInRtlForBothSelections() {
         val sel = mutableIntStateOf(1)

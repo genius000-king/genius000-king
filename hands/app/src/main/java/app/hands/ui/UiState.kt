@@ -16,7 +16,7 @@ data class Perms(
 
 enum class PermKind { Accessibility, Notifications, Battery, Files }
 
-enum class SheetKind { Connect, Settings, Log }
+enum class SheetKind { Connect, Log }
 
 /** Everything the screens render. Plain data so Roborazzi tests can feed any combination. */
 data class UiState(
@@ -57,6 +57,7 @@ interface UiActions {
     fun startRecording() {}
     fun stopRecording() {}
     fun openLastVideo() {}
+    fun openRecordings() {}
     fun openLive(url: String) {}
 }
 

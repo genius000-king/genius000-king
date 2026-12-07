@@ -32,3 +32,14 @@ Format: decision — why.
 - **Launcher icon redesigned**: single solid dot, two hairline ripples that fade around the circle (sweep gradient), cool glow, monochrome variant.
 - **Review findings rejected/deferred**: SSH host key pinning (documented decision; accept-new is not persisted, so first-use pinning is not implemented, risk accepted for v1.0).
 - **Rate limiter key** now uses the LAST `X-Forwarded-For` entry (the one the tunnel appended); the client-supplied first entry is ignored. Supersedes the earlier "first entry" decision.
+
+## Second redesign: one job, one primary thing per state
+
+The user found the previous main screen cluttered. The app has one job (hand the AI a link), so each state now shows one primary element and at most three tappable things.
+
+- Main OFF: only a settings circle button, the touch-mark (icon dot plus two breathing hairline ripples), the name, one tagline, and a pinned "تشغيل" pill. PowerOrb is removed.
+- Main ON: the pill morphs into the link ticket (one glass card that is the whole copy button). The touch-mark rises and shrinks. A 2-option segmented control picks local or remote (selecting remote starts the tunnel). A one-line activity ticker opens the log sheet. A pinned outlined "إيقاف" pill stops the server. The eye toggle and "كيف أربطه؟" are removed from main.
+- Settings is a full screen with a slide transition, replacing the sheet. It has grouped cards (link, behavior, recording, permissions, collapsed advanced) and a footer with the version.
+- Connect and Log stay as bottom sheets, reached from Settings and from the ticker.
+- Replaced and deleted: PowerOrb, tabs, stat tiles, the earlier single-screen layout. Onboarding and all visual tokens and motion rules are unchanged.
+- Limits: screenshots are Robolectric renders (blur and animation timing are approximate). No device run was done.
