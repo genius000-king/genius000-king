@@ -50,3 +50,15 @@ The user found the previous main screen cluttered. The app has one job (hand the
 - **Bouncy Castle added** so JSch can do curve25519 key exchange and Ed25519 host keys on Android < 13, whose JCE lacks X25519/Ed25519 (a likely cause of handshake failure on device).
 - **The failure reason is shown** on the link card (e.g. "pinggy: … timed out · localhost.run: … refused") instead of a generic failure.
 - Not verifiable from the build container: its network blocks raw SSH, so neither provider could be reached from here.
+
+## v1.4: speed and optimization
+
+Measured on a real phone over the tunnel: about 1.3 s per tool call (network plus a 350 ms settle). 104 `swipe` calls took 2m18s.
+
+- **Fewer round trips.** New `draw` (many polylines in one call, caps 200 strokes / 2000 points), `path` (one stroke), and `batch` (up to 50 action steps, one result line per step, `stop_on_error` default true, one optional screenshot at the end). `DrawPlanner` is pure: it validates, splits strokes longer than the system's maximum gesture duration (chunks share endpoints) and packs consecutive strokes into as few `dispatchGesture` calls as the system allows (max strokes and duration per gesture, 12 ms lift gap). Each stroke is one Path through all points. Comet trails are drawn for at most 60 strokes per call.
+- **Faster settle.** Quiet window 200 ms (was 350), max 1500 ms (was 2500). Every action tool takes `settle: auto|none`; inside `batch` the default is auto with a 150 ms quiet window. The policy travels in the coroutine context (`SettleContext`), so the DeviceApi signatures did not change.
+- **type_text verification.** `TextEntry` sets text, re-reads the field, and if it is not what was meant (Samsung Notes kept only "Hello, th") restores the previous content and pastes via the clipboard in 500-char chunks, then verifies again. The result states the method and whether it was verified. Password fields are verified by length only.
+- **WebView text.** The tree walker calls `refresh()` on WebView nodes, does not prune web descendants by `isVisibleToUser`, and also reads hintText / stateDescription. `get_ui_tree` gains `max_nodes` (default 400, max 1500) and `format=text_only` (visible texts with centers). The service already had `flagIncludeNotImportantViews`.
+- **Screenshots.** `quality` (1-100, default 80). Scaling draws into one reusable bitmap and encoding reuses one output stream. Scale and encode times are logged under the tag HandsShot.
+- **Server.** Nothing in the server forces `Connection: close` (covered by a test). Responses containing an image are written straight to the socket, Base64 in 48 KB slices, with no giant intermediate String.
+- **Unverified.** No device run for this version. Behaviour that depends on Android (multi-stroke gestures with a gap, paste into rich editors, WebView subtree population, real latency gains) is untested on hardware; only the pure logic and the MCP layer are covered by JVM tests.

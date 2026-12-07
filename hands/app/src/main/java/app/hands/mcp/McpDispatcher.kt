@@ -19,7 +19,19 @@ import kotlinx.serialization.json.putJsonObject
 import java.util.UUID
 
 /** Result of handling one HTTP body: status, JSON body (null = empty), optional new session id. */
-class DispatchOutcome(val status: Int, val body: String?, val sessionId: String? = null)
+class DispatchOutcome(
+    val status: Int,
+    private val bodyText: String?,
+    val sessionId: String? = null,
+    /** Set for large responses (screenshots): writes the JSON straight to the socket stream, no big String. */
+    val writer: ((java.io.OutputStream) -> Unit)? = null,
+) {
+    /** The JSON body as text (materialised on demand for streamed outcomes; used by tests and the plain path). */
+    val body: String? by lazy { bodyText ?: writer?.let { w -> java.io.ByteArrayOutputStream().also(w).toByteArray().decodeToString() } }
+}
+
+/** Collects the streaming writer chosen while handling one request. */
+private class StreamSink { var writer: ((java.io.OutputStream) -> Unit)? = null }
 
 /**
  * Pure JSON-RPC 2.0 / MCP dispatch (initialize, ping, tools/list, tools/call), independent of the
@@ -43,8 +55,14 @@ class McpDispatcher(
         return when (root) {
             is JsonObject -> {
                 var session: String? = null
-                val r = handleOne(root) { session = it }
-                if (r == null) DispatchOutcome(202, null) else DispatchOutcome(200, r.toString(), session)
+                val sink = StreamSink()
+                val r = handleOne(root, sink) { session = it }
+                val w = sink.writer
+                when {
+                    r == null -> DispatchOutcome(202, null)
+                    w != null -> DispatchOutcome(200, null, session, w)
+                    else -> DispatchOutcome(200, r.toString(), session)
+                }
             }
             is JsonArray -> {
                 if (root.isEmpty()) return DispatchOutcome(400, JsonRpc.errorText(null, JsonRpc.INVALID_REQUEST, "Empty batch"))
@@ -52,7 +70,7 @@ class McpDispatcher(
                 val out = ArrayList<JsonElement>()
                 for (el in root) {
                     val o = el as? JsonObject
-                    val r = if (o == null) JsonRpc.error(null, JsonRpc.INVALID_REQUEST, "Invalid Request") else handleOne(o) { session = it }
+                    val r = if (o == null) JsonRpc.error(null, JsonRpc.INVALID_REQUEST, "Invalid Request") else handleOne(o, null) { session = it }
                     if (r != null) out += r
                 }
                 if (out.isEmpty()) DispatchOutcome(202, null) else DispatchOutcome(200, JsonArray(out).toString(), session)
@@ -62,7 +80,7 @@ class McpDispatcher(
     }
 
     /** Returns the response object, or null for notifications. */
-    private suspend fun handleOne(req: JsonObject, onSession: (String) -> Unit): JsonObject? {
+    private suspend fun handleOne(req: JsonObject, sink: StreamSink?, onSession: (String) -> Unit): JsonObject? {
         val id: JsonElement? = req["id"]
         val isNotification = id == null
         val method = (req["method"] as? JsonPrimitive)?.contentOrNull
@@ -94,12 +112,12 @@ class McpDispatcher(
                     })
                 }
             })
-            "tools/call" -> callTool(id, params)
+            "tools/call" -> callTool(id, params, sink)
             else -> JsonRpc.error(id, JsonRpc.METHOD_NOT_FOUND, "Method not found: $method")
         }
     }
 
-    private suspend fun callTool(id: JsonElement?, params: JsonObject): JsonObject {
+    private suspend fun callTool(id: JsonElement?, params: JsonObject, sink: StreamSink?): JsonObject {
         val name = (params["name"] as? JsonPrimitive)?.contentOrNull
             ?: return JsonRpc.error(id, JsonRpc.INVALID_PARAMS, "Missing tool name")
         if (registry.find(name) == null) return JsonRpc.error(id, JsonRpc.INVALID_PARAMS, "Unknown tool: $name")
@@ -124,6 +142,15 @@ class McpDispatcher(
             error = if (result.isError) result.firstText?.take(200) else null,
             thumbnail = thumb,
         )
+        if (sink != null && result.hasImage) {
+            val idText = (id ?: JsonNull).toString()
+            sink.writer = { out ->
+                out.write("{\"jsonrpc\":\"2.0\",\"id\":$idText,\"result\":".toByteArray(Charsets.UTF_8))
+                result.writeJson(out)
+                out.write('}'.code)
+            }
+            return JsonObject(emptyMap()) // placeholder: the sink carries the real body
+        }
         return JsonRpc.result(id, result.toJson())
     }
 
@@ -134,6 +161,9 @@ class McpDispatcher(
             "You control a real Android phone through touch. Workflow: call `screenshot` (and `get_ui_tree` when you need\n" +
                 "exact targets) → act with tap/swipe/type_text/press_key → verify with another screenshot. All coordinates are\n" +
                 "in screenshot image space. Prefer element centers from get_ui_tree (`c`) over guessing from pixels.\n" +
+                "Speed: every call costs a network round trip, so prefer `batch` for known multi-step sequences (e.g. a run of\n" +
+                "taps), `draw` / `path` for drawings (many strokes in one call), and `get_ui_tree format=text_only` to read\n" +
+                "page/list content cheaply (works for WebViews). Use `settle=\"none\"` on steps you will verify later.\n" +
                 "The screen may change between calls; re-observe before critical taps. Destructive file deletes go to a trash\n" +
                 "folder. The user sees a marker for every touch you make."
     }

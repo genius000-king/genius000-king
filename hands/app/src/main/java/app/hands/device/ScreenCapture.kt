@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.SystemClock
+import android.util.Log
 import android.view.Display
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -77,26 +78,35 @@ class ScreenCapture(private val service: AccessibilityService, private val overl
         else -> "The system could not take a screenshot (code $code)."
     }
 
+    /** One reusable destination buffer + output stream: avoids a ~4-8 MB allocation per screenshot (less GC). */
+    private var scratch: Bitmap? = null
+    private val scratchPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val encoded = ByteArrayOutputStream(512 * 1024)
+
+    /** Runs on Dispatchers.Default (never the main thread); serialized by [mutex], so the buffers are safe to reuse. */
     private fun process(src: Bitmap, mapper: CoordMapper, options: ShotOptions): Screenshot {
-        var bmp = src
-        if (bmp.width != mapper.imageW || bmp.height != mapper.imageH) {
-            val scaled = Bitmap.createScaledBitmap(bmp, mapper.imageW, mapper.imageH, true)
-            if (scaled !== bmp) bmp.recycle()
-            bmp = scaled
+        val t0 = SystemClock.elapsedRealtime()
+        val w = mapper.imageW; val h = mapper.imageH
+        var dst = scratch
+        if (dst == null || dst.isRecycled || dst.width != w || dst.height != h) {
+            dst?.recycle()
+            dst = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            scratch = dst
         }
-        val black = looksBlack(bmp)
-        if (options.grid) {
-            val mutable = if (bmp.isMutable) bmp else bmp.copy(Bitmap.Config.ARGB_8888, true).also { bmp.recycle() }
-            drawGrid(Canvas(mutable), mutable.width, mutable.height)
-            bmp = mutable
-        }
+        Canvas(dst).drawBitmap(src, android.graphics.Rect(0, 0, src.width, src.height), android.graphics.Rect(0, 0, w, h), scratchPaint)
+        src.recycle()
+        val t1 = SystemClock.elapsedRealtime()
+        val black = looksBlack(dst)
+        if (options.grid) drawGrid(Canvas(dst), w, h)
         val png = options.format.equals("png", ignoreCase = true)
-        val out = ByteArrayOutputStream(if (png) 1 shl 20 else 256 * 1024)
-        bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, if (png) 100 else 85, out)
-        val w = bmp.width; val h = bmp.height
-        bmp.recycle()
+        val quality = if (png) 100 else options.quality.coerceIn(1, 100)
+        encoded.reset()
+        dst.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, quality, encoded)
+        val bytes = encoded.toByteArray()
+        val t2 = SystemClock.elapsedRealtime()
+        Log.i("HandsShot", "scale ${t1 - t0} ms, encode ${t2 - t1} ms, ${w}x$h ${if (png) "png" else "jpeg q$quality"}, ${bytes.size / 1024} KB")
         return Screenshot(
-            out.toByteArray(), if (png) "image/png" else "image/jpeg", w, h,
+            bytes, if (png) "image/png" else "image/jpeg", w, h,
             if (black) "Warning: the image is almost completely black. The foreground app probably blocks screenshots (FLAG_SECURE), or the screen is off." else null,
         )
     }

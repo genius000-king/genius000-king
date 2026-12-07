@@ -100,4 +100,14 @@ class McpServerHttpTest {
             assertTrue(e is java.net.BindException && e.message!!.contains("already in use"))
         } finally { busy.close() }
     }
+
+    @Test fun streamedScreenshotIsValidJsonAndConnectionIsKeptAlive() {
+        val r = http("POST", "/mcp/$token", """{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"screenshot","arguments":{}}}""")
+        assertEquals(200, r.code)
+        assertTrue(r.body.contains("\"data\":\"AQIDBA==\""))
+        val conn = r.headers.entries.firstOrNull { it.key.equals("Connection", true) }?.value?.joinToString()
+        assertTrue("server must not force Connection: close, got $conn", conn == null || !conn.equals("close", true))
+        // a second request on the same pooled connection still works
+        assertEquals(200, http("POST", "/mcp/$token", ping).code)
+    }
 }

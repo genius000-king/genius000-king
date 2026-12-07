@@ -18,6 +18,7 @@ import io.ktor.server.request.receiveText
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
+import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -77,7 +78,9 @@ class McpServer(
                 val out = dispatcher.handle(body)
                 out.sessionId?.let { call.response.header("Mcp-Session-Id", it) }
                 val st = HttpStatusCode.fromValue(out.status)
-                if (out.body == null) call.respond(st) else call.respondText(out.body, ContentType.Application.Json, st)
+                val w = out.writer
+                if (w != null) call.respondOutputStream(ContentType.Application.Json, st) { w(this) }
+                else if (out.body == null) call.respond(st) else call.respondText(out.body!!, ContentType.Application.Json, st)
             }
             get {
                 cors(call)
