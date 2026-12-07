@@ -9,6 +9,7 @@ class HandsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        app.hands.core.log.CrashLog.install(this, BuildConfig.VERSION_NAME)
         graph = AppGraph(this)
     }
 }

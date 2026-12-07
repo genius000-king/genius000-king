@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
         val g = graph
         refreshPerms()
+        app.hands.core.log.CrashLog.take(this)?.let(::showCrashReport)
 
         // restore a running server when the user left it on ("Keep running")
         lifecycleScope.launch {
@@ -73,6 +74,20 @@ class MainActivity : ComponentActivity() {
                 AppRoot(state, actions, toast, onToastDone = { toasts.value = null })
             }
         }
+    }
+
+    /** The previous run crashed: show the saved report so the user can copy and send it. */
+    private fun showCrashReport(report: String) {
+        // copy right away too: if the app dies again before the dialog is read, the report is still in the clipboard
+        runCatching { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Hands crash", report)) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.crash_title)
+            .setMessage(report.take(3000))
+            .setPositiveButton(R.string.crash_copy) { _, _ ->
+                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Hands crash", report))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onResume() {

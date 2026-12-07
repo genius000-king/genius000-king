@@ -107,4 +107,6 @@
     <string name="perm_kbd_title">Hands keyboard — instant typing</string>
     <string name="perm_kbd_why">Turn it on in the keyboard settings so the AI can type whole texts at once, even in notes and documents.</string>
     <string name="set_keep_kbd">Stay on the Hands keyboard</string>
+    <string name="crash_title">Hands crashed last time</string>
+    <string name="crash_copy">Copy report</string>
 </resources>
