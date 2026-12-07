@@ -109,6 +109,22 @@ h1.pg{font-size:30px;font-weight:700;line-height:1.3}
 .lbs img{display:block;width:230%;max-width:none;height:auto;background:#fff;margin:0 auto}
 @media(min-width:900px){.lbs img{width:100%}}
 @media(max-width:560px){.brand small{display:none}.tabs a{padding:6px 12px;font-size:14px}.lt{font-size:22px}h1.pg{font-size:25px}.qc{padding:20px 16px}.qc h3{font-size:19px}}
+
+.pbar{height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin:0 0 8px}
+.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.cnt{font-size:13px;color:var(--mut);margin-bottom:6px}
+.cl{margin:34px 0 8px;font-size:15px;font-weight:700;color:var(--acc)}
+.it{display:flex;align-items:center;gap:14px;padding:17px 4px;border-bottom:1px solid var(--line)}
+.it:hover .tt{color:var(--acc)}
+.cd{flex:none;width:58px;font-size:14px;font-weight:600;color:var(--mut)}
+.tt{flex:1;font-size:19px;font-weight:600}
+.it.soon{color:var(--mut)}
+.it.soon .tt{font-weight:400;font-size:16px}
+.it .dot{margin-inline-start:auto}
+.dl{max-width:780px;margin:0 auto}
+.dl p{font-size:19px;line-height:2.1;margin-bottom:22px}
+.dl .term{font-size:19px;font-weight:700;background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 90%,transparent 90%);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media(max-width:560px){.dl p{font-size:17.5px}.tt{font-size:17.5px}}
 </style>
 </head>
 <body>
@@ -136,18 +152,14 @@ const bar = (h) => { document.querySelector(".bar")?.remove(); if (h) document.b
 function home() {
   bar("");
   const n = LESSONS.filter(l => done[l.id]).length;
-  let h = `<h1 class="pg">الدروس</h1><p class="sub">${n} من ${LESSONS.length} دروس منتهية</p>
-    <div class="pbar"><i style="width:${n / LESSONS.length * 100}%"></i></div>`;
+  let h = `<div class="pbar"><i style="width:${n / LESSONS.length * 100}%"></i></div><div class="cnt">${n} / ${LESSONS.length}</div>`;
   CHAPTERS.forEach(c => {
-    h += `<section class="chap"><h2>الفصل <b>${c.n}</b> · ${esc(c.t)}</h2><div class="lst">`;
+    h += `<div class="cl">الفصل ${c.n}</div>`;
     LESSONS.filter(l => l.ch === c.n).forEach(l => {
-      h += `<a class="li ${done[l.id] ? "done" : ""}" href="#lesson-${l.id}"><span class="dot">${CHECK}</span>
-        <span class="t">${esc(l.t)}<small>${esc(l.p)}</small></span><span class="c">${esc(l.code)}</span></a>`;
+      h += `<a class="it ${done[l.id] ? "done" : ""}" href="#lesson-${l.id}"><span class="cd">${esc(l.code)}</span><span class="tt">${esc(l.t)}</span><span class="dot">${CHECK}</span></a>`;
     });
-    h += `</div></section>`;
   });
-  h += `<section class="chap"><h2>الفصل <b>8</b> · ${esc(CH8.t)}</h2><div class="lst">` +
-    CH8.ls.map(x => `<div class="li soon"><span class="dot"></span><span class="t">${x[1]}<small>${x[2]} · لا يوجد له ملخص بعد</small></span><span class="c">${x[0]}</span></div>`).join("") + `</div></section>`;
+  h += `<div class="cl">الفصل 8</div><div class="it soon"><span class="tt">لا يوجد ملخص بعد</span></div>`;
   V.innerHTML = h;
 }
 
@@ -171,25 +183,9 @@ function lesson(id) {
 /* ---------- التعريفات ---------- */
 function defs() {
   bar("");
-  const total = LESSONS.reduce((a, l) => a + l.defs.length, 0);
-  V.innerHTML = `<div class="qwrap" style="max-width:760px"><h1 class="pg">التعريفات</h1>
-    <p class="sub">${total} تعريف من الفصول 5 – 7، بترتيب الدروس.</p>
-    <input class="search" id="s" placeholder="ابحث عن مصطلح…"><div id="d"></div></div>`;
-  const draw = () => {
-    const q = $("#s").value.trim(); let h = "", any = false;
-    LESSONS.forEach(l => {
-      const ds = l.defs.filter(d => !q || d.term.includes(q) || d.def.includes(q));
-      if (!ds.length) return; any = true;
-      h += `<div class="lg">الفصل ${l.ch} · <b>${esc(l.t)}</b></div>` + ds.map(d => `<div class="def"><span class="term">${esc(d.term)}</span>
-        <ul class="keys"><li>${esc(d.k[0])}</li><li>${esc(d.k[1])}</li></ul><div class="dtxt">${esc(d.def)}</div></div>`).join("");
-    });
-    if (!q) {
-      const ws = LESSONS.flatMap(l => l.ws);
-      h += `<div class="lg" style="margin-top:46px"><b>علل وأسئلة مهمة</b></div>` + ws.map(w => `<div class="wh"><b>${esc(w.q)}</b><span>${esc(w.a)}</span></div>`).join("");
-    }
-    $("#d").innerHTML = any || !q ? h : '<p class="sub">لا نتائج.</p>';
-  };
-  $("#s").oninput = draw; draw();
+  const m = new Map(); LESSONS.flatMap(l => l.defs).forEach(d => m.set(d.term, d));
+  V.innerHTML = `<div class="dl">` + [...m.values()].map(d =>
+    `<p><span class="term">${esc(d.term)}</span> : ${esc(d.def)}</p>`).join("") + `</div>`;
 }
 
 /* ---------- الاختبار ---------- */
