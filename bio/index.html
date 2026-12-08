@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة الأحياء 2-1</title>
+<meta name="claude:search" content="صفحة مراجعة لمادة الأحياء للصف الثاني الثانوي، الفصول 5 إلى 7 (النباتات). ثلاثة أقسام: الدروس وفيها صورة ورقة العمل الأصلية كاملة مع زر إنهاء، وصفحة واحدة لكل التعريفات بمصطلح أصفر، واختبار منفصل سؤالاً سؤالاً مع مراجعة الأخطاء. تصميم بسيط ونظيف.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#191917;--mut:#6c6b65;--line:#e4e2db;--acc:#14603f;--soft:#e7f1ea;--hl:#ffe14d;--bad:#b3261e;--badbg:#fbeae8}
+*{box-sizing:border-box;margin:0}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top div{max-width:960px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:700;font-size:17px}
+.brand small{font-weight:400;color:var(--mut);font-size:13px;margin-inline-start:8px}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.tabs a{padding:6px 13px;border-radius:9px;font-weight:500;font-size:15px;color:var(--mut)}
+.tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+main{max-width:960px;margin:0 auto;padding:32px 20px 120px}
+h1.pg{font-size:30px;font-weight:700;line-height:1.3}
+.sub{color:var(--mut);margin:4px 0 26px}
+
+/* home */
+.pbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:0 0 34px}
+.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.chap{margin-bottom:30px}
+.chap h2{font-size:14px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.chap h2 b{color:var(--ink)}
+.lst{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li:hover{background:#fafaf7}
+.dot{flex:none;width:26px;height:26px;border-radius:50%;border:1.6px solid #bdbbb2;display:grid;place-items:center}
+.dot svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:3;opacity:0}
+.li.done .dot{background:var(--acc);border-color:var(--acc)}
+.li.done .dot svg{opacity:1}
+.li .t{flex:1;font-weight:500}
+.li .t small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.li .c{color:var(--mut);font-size:13px;font-weight:500}
+.li.soon{opacity:.55;cursor:default}
+.li.soon:hover{background:none}
+
+/* lesson */
+.back{color:var(--mut);font-size:14px}
+.lt{font-size:26px;font-weight:700;line-height:1.4;margin:6px 0 18px}
+.lt small{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+.sheet img{display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in}
+.cap{text-align:center;font-size:13px;color:var(--mut);margin-top:8px}
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:9;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.bar div{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;gap:10px}
+.big{flex:1;padding:13px;border-radius:12px;font-weight:600;font-size:16px;text-align:center;border:1px solid var(--line);background:#fff}
+.big.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.big.done{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+
+/* defs */
+.search{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;margin-bottom:8px}
+.lg{margin:34px 0 12px;font-size:14px;color:var(--mut);font-weight:600}
+.lg b{color:var(--ink)}
+.def{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:12px}
+.term{font-size:20px;font-weight:700;background:linear-gradient(transparent 14%,var(--hl) 14%,var(--hl) 92%,transparent 92%);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.keys{list-style:none;padding:0;margin:14px 0 12px;display:grid;gap:6px}
+.keys li{display:flex;gap:10px;font-weight:600;font-size:16px}
+.keys li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-top:12px}
+.dtxt{color:#37362f;padding-top:12px;border-top:1px dashed var(--line)}
+.wh{margin-bottom:12px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.wh b{display:block;margin-bottom:4px}
+.wh span{color:#37362f}
+
+/* quiz */
+.qwrap{max-width:680px;margin:0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 22px}
+.chip{padding:8px 18px;border:1px solid var(--line);border-radius:99px;background:#fff;font-weight:500}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.go{width:100%;padding:15px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;font-size:17px}
+.qh{display:flex;align-items:center;gap:14px;margin-bottom:22px;color:var(--mut);font-size:14px}
+.qh .pbar{flex:1;margin:0}
+.qc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px}
+.qc h3{font-size:21px;font-weight:600;line-height:1.6;margin-bottom:20px}
+.opts{display:grid;gap:10px}
+.opt{text-align:start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16.5px;line-height:1.6}
+.opt:hover:not(:disabled){border-color:#9c9a90;background:#fafaf7}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.opt.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.nx{margin-top:16px}
+.res{text-align:center;background:var(--ink);color:#fff;border-radius:16px;padding:34px 20px;margin-bottom:22px}
+.res b{display:block;font-size:54px;line-height:1.2}
+.res span{color:#c9c8c0}
+.miss{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+.miss p{font-weight:600;margin-bottom:6px}
+.miss span{color:var(--acc);font-weight:600}
+.row2{display:grid;gap:10px;margin-top:20px}
+.alt{padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:30;background:#111;display:none;flex-direction:column}
+.lb.on{display:flex}
+.lb button{margin:10px auto;background:var(--hl);color:#111;padding:8px 30px;border-radius:10px;font-weight:700}
+.lbs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.lbs img{display:block;width:230%;max-width:none;height:auto;background:#fff;margin:0 auto}
+@media(min-width:900px){.lbs img{width:100%}}
+@media(max-width:560px){.brand small{display:none}.tabs a{padding:6px 12px;font-size:14px}.lt{font-size:22px}h1.pg{font-size:25px}.qc{padding:20px 16px}.qc h3{font-size:19px}}
+
+.pbar{height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin:0 0 8px}
+.pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.cnt{font-size:13px;color:var(--mut);margin-bottom:6px}
+.cl{margin:34px 0 8px;font-size:15px;font-weight:700;color:var(--acc)}
+.it{display:flex;align-items:center;gap:14px;padding:17px 4px;border-bottom:1px solid var(--line)}
+.it:hover .tt{color:var(--acc)}
+.cd{flex:none;width:58px;font-size:14px;font-weight:600;color:var(--mut)}
+.tt{flex:1;font-size:19px;font-weight:600}
+.it.soon{color:var(--mut)}
+.it.soon .tt{font-weight:400;font-size:16px}
+.it .dot{margin-inline-start:auto}
+.dl{max-width:780px;margin:0 auto}
+.dl p{font-size:19px;line-height:2.1;margin-bottom:22px}
+.dl .term{font-size:19px;font-weight:700;background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 90%,transparent 90%);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media(max-width:560px){.dl p{font-size:17.5px}.tt{font-size:17.5px}}
+.key{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 22px;margin-bottom:16px}
+.key p{padding:12px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.9}
+.key p:last-child{border:0}
+.key b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.sheet.bk{margin-bottom:12px;position:relative}
+.pn{text-align:center;font-size:12px;color:var(--mut);padding-top:4px}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='190'><text x='130' y='100' font-family='IBM Plex Sans Arabic,Tahoma,sans-serif' font-size='25' font-weight='700' fill='%23000' text-anchor='middle' transform='rotate(-24 130 95)'>عبدالله الضبيبي</text></svg>");background-size:260px 190px}
+.dg{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:6px}.dc .th{position:relative;height:110px;border-radius:10px;overflow:hidden;background:#fff;margin-bottom:10px;border:1px solid var(--line)}.dc .th img{width:100%;height:100%;object-fit:contain}
+.dc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:block}
+.dc b{display:block;font-size:15px;line-height:1.5;margin-bottom:4px}.dc small{color:var(--mut);font-size:13px}
+/* 3D */
+.cv{position:relative;height:clamp(420px,calc(100svh - 215px),660px);margin:0 -20px;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(120% 85% at 50% 38%,#ffffff 0%,#f7f5ef 55%,#ece7db 100%);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media(min-width:640px){.cv{margin:0;border:1px solid var(--line);border-radius:18px}}
+@media(orientation:landscape) and (max-height:560px){.cv{height:calc(100svh - 70px);min-height:300px}}
+.d3o{position:absolute;inset:0;pointer-events:none;--lv:0}
+.d3o svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.d3o .ld{stroke:#2b2a26;stroke-width:1;stroke-opacity:.8}.d3o .dt{fill:#1f1e1b;stroke:#fff;stroke-width:1.3}
+.d3o .br{fill:none;stroke:#14603f;stroke-width:1.4;stroke-linecap:round}
+.d3t,.d3c{position:absolute;left:0;top:0;pointer-events:none;opacity:0;font:700 13.5px/1.35 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#1d1c19;padding:2px 6px;border-radius:7px;white-space:normal;text-shadow:0 0 2px #fff,0 0 4px #fff,0 0 7px #fff;cursor:pointer;will-change:transform}
+.d3t.g{color:#14603f;font-weight:700}
+.d3c{text-align:center;font-size:12.5px;line-height:1.25;padding:1px 4px}
+.d3o.lab .d3t,.d3o.lab .d3c{pointer-events:auto}
+.d3t.on,.d3c.on{background:#ffe14d;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.cv.sel .d3t:not(.on),.cv.sel .d3c:not(.on){color:#8b877d}
+.d3n{position:absolute;left:0;top:0;font:600 13px/1.3 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#8a8478;letter-spacing:.2px;white-space:nowrap}
+.d3b{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:var(--acc);color:#fff;font:700 15.5px/1.2 "IBM Plex Sans Arabic",system-ui,sans-serif;box-shadow:0 6px 18px rgba(20,96,63,.32),0 1px 3px rgba(0,0,0,.15);white-space:nowrap;z-index:2}
+.d3b:active{transform:translateX(-50%) scale(.97)}
+.cv.ex .d3b{background:#fff;color:var(--acc);border:1.5px solid var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9;margin-top:14px}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.info .ht{color:var(--mut);font-size:15px}
+.sh{font-size:16px;font-weight:700;margin:16px 0 8px;color:var(--mut)}
+.dc.d3 .th3{height:110px;border-radius:10px;margin-bottom:10px;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,#3b6ea5,#7fb3e6)}
+.b3{position:absolute;top:6px;inset-inline-start:6px;background:#3b6ea5;color:#fff;font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <span class="brand">أحياء 2-1<small>الفصول 5 – 8</small></span>
+  <nav class="tabs"><a href="#home" id="t-home">الدروس</a><a href="#defs" id="t-defs">التعريفات</a><a href="#draw" id="t-draw">الرسمات</a><a href="#quiz" id="t-quiz">الاختبار</a></nav>
+</div></header>
+<main id="v"></main>
+<div class="lb" id="lb"><button id="lbx">إغلاق</button><div class="lbs"><img id="lbi" alt=""></div></div>
+<script src="data.js"></script>
+<script src="draw.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let done = {};
+try { done = JSON.parse(localStorage.getItem("bio21v2") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("bio21v2", JSON.stringify(done)); } catch (e) {} };
+const V = $("#v");
+const bar = (h) => { document.querySelector(".bar")?.remove(); if (h) document.body.insertAdjacentHTML("beforeend", `<div class="bar"><div>${h}</div></div>`); };
+
+/* ---------- الدروس ---------- */
+function home() {
+  bar("");
+  const n = LESSONS.filter(l => done[l.id]).length;
+  let h = `<div class="pbar"><i style="width:${n / LESSONS.length * 100}%"></i></div><div class="cnt">${n} / ${LESSONS.length}</div>`;
+  CHAPTERS.forEach(c => {
+    h += `<div class="cl">الفصل ${c.n}</div>`;
+    LESSONS.filter(l => l.ch === c.n).forEach(l => {
+      h += `<a class="it ${done[l.id] ? "done" : ""}" href="#lesson-${l.id}"><span class="cd">${esc(l.code)}</span><span class="tt">${esc(l.t)}</span><span class="dot">${CHECK}</span></a>`;
+    });
+  });
+  V.innerHTML = h;
+}
+
+function lesson(id) {
+  const i = LESSONS.findIndex(l => l.id === id); if (i < 0) return home();
+  const l = LESSONS[i], nx = LESSONS[i + 1];
+  const body = l.key
+    ? `<div class="key">${l.key.map(k => `<p>${k}</p>`).join("")}</div>` +
+      `<div class="sheet bk"><img src="img/${l.sheet}.jpg" alt="جدول التراكيب"><div class="pn">جدول خلاصة التراكيب الخلوية (ص 212)</div></div>`
+    : `<div class="sheet"><img id="im" src="img/l${l.id}.jpg" alt="ورقة عمل ${esc(l.t)}"></div><p class="cap">اضغط على الصورة للتكبير</p>`;
+  V.innerHTML = `<a class="back" href="#home">→ الدروس</a>
+    <h1 class="lt"><small>الفصل ${l.ch} · ${esc(l.code)} · ${esc(l.p)}</small>${esc(l.t)}</h1>${body}`;
+  const zoom = (img) => { img.style.cursor = "zoom-in"; img.onclick = () => { $("#lbi").src = img.src; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; }; };
+  V.querySelectorAll(".sheet img").forEach(zoom);
+  const paint = () => {
+    const d = !!done[l.id];
+    bar(`<button class="big ${d ? "done" : "pri"}" id="dn">${d ? "✓ تم الدرس" : "تم"}</button>` +
+      (nx ? `<a class="big" href="#lesson-${nx.id}">الدرس التالي ←</a>` : `<a class="big" href="#home">الدروس</a>`));
+    $("#dn").onclick = () => { done[l.id] ? delete done[l.id] : (done[l.id] = 1); save(); paint(); };
+  };
+  paint();
+}
+
+/* ---------- التعريفات ---------- */
+const norm = (t) => t.replace(/[أإآ]/g, "ا").replace(/^ال/, "").replace(/[ًٌٍَُِّْ]/g, "");
+function defs() {
+  bar("");
+  const all = [...GLOSS, ...EXTRA].sort((x, y) => norm(x.t).localeCompare(norm(y.t), "ar"));
+  V.innerHTML = `<div class="dl">` + all.map(d => `<p><span class="term">${esc(d.t)}</span> : ${esc(d.d)}</p>`).join("") + `</div>`;
+}
+
+/* ---------- الاختبار ---------- */
+const sel = { 5: true, 6: true, 7: true, 8: true };
+const autoQs = () => {
+  const out = [];
+  CHAPTERS.forEach(c => {
+    const g = GLOSS.filter(x => x.c === c.n);
+    g.forEach(x => {
+      if (norm(x.d).includes(norm(x.t))) return;
+      const w = shuffle(g.filter(y => y !== x)).slice(0, 3).map(y => y.t);
+      if (w.length < 3) return;
+      out.push({ ch: c.n, q: `أي مصطلح يُعرَّف بأنه: ${x.d}`, a: x.t, w });
+    });
+  });
+  return out;
+};
+const pool = () => [...LESSONS.flatMap(l => l.qs.map(q => ({ ...q, ch: l.ch }))), ...autoQs()].filter(q => sel[q.ch]);
+function quizStart() {
+  bar("");
+  V.innerHTML = `<div class="qwrap"><h1 class="pg">الاختبار</h1>
+    <p class="sub">سؤال واحد في كل مرة. بعد ما تنهي الدروس ابدأ.</p>
+    <div class="chips" id="cs">${CHAPTERS.map(c => `<button class="chip ${sel[c.n] ? "on" : ""}" data-c="${c.n}">الفصل ${c.n}</button>`).join("")}</div>
+    <button class="go" id="go"></button></div>`;
+  const upd = () => { const n = pool().length; $("#go").textContent = n ? `ابدأ · ${n} سؤال` : "اختر فصلاً"; $("#go").disabled = !n; };
+  $("#cs").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; const c = b.dataset.c; sel[c] = !sel[c]; b.classList.toggle("on", sel[c]); upd(); };
+  $("#go").onclick = () => run(shuffle(pool()));
+  upd();
+}
+function run(qs) {
+  let i = 0, right = 0; const wrong = [];
+  const show = () => {
+    const q = qs[i];
+    V.innerHTML = `<div class="qwrap"><div class="qh"><span>${i + 1} / ${qs.length}</span><div class="pbar"><i style="width:${i / qs.length * 100}%"></i></div><a href="#quiz" id="fin" style="color:var(--mut)">إنهاء</a></div>
+      <div class="qc"><h3>${esc(q.q)}</h3><div class="opts" id="o"></div></div><div class="nx" id="nx"></div></div>`;
+    $("#fin").onclick = (e) => { e.preventDefault(); finish(); };
+    shuffle([q.a, ...q.w]).forEach(t => {
+      const b = document.createElement("button"); b.className = "opt"; b.textContent = t;
+      b.onclick = () => {
+        $("#o").querySelectorAll(".opt").forEach(x => { x.disabled = true; if (x.textContent === q.a) x.classList.add("ok"); });
+        if (t === q.a) right++; else { b.classList.add("bad"); wrong.push(q); }
+        $("#nx").innerHTML = `<button class="go">${i + 1 < qs.length ? "التالي" : "النتيجة"}</button>`;
+        $("#nx .go").onclick = () => { i++; i < qs.length ? show() : finish(); };
+        $("#nx").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      };
+      $("#o").appendChild(b);
+    });
+    window.scrollTo(0, 0);
+  };
+  const finish = () => {
+    const total = right + wrong.length;
+    V.innerHTML = `<div class="qwrap"><div class="res"><b>${right} / ${total}</b><span>${!wrong.length ? "ممتاز، بدون أي خطأ" : right / total >= .8 ? "مستواك جيد" : "راجع الأخطاء تحت"}</span></div>
+      ${wrong.map(q => `<div class="miss"><p>${esc(q.q)}</p><span>${esc(q.a)}</span></div>`).join("")}
+      <div class="row2">${wrong.length ? '<button class="alt" id="rw">أعد الأخطاء فقط</button>' : ""}<button class="go" id="nw">اختبار جديد</button></div></div>`;
+    if (wrong.length) $("#rw").onclick = () => run(shuffle(wrong));
+    $("#nw").onclick = quizStart;
+    window.scrollTo(0, 0);
+  };
+  show();
+}
+
+
+const DRAWS = [
+  ["fern", "الطور البوغي والمشيجي للخنشار", "الشكل 5-8 · ص131"],
+  ["vascular", "القصيبات والأوعية الخشبية", "الشكل 6-6 · ص156"],
+  ["sieve", "الأنبوب الغربالي والخلية المرافقة", "الشكل 6-7 · ص157"],
+  ["flower", "أجزاء الزهرة", "الشكل 7-1 · ص174"],
+  ["seed", "المبيض والإخصاب", "ص183"],
+  ["lifecycle", "دورة حياة النباتات الزهرية", "الشكل 7-7 · ص183"],
+  ["membrane", "الغشاء البلازمي", "الشكل 8-3 · ص200"],
+  ["mosaic", "النموذج الفسيفسائي السائل", "الشكل 8-4 · ص202"],
+  ["cells", "الخلية الحيوانية والنباتية والبدائية النواة", "الشكل 8-6 · ص204"],
+  ["chloro", "البلاستيدة الخضراء", "الشكل 8-14 · ص210"]
+];
+function drawHome() {
+  bar("");
+  V.innerHTML = `<h1 class="pg">الرسمات</h1><h2 class="sh">مجسمات ثلاثية الأبعاد</h2><div class="dg">` + Draw.order.map(k => `<a class="dc d3" href="#d3-${k}"><div class="th"><img loading="lazy" src="img/t3-${k}.jpg" alt=""><span class="b3">3D</span></div><b>${Draw.DEFS[k].title}</b><small>${Draw.DEFS[k].sub}</small></a>`).join("") + `</div><h2 class="sh">رسمات الكتاب</h2><div class="dg">` + DRAWS.map(d => `<a class="dc" href="#draw-${d[0]}"><div class="th"><img loading="lazy" src="img/d-${d[0]}.jpg" alt=""></div><b>${d[1]}</b><small>${d[2]}</small></a>`).join("") + `</div>`;
+}
+function drawView(id) {
+  const i = DRAWS.findIndex(d => d[0] === id); if (i < 0) return drawHome();
+  const d = DRAWS[i], pv = DRAWS[i - 1], nx = DRAWS[i + 1];
+  V.innerHTML = `<a class="back" href="#draw">→ الرسمات</a><h1 class="lt"><small>${d[2]}</small>${d[1]}</h1>
+    <div class="sheet"><img id="im" src="img/d-${d[0]}.jpg" alt="${d[1]}"></div><p class="cap">اضغط على الصورة للتكبير</p>`;
+  const img = V.querySelector(".sheet img"); img.style.cursor = "zoom-in";
+  img.onclick = () => { $("#lbi").src = img.src; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; };
+  bar((pv ? `<a class="big" href="#draw-${pv[0]}">→ السابق</a>` : `<a class="big" href="#draw">الرسمات</a>`) + (nx ? `<a class="big pri" href="#draw-${nx[0]}">التالي ←</a>` : `<a class="big pri" href="#draw">الرسمات</a>`));
+}
+
+let cur = null;
+function d3View(id) {
+  if (!Draw.DEFS[id]) return drawHome();
+  bar("");
+  const D = Draw.DEFS[id];
+  V.innerHTML = `<a class="back" href="#draw">→ الرسمات</a><h1 class="lt"><small>${D.sub}</small>${D.title}</h1>
+    <div class="cv" id="cv"></div>
+    <div class="info" id="info"></div>`;
+  const info = $("#info");
+  let ex = false, sk = null;
+  const show = () => {
+    info.innerHTML = sk ? `<b>${D.parts[sk][0]}</b>: ${D.parts[sk][1]}`
+      : `<span class="ht">${ex ? "اضغط على أي جزء أو على اسمه لتظهر وظيفته." : "اضغط على المجسم أو على زر «فكّ الأجزاء» لتنفصل أجزاؤه وتظهر أسماؤها. اسحب للتدوير."}</span>`;
+  };
+  show();
+  cur = Draw.mount($("#cv"), id, {
+    onSel: k => { sk = k; show(); if (k) { const r = info.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 16, behavior: "smooth" }); } },
+    onState: e => { ex = e; show(); }
+  });
+}
+/* ---------- router ---------- */
+$("#lbx").onclick = () => { $("#lb").classList.remove("on"); document.body.style.overflow = ""; };
+addEventListener("keydown", e => { if (e.key === "Escape") $("#lbx").click(); });
+function route() {
+  const h = location.hash || "#home";
+  if (cur) { cur.dispose(); cur = null; }
+  ["home", "defs", "quiz", "draw"].forEach(k => $("#t-" + k).classList.toggle("on", h === "#" + k || (k === "home" && h.startsWith("#lesson")) || (k === "draw" && (h.startsWith("#draw") || h.startsWith("#d3")))));
+  if (h.startsWith("#lesson-")) lesson(+h.slice(8)); else if (h.startsWith("#draw-")) drawView(h.slice(6)); else if (h.startsWith("#d3-")) d3View(h.slice(4)); else if (h === "#draw") drawHome(); else if (h === "#defs") defs(); else if (h === "#quiz") quizStart(); else home();
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route); route();
+</script>
+</body>
+</html>
