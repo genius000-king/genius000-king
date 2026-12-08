@@ -135,28 +135,28 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opa
 .dg{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:6px}.dc .th{height:110px;border-radius:10px;overflow:hidden;background:#fff;margin-bottom:10px;border:1px solid var(--line)}.dc .th img{width:100%;height:100%;object-fit:contain}
 .dc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:block}
 .dc b{display:block;font-size:15px;line-height:1.5;margin-bottom:4px}.dc small{color:var(--mut);font-size:13px}
-.cv{position:relative;height:clamp(340px,96vw,540px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
-.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;font:inherit;display:flex;align-items:center;gap:0;margin:0}
-.pin i{position:absolute;width:9px;height:9px;border-radius:50%;background:#1b1b1b;border:2px solid #fff;margin:-5px 0 0 -5px;box-shadow:0 0 0 1px #1b1b1b55}
-.pin span{position:absolute;white-space:nowrap;transform:translate(var(--dx),var(--dy)) translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #d9d5ca;border-radius:8px;padding:2px 7px;font-size:12.5px;font-weight:600;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.pin.on span{background:#ffe14d;border-color:#c9a800}.pin.fix span{background:transparent;border:0;box-shadow:none;color:#6b665b;font-weight:700}.pin.fix i{display:none}
-.tb{display:flex;gap:8px;margin:10px 0}.tb button{flex:1;padding:9px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;font-size:14px;color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.chips button{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:500}
-.chips button.on{background:#ffe14d;border-color:#c9a800;font-weight:700}
-.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+/* 3D */
+.cv{position:relative;height:clamp(420px,calc(100svh - 215px),660px);margin:0 -20px;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(120% 85% at 50% 38%,#ffffff 0%,#f7f5ef 55%,#ece7db 100%);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media(min-width:640px){.cv{margin:0;border:1px solid var(--line);border-radius:18px}}
+@media(orientation:landscape) and (max-height:560px){.cv{height:calc(100svh - 70px);min-height:300px}}
+.d3o{position:absolute;inset:0;pointer-events:none;--lv:0}
+.d3o svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.d3o .ld{stroke:#2b2a26;stroke-width:1;stroke-opacity:.8}.d3o .dt{fill:#1f1e1b;stroke:#fff;stroke-width:1.3}
+.d3o .br{fill:none;stroke:#14603f;stroke-width:1.4;stroke-linecap:round}
+.d3t,.d3c{position:absolute;left:0;top:0;pointer-events:none;opacity:0;font:700 13.5px/1.35 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#1d1c19;padding:2px 6px;border-radius:7px;white-space:normal;text-shadow:0 0 2px #fff,0 0 4px #fff,0 0 7px #fff;cursor:pointer;will-change:transform}
+.d3t.g{color:#14603f;font-weight:700}
+.d3c{text-align:center;font-size:12.5px;line-height:1.25;padding:1px 4px}
+.d3o.lab .d3t,.d3o.lab .d3c{pointer-events:auto}
+.d3t.on,.d3c.on{background:#ffe14d;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.cv.sel .d3t:not(.on),.cv.sel .d3c:not(.on){color:#8b877d}
+.d3n{position:absolute;left:0;top:0;font:600 13px/1.3 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#8a8478;letter-spacing:.2px;white-space:nowrap}
+.d3b{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:var(--acc);color:#fff;font:700 15.5px/1.2 "IBM Plex Sans Arabic",system-ui,sans-serif;box-shadow:0 6px 18px rgba(20,96,63,.32),0 1px 3px rgba(0,0,0,.15);white-space:nowrap;z-index:2}
+.d3b:active{transform:translateX(-50%) scale(.97)}
+.cv.ex .d3b{background:#fff;color:var(--acc);border:1.5px solid var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9;margin-top:14px}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.info .ht{color:var(--mut);font-size:15px}
 .sh{font-size:16px;font-weight:700;margin:16px 0 8px;color:var(--mut)}
 .dc.d3 .th3{height:110px;border-radius:10px;margin-bottom:10px;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,#3b6ea5,#7fb3e6)}
-.cv{position:relative;height:clamp(340px,96vw,540px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
-.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;font:inherit;margin:0}
-.pin i{position:absolute;width:9px;height:9px;border-radius:50%;background:#1b1b1b;border:2px solid #fff;margin:-5px 0 0 -5px;box-shadow:0 0 0 1px #1b1b1b55}
-.pin span{position:absolute;white-space:nowrap;transform:translate(var(--dx),var(--dy)) translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #d9d5ca;border-radius:8px;padding:2px 7px;font-size:12.5px;font-weight:600;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.pin.on span{background:#ffe14d;border-color:#c9a800}.pin.fix span{background:transparent;border:0;box-shadow:none;color:#6b665b;font-weight:700}.pin.fix i{display:none}
-.tb{display:flex;gap:8px;margin:10px 0}.tb button{flex:1;padding:9px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;font-size:14px;color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.chips button{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:500}
-.chips button.on{background:#ffe14d;border-color:#c9a800;font-weight:700}
-.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
 </style>
 </head>
 <body>
@@ -315,18 +315,18 @@ function d3View(id) {
   const D = Draw.DEFS[id];
   V.innerHTML = `<a class="back" href="#draw">→ الرسمات</a><h1 class="lt"><small>${D.sub}</small>${D.title}</h1>
     <div class="cv" id="cv"></div>
-    <div class="tb"><button id="tp">الأسماء: تشغيل</button><button id="tr">إعادة الوضع</button></div>
-    <div class="chips" id="chips">${Object.entries(D.parts).map(([k, p]) => `<button data-k="${k}">${p[0]}</button>`).join("")}</div>
-    <div class="info" id="info">اسحب للتدوير، واضغط على أي جزء أو على اسمه لتظهر وظيفته.</div>`;
-  let on = true;
-  const api = Draw.mount($("#cv"), id, { onSel: k => {
-    $("#chips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
-    $("#info").innerHTML = k ? `<b>${D.parts[k][0]}</b> : ${D.parts[k][1]}` : "اسحب للتدوير، واضغط على أي جزء أو على اسمه لتظهر وظيفته.";
-  } });
-  cur = api;
-  $("#chips").onclick = e => { const b = e.target.closest("button"); if (b) api.select(b.classList.contains("on") ? null : b.dataset.k); };
-  $("#tp").onclick = () => { on = !on; api.pins(on); $("#tp").textContent = "الأسماء: " + (on ? "تشغيل" : "إيقاف"); };
-  $("#tr").onclick = () => api.reset();
+    <div class="info" id="info"></div>`;
+  const info = $("#info");
+  let ex = false, sk = null;
+  const show = () => {
+    info.innerHTML = sk ? `<b>${D.parts[sk][0]}</b>: ${D.parts[sk][1]}`
+      : `<span class="ht">${ex ? "اضغط على أي جزء أو على اسمه لتظهر وظيفته." : "اضغط على المجسم أو على زر «فكّ الأجزاء» لتنفصل أجزاؤه وتظهر أسماؤها. اسحب للتدوير."}</span>`;
+  };
+  show();
+  cur = Draw.mount($("#cv"), id, {
+    onSel: k => { sk = k; show(); if (k) { const r = info.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 16, behavior: "smooth" }); } },
+    onState: e => { ex = e; show(); }
+  });
 }
 /* ---------- router ---------- */
 $("#lbx").onclick = () => { $("#lb").classList.remove("on"); document.body.style.overflow = ""; };
