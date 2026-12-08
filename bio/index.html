@@ -21,7 +21,7 @@ a{color:inherit;text-decoration:none}
 .brand{font-weight:700;font-size:17px}
 .brand small{font-weight:400;color:var(--mut);font-size:13px;margin-inline-start:8px}
 .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
-.tabs a{padding:6px 18px;border-radius:9px;font-weight:500;font-size:15px;color:var(--mut)}
+.tabs a{padding:6px 13px;border-radius:9px;font-weight:500;font-size:15px;color:var(--mut)}
 .tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 
 main{max-width:960px;margin:0 auto;padding:32px 20px 120px}
@@ -132,16 +132,30 @@ h1.pg{font-size:30px;font-weight:700;line-height:1.3}
 .sheet.bk{margin-bottom:12px;position:relative}
 .pn{text-align:center;font-size:12px;color:var(--mut);padding-top:4px}
 body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='190'><text x='130' y='100' font-family='IBM Plex Sans Arabic,Tahoma,sans-serif' font-size='25' font-weight='700' fill='%23000' text-anchor='middle' transform='rotate(-24 130 95)'>عبدالله الضبيبي</text></svg>");background-size:260px 190px}
+.dg{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:6px}
+.dc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 16px;display:block}
+.dc b{display:block;font-size:18px;margin-bottom:4px}.dc small{color:var(--mut);font-size:13px}
+.cv{position:relative;height:min(56vh,520px);min-height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
+.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;font:inherit;display:flex;align-items:center;gap:0;margin:0}
+.pin i{position:absolute;width:9px;height:9px;border-radius:50%;background:#1b1b1b;border:2px solid #fff;margin:-5px 0 0 -5px;box-shadow:0 0 0 1px #1b1b1b55}
+.pin span{position:absolute;white-space:nowrap;transform:translate(var(--dx),var(--dy)) translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #d9d5ca;border-radius:8px;padding:2px 7px;font-size:12.5px;font-weight:600;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pin.on span{background:#ffe14d;border-color:#c9a800}.pin.fix span{background:transparent;border:0;box-shadow:none;color:#6b665b;font-weight:700}.pin.fix i{display:none}
+.tb{display:flex;gap:8px;margin:10px 0}.tb button{flex:1;padding:9px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;font-size:14px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.chips button{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:500}
+.chips button.on{background:#ffe14d;border-color:#c9a800;font-weight:700}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
 </style>
 </head>
 <body>
 <header class="top"><div>
   <span class="brand">أحياء 2-1<small>الفصول 5 – 8</small></span>
-  <nav class="tabs"><a href="#home" id="t-home">الدروس</a><a href="#defs" id="t-defs">التعريفات</a><a href="#quiz" id="t-quiz">الاختبار</a></nav>
+  <nav class="tabs"><a href="#home" id="t-home">الدروس</a><a href="#defs" id="t-defs">التعريفات</a><a href="#draw" id="t-draw">الرسمات</a><a href="#quiz" id="t-quiz">الاختبار</a></nav>
 </div></header>
 <main id="v"></main>
 <div class="lb" id="lb"><button id="lbx">إغلاق</button><div class="lbs"><img id="lbi" alt=""></div></div>
 <script src="data.js"></script>
+<script src="draw.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -255,13 +269,40 @@ function run(qs) {
   show();
 }
 
+
+let cur = null;
+function drawHome() {
+  bar("");
+  V.innerHTML = `<h1 class="pg">الرسمات</h1><p class="cap" style="margin:-6px 0 12px;text-align:start">مجسمات ثلاثية الأبعاد: دوّرها بإصبعك، اضغط على أي جزء لتعرف اسمه ووظيفته</p><div class="dg">` +
+    Draw.order.map(k => `<a class="dc" href="#draw-${k}"><b>${Draw.DEFS[k].title}</b><small>${Draw.DEFS[k].sub}</small></a>`).join("") + `</div>`;
+}
+function drawView(id) {
+  if (!Draw.DEFS[id]) return drawHome();
+  bar("");
+  const D = Draw.DEFS[id];
+  V.innerHTML = `<a class="back" href="#draw">→ الرسمات</a><h1 class="lt"><small>${D.sub}</small>${D.title}</h1>
+    <div class="cv" id="cv"></div>
+    <div class="tb"><button id="tp">الأسماء: تشغيل</button><button id="tr">إعادة الوضع</button></div>
+    <div class="chips" id="chips">${Object.entries(D.parts).map(([k, p]) => `<button data-k="${k}">${p[0]}</button>`).join("")}</div>
+    <div class="info" id="info">اضغط على أي جزء في المجسم أو على اسمه لتظهر وظيفته.</div>`;
+  let on = true;
+  const api = Draw.mount($("#cv"), id, { onSel: k => {
+    $("#chips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    $("#info").innerHTML = k ? `<b>${D.parts[k][0]}</b> : ${D.parts[k][1]}` : "اضغط على أي جزء في المجسم أو على اسمه لتظهر وظيفته.";
+  } });
+  cur = api;
+  $("#chips").onclick = e => { const b = e.target.closest("button"); if (b) api.select(b.classList.contains("on") ? null : b.dataset.k); };
+  $("#tp").onclick = () => { on = !on; api.pins(on); $("#tp").textContent = "الأسماء: " + (on ? "تشغيل" : "إيقاف"); };
+  $("#tr").onclick = () => api.reset();
+}
 /* ---------- router ---------- */
 $("#lbx").onclick = () => { $("#lb").classList.remove("on"); document.body.style.overflow = ""; };
 addEventListener("keydown", e => { if (e.key === "Escape") $("#lbx").click(); });
 function route() {
   const h = location.hash || "#home";
-  ["home", "defs", "quiz"].forEach(k => $("#t-" + k).classList.toggle("on", h === "#" + k || (k === "home" && h.startsWith("#lesson"))));
-  if (h.startsWith("#lesson-")) lesson(+h.slice(8)); else if (h === "#defs") defs(); else if (h === "#quiz") quizStart(); else home();
+  if (cur) { cur.dispose(); cur = null; }
+  ["home", "defs", "quiz", "draw"].forEach(k => $("#t-" + k).classList.toggle("on", h === "#" + k || (k === "home" && h.startsWith("#lesson")) || (k === "draw" && h.startsWith("#draw"))));
+  if (h.startsWith("#lesson-")) lesson(+h.slice(8)); else if (h.startsWith("#draw-")) drawView(h.slice(6)); else if (h === "#draw") drawHome(); else if (h === "#defs") defs(); else if (h === "#quiz") quizStart(); else home();
   window.scrollTo(0, 0);
 }
 addEventListener("hashchange", route); route();
