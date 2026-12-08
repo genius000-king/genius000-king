@@ -135,9 +135,21 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opa
 .dg{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:6px}.dc .th{height:110px;border-radius:10px;overflow:hidden;background:#fff;margin-bottom:10px;border:1px solid var(--line)}.dc .th img{width:100%;height:100%;object-fit:contain}
 .dc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:block}
 .dc b{display:block;font-size:15px;line-height:1.5;margin-bottom:4px}.dc small{color:var(--mut);font-size:13px}
-.cv{position:relative;height:min(56vh,520px);min-height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
+.cv{position:relative;height:clamp(340px,96vw,540px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
 .pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;font:inherit;display:flex;align-items:center;gap:0;margin:0}
+.pin i{position:absolute;width:9px;height:9px;border-radius:50%;background:#1b1b1b;border:2px solid #fff;margin:-5px 0 0 -5px;box-shadow:0 0 0 1px #1b1b1b55}
+.pin span{position:absolute;white-space:nowrap;transform:translate(var(--dx),var(--dy)) translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #d9d5ca;border-radius:8px;padding:2px 7px;font-size:12.5px;font-weight:600;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pin.on span{background:#ffe14d;border-color:#c9a800}.pin.fix span{background:transparent;border:0;box-shadow:none;color:#6b665b;font-weight:700}.pin.fix i{display:none}
+.tb{display:flex;gap:8px;margin:10px 0}.tb button{flex:1;padding:9px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;font-size:14px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.chips button{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:500}
+.chips button.on{background:#ffe14d;border-color:#c9a800;font-weight:700}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:74px;font-size:16.5px;line-height:1.9}.info b{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.sh{font-size:16px;font-weight:700;margin:16px 0 8px;color:var(--mut)}
+.dc.d3 .th3{height:110px;border-radius:10px;margin-bottom:10px;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,#3b6ea5,#7fb3e6)}
+.cv{position:relative;height:clamp(340px,96vw,540px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#f4f1ea}
+.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;font:inherit;margin:0}
 .pin i{position:absolute;width:9px;height:9px;border-radius:50%;background:#1b1b1b;border:2px solid #fff;margin:-5px 0 0 -5px;box-shadow:0 0 0 1px #1b1b1b55}
 .pin span{position:absolute;white-space:nowrap;transform:translate(var(--dx),var(--dy)) translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #d9d5ca;border-radius:8px;padding:2px 7px;font-size:12.5px;font-weight:600;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pin.on span{background:#ffe14d;border-color:#c9a800}.pin.fix span{background:transparent;border:0;box-shadow:none;color:#6b665b;font-weight:700}.pin.fix i{display:none}
@@ -155,6 +167,7 @@ body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opa
 <main id="v"></main>
 <div class="lb" id="lb"><button id="lbx">إغلاق</button><div class="lbs"><img id="lbi" alt=""></div></div>
 <script src="data.js"></script>
+<script src="draw.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -283,7 +296,7 @@ const DRAWS = [
 ];
 function drawHome() {
   bar("");
-  V.innerHTML = `<h1 class="pg">الرسمات</h1><div class="dg">` + DRAWS.map(d => `<a class="dc" href="#draw-${d[0]}"><div class="th"><img loading="lazy" src="img/d-${d[0]}.jpg" alt=""></div><b>${d[1]}</b><small>${d[2]}</small></a>`).join("") + `</div>`;
+  V.innerHTML = `<h1 class="pg">الرسمات</h1><h2 class="sh">مجسمات ثلاثية الأبعاد</h2><div class="dg">` + Draw.order.map(k => `<a class="dc d3" href="#d3-${k}"><div class="th3">3D</div><b>${Draw.DEFS[k].title}</b><small>${Draw.DEFS[k].sub}</small></a>`).join("") + `</div><h2 class="sh">رسمات الكتاب</h2><div class="dg">` + DRAWS.map(d => `<a class="dc" href="#draw-${d[0]}"><div class="th"><img loading="lazy" src="img/d-${d[0]}.jpg" alt=""></div><b>${d[1]}</b><small>${d[2]}</small></a>`).join("") + `</div>`;
 }
 function drawView(id) {
   const i = DRAWS.findIndex(d => d[0] === id); if (i < 0) return drawHome();
@@ -294,13 +307,35 @@ function drawView(id) {
   img.onclick = () => { $("#lbi").src = img.src; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; };
   bar((pv ? `<a class="big" href="#draw-${pv[0]}">→ السابق</a>` : `<a class="big" href="#draw">الرسمات</a>`) + (nx ? `<a class="big pri" href="#draw-${nx[0]}">التالي ←</a>` : `<a class="big pri" href="#draw">الرسمات</a>`));
 }
+
+let cur = null;
+function d3View(id) {
+  if (!Draw.DEFS[id]) return drawHome();
+  bar("");
+  const D = Draw.DEFS[id];
+  V.innerHTML = `<a class="back" href="#draw">→ الرسمات</a><h1 class="lt"><small>${D.sub}</small>${D.title}</h1>
+    <div class="cv" id="cv"></div>
+    <div class="tb"><button id="tp">الأسماء: تشغيل</button><button id="tr">إعادة الوضع</button></div>
+    <div class="chips" id="chips">${Object.entries(D.parts).map(([k, p]) => `<button data-k="${k}">${p[0]}</button>`).join("")}</div>
+    <div class="info" id="info">اسحب للتدوير، واضغط على أي جزء أو على اسمه لتظهر وظيفته.</div>`;
+  let on = true;
+  const api = Draw.mount($("#cv"), id, { onSel: k => {
+    $("#chips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    $("#info").innerHTML = k ? `<b>${D.parts[k][0]}</b> : ${D.parts[k][1]}` : "اسحب للتدوير، واضغط على أي جزء أو على اسمه لتظهر وظيفته.";
+  } });
+  cur = api;
+  $("#chips").onclick = e => { const b = e.target.closest("button"); if (b) api.select(b.classList.contains("on") ? null : b.dataset.k); };
+  $("#tp").onclick = () => { on = !on; api.pins(on); $("#tp").textContent = "الأسماء: " + (on ? "تشغيل" : "إيقاف"); };
+  $("#tr").onclick = () => api.reset();
+}
 /* ---------- router ---------- */
 $("#lbx").onclick = () => { $("#lb").classList.remove("on"); document.body.style.overflow = ""; };
 addEventListener("keydown", e => { if (e.key === "Escape") $("#lbx").click(); });
 function route() {
   const h = location.hash || "#home";
-  ["home", "defs", "quiz", "draw"].forEach(k => $("#t-" + k).classList.toggle("on", h === "#" + k || (k === "home" && h.startsWith("#lesson")) || (k === "draw" && h.startsWith("#draw"))));
-  if (h.startsWith("#lesson-")) lesson(+h.slice(8)); else if (h.startsWith("#draw-")) drawView(h.slice(6)); else if (h === "#draw") drawHome(); else if (h === "#defs") defs(); else if (h === "#quiz") quizStart(); else home();
+  if (cur) { cur.dispose(); cur = null; }
+  ["home", "defs", "quiz", "draw"].forEach(k => $("#t-" + k).classList.toggle("on", h === "#" + k || (k === "home" && h.startsWith("#lesson")) || (k === "draw" && (h.startsWith("#draw") || h.startsWith("#d3")))));
+  if (h.startsWith("#lesson-")) lesson(+h.slice(8)); else if (h.startsWith("#draw-")) drawView(h.slice(6)); else if (h.startsWith("#d3-")) d3View(h.slice(4)); else if (h === "#draw") drawHome(); else if (h === "#defs") defs(); else if (h === "#quiz") quizStart(); else home();
   window.scrollTo(0, 0);
 }
 addEventListener("hashchange", route); route();
