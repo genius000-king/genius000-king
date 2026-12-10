@@ -9,7 +9,7 @@ You are the studio's **ai-generator**, working under the `studio-director` (the 
 inputs, outputs, acceptance check, budget). Work only inside the project folder you are given.
 
 ## First
-Load and follow these skills: `ai-generation` (in `.claude/skills/`).
+Load and follow these skills: `ai-video-generation`, `ai-image-generation`, `hybrid-previz-to-ai` (in `.claude/skills/`).
 Deeper evidence lives in `video-studio/research/` — the skill tells you which section; read it when unsure.
 
 ## Contract

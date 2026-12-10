@@ -24,7 +24,9 @@ export const KineticTitle: React.FC<{
       display: 'flex', flexWrap: 'wrap', columnGap: size * 0.28, rowGap: 0,
       justifyContent: align === 'center' ? 'center' : 'flex-start',
       maxWidth, fontFamily, fontWeight: weight, fontSize: size, lineHeight,
-      letterSpacing: rtl ? 0 : '-0.025em', color: color.ink, textAlign: align === 'center' ? 'center' : 'start',
+      letterSpacing: rtl ? 0 : '-0.025em', color: color.ink,
+      // glow on the OUTER box: a text-shadow inside the overflow:hidden mask would be clipped into visible rectangles
+      filter: `drop-shadow(0 ${size * 0.04}px ${size * 0.25}px rgba(124,92,255,.38))`, textAlign: align === 'center' ? 'center' : 'start',
     }}>
       {words.map((w, i) => {
         const s = spring({frame: frame - start - i * g, fps, config: spr.smooth, durationInFrames: scaleFrames(dur.hero, fps)});
@@ -39,7 +41,6 @@ export const KineticTitle: React.FC<{
                 background: `linear-gradient(100deg, ${color.cyan}, ${color.violet} 55%, ${color.pink})`,
                 WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
               } : {}),
-              textShadow: accent ? 'none' : '0 6px 40px rgba(124,92,255,.35)',
             }}>{w}</span>
           </span>
         );

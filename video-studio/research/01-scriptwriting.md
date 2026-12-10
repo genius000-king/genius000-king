@@ -4,7 +4,45 @@ Scope: YouTube long-form, Shorts/Reels/TikTok, explainers, video essays/document
 
 Evidence tags follow `00-methodology/RESEARCH-METHOD.md` §2: **E1** peer-reviewed, **E2** official/provider primary page, **E3** large-sample published data, **E4** expert consensus (≥3 independent), **E5** single practitioner/blog/vendor/marketing, **K** background knowledge not verified this session, **T** tested locally. Volatility: V1 stable, V2 slow (12 mo), V3 fast (90 d). Format `[E2·V3·2026-12]`. Old tags were converted: H→E4, M→E5, L/K→K. Numeric rules tagged E5/K are *defaults*, not mandatory rules.
 
-Research basis and limits: sources fetched/searched in Dec 2026 (listed in Section 9). Several searches returned only secondhand commentary (e.g., the MrBeast memo is known only via press summaries; its authenticity is unconfirmed). Arabic-creator style analysis is partly from my own knowledge of the shows plus thin web evidence; those sections are tagged [E5·V2]/[K] and flagged as needing a human Arabic-native review. No Arabic words-per-minute study was found that gives clean WPM for MSA vs Gulf dialect, so Arabic timing figures are derived estimates [K] with a mandatory calibration step.
+Research basis and limits (first pass; superseded in part by the second pass, Sections 0 and 14-20, which fetched ~22 pages and read Arabic-language sources): sources fetched/searched in Dec 2026 (listed in Section 9). Several searches returned only secondhand commentary (e.g., the MrBeast memo is known only via press summaries; its authenticity is unconfirmed). Arabic-creator style analysis is partly from my own knowledge of the shows plus thin web evidence; those sections are tagged [E5·V2]/[K] and flagged as needing a human Arabic-native review. No Arabic words-per-minute study was found that gives clean WPM for MSA vs Gulf dialect, so Arabic timing figures are derived estimates [K] with a mandatory calibration step.
+
+---
+
+## 0. Key claims (most decision-relevant, with evidence tags)
+
+Tags per `RESEARCH-METHOD.md` §2. Claims tagged E5/K are *defaults* (overridable), never mandatory rules. "Checked" = page fetched in this research session (2026-12).
+
+| ID | Claim | Value | Tag | Source |
+|---|---|---|---|---|
+| C-01-001 | Intro metric: share still watching at 30 s; "OK" floor | >=60% at 30 s; strong >=65% (vidIQ own-channel sample: best video 67.9%, worst 38.1%) | [E5·V3·2026-12] | https://vidiq.com/blog/post/increase-audience-retention-youtube/ |
+| C-01-002 | Typical long-form average percentage viewed | ~30% for 6-9 min educational; platform average low-to-mid 20s | [E5·V3·2026-12] | https://vidiq.com/blog/post/increase-audience-retention-youtube/ |
+| C-01-003 | Shorts average % viewed (vidIQ trailing 12 mo) | 73.6% (not comparable to long-form) | [E5·V3·2026-12] | https://vidiq.com/blog/post/increase-audience-retention-youtube/ |
+| C-01-004 | MrBeast handbook (leaked, secondhand): first minute is critical; example 21M of 60M viewers left in minute 1 | re-engage at ~3 min and ~6 min; avg video 818 s; 1 min 38 s AVD gap = 120M vs 45M views | [E5·V3·2026-12] | https://www.danielscrivner.com/how-to-succeed-in-mrbeast-production-summary/ |
+| C-01-005 | Same handbook: "every 3 minutes create a re-engage mechanism"; end abruptly | re-hook <=3 min; do not signal the ending | [E5·V3·2026-12] | https://blog.dailycmo.net/mrbeast-employee-handbook/ |
+| C-01-006 | Galloway (via Colin & Samir compilation): confirm the click in first ~7 s; add a new hook by 15-30 s | 7 s / 15-30 s | [E5·V3·2026-12] | https://thetranscriptdesk.substack.com/p/the-youtube-playbook-in-37-minutes |
+| C-01-007 | Galloway: first minute of 10-min video deserves 20-30% of production attention; write 30-40 title variants | 20-30% / 30-40 titles | [E5·V3·2026-12] | https://thetranscriptdesk.substack.com/p/the-new-rules-of-youtube-2025-edited |
+| C-01-008 | Pace "new problems" not edits; connect beats with "but/therefore" (Colin & Samir citing South Park writers) | but/therefore chain | [E4·V1] (converges: Olson ABT, SciAm, AAAS, Colin & Samir) | https://www.scientificamerican.com/blog/observations/how-the-word-but-could-save-the-world/ |
+| C-01-009 | Kallaway hook = Context Lean -> Scroll-stop interjection ("but") -> Contrarian snapback; ~4 s window shorts; 2-4 lines | 3 steps, 4 s | [E5·V3·2026-12] | https://sozai.app/transcript/create-hooks-better-than-99-percent-people/index.md |
+| C-01-010 | Four hook failure modes: delay, confusion, irrelevance, disinterest; ~6th-grade wording | fix list | [E5·V3·2026-12] | https://sozai.app/transcript/create-hooks-better-than-99-percent-people/index.md |
+| C-01-011 | Veritasium: show the misconception first, let viewer be wrong, then dismantle | misconception-first | [E5·V1] | https://www.scientificamerican.com/article/how-youtube-star-derek-muller-of-veritasium-is-challenging-scientific/ |
+| C-01-012 | Kurzgesagt: sourcesheet per video, ~a dozen script drafts, narration sets animation timing, ~1,200 h/video | process | [E2·V2·2026-12] (process page); 1,200 h = [E5] | https://kurzgesagt.org/youtube/ |
+| C-01-013 | English VO pace by style | calm doc 125-145; explainer 150-165; energetic/ads 165-185 WPM | [E5·V2·2026-12] (sources disagree +-10) | https://typecast.ai/learn/words-per-minute-voice-over-script-length/ |
+| C-01-014 | Measured TTS: 57 words ran 21.2 s at 1.0x (~161 WPM incl. silence) and 31.5 s at 0.8x (~109 WPM); speed slider not exactly inverse | measure exported audio | [E5·V3·2026-12] | https://typecast.ai/learn/words-per-minute-voice-over-script-length/ |
+| C-01-015 | Long-form word budget at ~150 WPM: 5 min = 750 words, 10 min = 1,500; shorts 120-200 words | budgets | [E5·V2·2026-12] | https://studiobinder.com/blog/script-writing-on-youtube |
+| C-01-016 | Arabic baseline for synthetic MSA: ~4.5 syllables/s; WPM is a poor unit for Arabic | use syllables/s, calibrate per voice | [E1·V2] (Interspeech 2021; numbers from abstract/snippet, PDF unreadable via fetch) | https://faculty.ksu.edu.sa/sites/default/files/aldholmi_etal21_interspeech.pdf |
+| C-01-017 | Arabic TTS (Sestek/Knovvu vendor docs): engine auto-diacritizes by default; defaults to MSA; do not mix dialects in one sentence; avoid over-diacritizing; write long numbers in words or group + 200-300 ms breaks | rules | [E2·V3·2026-12] (provider docs) | https://docs.sestek.com/docs/arabic-voices-best-practices |
+| C-01-018 | Microsoft: diacritic-prediction model cut word-level pronunciation errors by 78%; applied to Ar-SA and Ar-EG neural voices | 78% | [E2·V3·2026-12] (vendor self-report) | https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/azure-ai-voices-in-arabic-improved-pronunciation/4360306 |
+| C-01-019 | ElevenLabs: write numbers/dates/symbols out in words; `apply_text_normalization` on/off/auto adds latency; set `language_code` for short/ambiguous text | rules | [E2·V3·2026-12] | https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/why-are-numbers-dates-symbols-and-acronyms-not-properly-pronounced-or-spoken-in-the-correct-language |
+| C-01-020 | Habibi benchmark (preprint): diacritics not required; on Saudi subset ElevenLabs v3 alpha had higher subjective dialect score (DMOS 3.70 vs 3.58) while open model had lower WER-O (16.87 vs 18.94); on UAE open model better on WER | test per dialect | [E5·V3·2026-12] (preprint, authors' own model) | https://arxiv.org/html/2601.13802v2 |
+| C-01-021 | Al Daheeh: ~50-100 people on team, 10-15 write each script; presenter wrote everything in year 1, now writes every 6-12 months; dictation cut recording ~4 h -> ~2 h | team writing room | [E5·V2·2026-12] (single interview via news site) | https://www.e3lam.com/708581/ |
+| C-01-022 | Al Daheeh style (book review): short scripted segments, clear linear narration, MSA narration mixed with colloquial Egyptian dialogue, wordplay titles, "the treasure is in the sources" | register = mixed | [E5·V2·2026-12] | https://www.shorouknews.com/news/view.aspx?cdate=26112021&id=ed5a2a0e-ec5e-416c-a1e9-648e37dabb40 |
+| C-01-023 | Arabic documentary VO rules (Al Jazeera Institute): enrich the image, don't describe it; avoid padding; shorten sentences; do not reveal the conclusion early in investigations; vary breath/intensity | rules | [E2·V1] (institutional training article) | https://institute.aljazeera.net/ar/ajr/article/449 |
+| C-01-024 | AI-prose markers: "delve/resonate/navigate/meticulous", repeated sentence structures, "isn't just X, it's Y", no contractions/slang; em dash is a weak/contested signal; some markers fading as people avoid them | use clusters, not single words | [E1·V3·2026-12] (Juzek & Ward, Yakura via Reuters Institute) | https://reutersinstitute.politics.ox.ac.uk/news/how-ai-generated-prose-diverges-human-writing-and-why-it-matters |
+| C-01-025 | UGC ad: hook 2-3 s, total <20 s / ~60 words (one guide); 30-s variant: hook 3 s, problem 5 s, solution+proof 10 s, CTA 2 s, 60-75 words | timings | [E5·V3·2026-12] | https://runneth.com/blog/how-to-write-ugc-ad-scripts |
+| C-01-026 | Dan Harmon Story Circle: You, Need, Go, Search, Find, Take, Return, Change; bottom half starts at Go | 8 steps | [E4·V1] | https://studiobinder.com/blog/dan-harmon-story-circle |
+| C-01-027 | Lint script `ailint.py` (banned phrases, long sentences, em-dash density, uniform rhythm) runs and flags planted tells | works on sample | [T·V2·python3.x/PyYAML6.0.3] | Section 16 (this file) |
+
+Where numeric rules in Sections 1-13 conflict with this table, this table (checked sources) wins; where both are E5/K, use the range midpoint and calibrate on a real render.
 
 ---
 
@@ -331,7 +369,7 @@ Verbal states the promise while the visual shows proof of it, but not the same t
 | Content | Register | Why |
 |---|---|---|
 | News, history/doc, religious/educational gravitas, formal brand | MSA (فصحى), simplified syntax | Pan-Arab reach; credibility; TTS best supported |
-| YouTube explainers/edutainment to Gulf+Arab audience | **Lugha bayda** (white language): MSA grammar/lexicon with colloquial rhythm, light dialect flavor, short sentences | Balance reach + warmth. Al Daheeh (الدحيح) uses a conversational, humorous, Egyptian-accented but largely simplified-Arabic register with pop-culture analogies [M, from my knowledge; verify] |
+| YouTube explainers/edutainment to Gulf+Arab audience | **Lugha bayda** (white language): MSA grammar/lexicon with colloquial rhythm, light dialect flavor, short sentences | Balance reach + warmth. Al Daheeh (الدحيح) uses a conversational, humorous, Egyptian-accented but largely simplified-Arabic register with pop-culture analogies [K] |
 | Gulf ads, comedy, local brands, shorts | Gulf/Khaleeji dialect (Saudi/Najdi/Hijazi or Emirati) | Relatability, local trust |
 | Mixed audience | MSA body + dialect asides sparingly | Avoid code-switch mid-sentence |
 
@@ -548,3 +586,659 @@ Not fetched / from memory (verify): Dan Harmon Story Circle (Channel 101 posts),
 - AI-tell lists are unstable: "delve" has reportedly faded; em-dash overuse persists; single-word detection is unreliable, so use clusters and rhythm statistics.
 - The MrBeast memo is known only secondhand; the "retention 70%" and "pattern interrupt every 4 s" figures are blog heuristics; a retention strategist (Joos) argues against chasing absolute numbers.
 - Social/research coverage of Arabic creators' writing is thin; human review is required.
+
+---
+
+# SECOND-PASS ADDITIONS (sections 14-20)
+
+Sections 14-15 add primary/near-primary findings fetched in this pass; 16 gives the copy-paste prompt pipeline and a tested lint; 17-18 give five complete worked scripts; 19 is the gaps list; 20 lists added sources. Where Sections 1-13 conflict with these, these win (higher evidence).
+
+## 14. Findings from fetched sources (English-language creators and practice)
+
+### 14.1 MrBeast production handbook (secondhand; leaked PDF authenticity unconfirmed)
+
+Fetched summaries only (Scrivner, DailyCMO, Chewning); the PDF itself (Scribd/PDF Room copies) was not read. [E5·V3·2026-12]
+- Minute 1 is the make-or-break: summary cites a 60M-view upload where 21M left in the first minute. Opening must fulfil title+thumbnail at once; no dead air; good lighting at the open correlates with less drop-off.
+- Re-engagement cadence: minutes 1-3 compress several days of a challenge to build investment, with a "3-minute re-engagement"; minutes 3-6 quick scene changes and simple stimulating content; a second re-engagement near minute 6; heavier explanation can sit in the back half; "create a re-engage mechanism every 3 minutes"; end abruptly, don't signal the ending.
+- Same-length videos can differ by 1 min 38 s average watch time (120M vs 45M views). Format fatigue: don't repeat formats back to back. "Wow factor" is untracked but present (house lifted by crane 30 s in).
+- Titles: extreme wording ("I Survived" > "I Spent"); CTR drives decisions; honest thumbnail promise.
+- Implication for scripts: build a **3-minute re-engagement beat** (new twist, new stake, new location, or side story) into the beat sheet; put the biggest set-piece promise in the first 30 s; plan a "side story" thread around the midpoint (MrBeast, via Colin & Samir compilation: bear chase ~3 min, lake jump ~6 min).
+
+### 14.2 Hook frameworks
+
+**Kallaway** (transcript summary, creator-reported results) [E5·V3·2026-12]:
+1. *Context Lean* (lines 1-2): state topic so right viewers self-select; lean in via common ground, pain point/benefit, metaphor, or surprising fact. 2. *Scroll-Stop Interjection*: one line with a contrast word (but, however, yet). 3. *Contrarian Snapback*: a shocking on-topic sentence pointing the opposite way. Worked example (Vegas Sphere): "The tech in the Vegas Sphere is insane. Biggest screen ever built, 20x bigger than an IMAX. **But** get this: the screen is the least impressive part. [snapback] The audio is."
+- Hook window ~4 s for shorts; 2-4 lines; staccato sentences early, longer later; visual hook = 3-5 bold words of on-screen text matching the spoken context; "visual-audio-visual sandwich".
+- Six hook formats: Fortune Teller, Experimenter, Teacher, Magician (stun gun: "check this out"), Investigator, Contrarian.
+- Power words: subject clarity, action, objective/end state, contrast (+ optional proof, time). "If I had to grow from zero to 100K subs in 90 days, here's how I'd do it."
+- Four mistakes: Delay (topic by line 3), Confusion (use ~6th-grade words, active voice), Irrelevance (use "you", pain), Disinterest (no curiosity loop; imply contrast between belief and alternative).
+
+**Galloway / Colin & Samir / creator panel** (edited transcripts) [E5·V3·2026-12]:
+- First ~7 s: confirm the click (match thumbnail/title). ~10 s: personalize/credibility. By 15 s (DiGiovanni's team) or 30 s (usual guideline): introduce a **new hook** (e.g., "three tests he has to pass"). State the end condition ("A to Z": viewer knows when it ends; map graphics of remaining challenges).
+- Ali Abdaal: frame the opening as a *promise* ("17 purchases that save me time"), not a "hook".
+- George Blackman: each segment = new problem, solved, then another; leave no limbo between problems; "not pace of editing, pace of new problems".
+- Linus Sebastian: narrow scope, give context for why a number matters, ordering physical/temporal/conceptual; deliver substance, avoid filler. Try Guys: three-act with dark-night second-act break; "once the final reveal happens the video is effectively over (30 s)".
+- Galloway: first minute of a 10-min video deserves 20-30% of production attention (vs ~10% if even); a strong first 30 s predicts a strong rest; answer the thumbnail's question and open a new one; 80% rule (interest >=80% of your audience in each upload, break it ~1 in 5); listicles <=10 items, each unique, built as a puzzle; 30-40 title variants per video; "52-week test" for formats; predict a score before publishing.
+- Colin: spend more of the time on idea/title/thumbnail (one channel moved from ~5% to ~30%).
+
+### 14.3 Explainer and essay houses (what the process pages/interviews actually say)
+
+- **Kurzgesagt** (official process page) [E2·V2·2026-12]: deep research from books/papers + expert consultation; a **sourcesheet per video**; script described as "the backbone"; about **a dozen drafting rounds** cutting unnecessary parts; narration sets timing for animators; principles: balance facts with story, cut anything unnecessary, offer a new perspective, teach without the viewer noticing. Search snippets add (secondhand): topics scrapped if facts aren't surprising enough; ~1,200 h/video [E5].
+- **Veritasium** (Scientific American) [E5·V1]: misconception first; the viewer commits to a wrong prediction (street interviews), then probing collapses confidence ("some level of discomfort seems to be essential"); stories built as a chain of linked puzzles; greenlight test: will this make viewers rethink how they see the world?; titles are provocative questions/claims promising a mystery.
+- **Johnny Harris** (podcast summaries only; Perell episode not read) [E5·V3]: writes the script while visually directing (color-coded notes for visual assets and fact-checks); 3-4 days on writing/visual direction/outline; ~4-month cycle; active language "who did what" to create visual moments. Treat as pointer, verify.
+- **Lemmino**: no usable interview found. Anything said earlier about Lemmino's pacing is [K].
+
+### 14.4 Retention data and benchmarks (vidIQ, own sample) [E5·V3·2026-12]
+
+>=60% at 30 s is the working floor, >65% strong; ~30% APV typical for 6-9 min explainers; chain hook->mini-payoff->next hook "so the curve stays flat after the intro"; cut logo animation, "welcome back", and subscribe reminders from the first 15 s. One guide: losing >40% in first 30 s means the intro needs work (so the same ~60% floor). Hook-rate benchmarks for ads (3-second view rate) were not found; treat as account-specific.
+
+### 14.5 AI-prose evidence (Reuters Institute summary of Juzek & Ward, Yakura et al.) [E1·V3·2026-12]
+
+Overused: delve, resonate, navigate, commendable, comprehend, boast, swift, meticulous; repeated sentence structures; avoidance of contractions/slang/passive; sweeping claims with little substance ("isn't just a tool, it's a revolution"); em dash = weak, contested signal; humans now avoid "delve"/"nuanced", so markers decay. Detectors are unreliable. Rule: lint on **clusters + rhythm statistics** (Section 16.12) and rely on source-checking, not detectors.
+
+### 14.6 Ad scripts (UGC guides) [E5·V3·2026-12]
+
+- Framework Hook -> Problem -> Solution -> Value prop -> Social proof -> CTA; hook 2-3 s; whole script under ~20 s / ~60 words for Reels (15 s) and up to 30 s for Facebook; or 30 s = hook 3 / problem 5 / solution+proof 10 / CTA 2 with ~60-75 words and ~10 s of B-roll/pacing. Hook types: auditory, visual (before/after, unboxing, split-screen), word (text overlay, "POV"). Problem formulas: struggle statement, pain amplification (stat), frustration factor. Value prop categories: time/convenience, speed of results, quality/trust, value/price. Demo = shot list of actions, not descriptions. Produce 3-5 hook variants over the same body. Avoid passive CTAs.
+
+## 15. Arabic research (second pass)
+
+### 15.1 Al Daheeh (الدحيح) writing room [E5·V2·2026-12]
+
+- Ahmed Al-Ghandour (interview via Instagram, reported by e3lam): production team ~50-100 people; each script written by **10-15 people**; he wrote everything alone in year 1, now writes only every ~6-12 months; having someone **dictate** the script to him halved recording time (~4 h to ~2 h) because he retains by hearing. (https://www.e3lam.com/708581/)
+- Workshop by two writers (via search summary): idea selection -> first draft -> rigorous source research -> **source list at the end of each episode**; scientific editor/fact-checker (Dr. Ahmed Jamal Saad El-Din) and content editor-in-chief (Dr. Ahmed Ragab); the opening **comedy sketch** has its own writer; writers call each other after release to review.
+- Al-Ghandour (Al Bayan): audience suggestions drive topics; no agenda; he calls himself a "seeker of knowledge" rather than a scholar.
+- Style evidence (Shorouk review of the book *الدحيح: ما وراء الكواليس*, mimicking episode scripts): short scripted segments; clear linear narration with no flashbacks; **MSA narration mixed with colloquial Egyptian dialogue**; wordplay in titles ("كريستوفر نولان الغلابة"), proverb riffs, self-aware irreverence; chapter "الكنز في المصادر" (the treasure is in the sources). The show opens with the greeting "أهلا وسهلا بيكم".
+- Take-away rules for our Arabic explainer voice: (1) comedy sketch/cold open then the topic; (2) every claim traceable to a source list shown or published; (3) mix MSA connective tissue with colloquial punchlines; (4) dictate/read-aloud the script to the VO talent rather than handing silent text; (5) team structure maps to our pipeline: writer, scientific fact-checker, comedy punch-up, editor.
+- Caveat: Egyptian dialect is the show's colour; for a Saudi/Gulf audience mirror the *structure*, not the dialect.
+
+### 15.2 Thmanyah and Arabic documentary narration
+
+- Thmanyah blog (search snippet; page fetch returned HTTP 429) [E5·V2]: a writer there says writing for visual programs differs from audio; listeners lose focus when a presenter talks too long; **read paragraphs aloud to test them on the ear and shorten long ones**. No Thmanyah "house style" document was found; earlier descriptions of Thmanyah as "unhurried, immersive, careful MSA/white language with Saudi flavour" remain [K].
+- Al Jazeera Institute article on documentary VO [E2·V1]: enrich the image (don't describe it; don't repeat interviewees); fluent, easy-to-pronounce wording; factual not purely literary; one continuous thread across segments; avoid padding (الحشو); shorten long sentences and replace heavy constructions; remove repeated ideas; in investigative films do not reveal the conclusion early ("burns" the film); avoid exaggerated, sensational phrasing; vary breath and intensity, balance pause (الوقف) and connection (الوصل), articulate word endings; script writer should attend the recording; narration should fit alongside interviews rather than dominate.
+
+### 15.3 Register: MSA vs white language vs Gulf dialect
+
+- Leiden thesis on Qassim youth (search snippet) [E5·V2]: "white language" (اللغة البيضاء) = a speech mode used when a speaker thinks the local dialect is hard for outsiders; the term is used with multiple meanings; its defining trait is fluidity. An Emirati article (snippet): a middle ground between colloquial and fusha that eases cross-dialect understanding. No study of register choice on Saudi YouTube was found.
+- Provider docs (Sestek) [E2·V3]: TTS defaults to MSA; dialect can only be steered by vocabulary; don't mix dialects in a sentence; keep consistent across turns (their example: "now" = الآن MSA / دلوقتي Egyptian / الحزّة Kuwaiti).
+- Decision rule (default, E5): documentary/history/religion/news = MSA with simple syntax (Al Jazeera guidance); explainer/edutainment = white language: MSA nouns and verbs, dialect connectors/punchlines (بس، طيب، كذا، يعني، وش); ads/social shorts for a Saudi audience = Najdi/Hijazi-flavoured white language, never mixing a second dialect; character comedy = dialect. Always pick the register **before** the TTS voice and then test the voice on 10 sentences of that register.
+
+### 15.4 Tashkeel and normalization for TTS [E2·V3·2026-12]
+
+- Sestek/Knovvu: unvowelled input is auto-diacritized by the engine; explicit tashkeel forces a reading ("دخل أحمد البنك" is ambiguous); ambiguous words like علم may ignore manual diacritics, so rephrase; **avoid overusing diacritics**; numbers: rewrite long ones in words or group digits (3-3-4 / 2-2-2) with 200-300 ms breaks; dates in supported formats only (1/5/2025 or "1 مايو 2025"); times like 9:45; currency codes (USD) unsupported, define as abbreviations; write "د. أحمد" for "دكتور أحمد"; define brand abbreviations with Arabic-script pronunciation; split long paragraphs; use commas for clarity; no emotion tags (so punctuation/pauses shape delivery).
+- Microsoft Azure: model-based diacritic prediction cut word-level errors by 78%; deployed for Ar-SA and Ar-EG voices; English words in Arabic script read as English was "available online soon".
+- ElevenLabs docs: write numbers/dates/symbols in words; `apply_text_normalization` on/off/auto (latency cost); `language_code` for short/ambiguous text. (No Arabic-specific ElevenLabs diacritic guidance found.)
+- Habibi (preprint, authors' own model) [E5·V3]: modern dialect TTS works without diacritized text; on Saudi (Najdi/Hijazi/Khaliji) benchmark ElevenLabs v3 (alpha) had higher subjective dialect score (DMOS 3.70 vs 3.58) but the open model had lower WER-O (16.87 vs 18.94); on UAE the open model beat it on WER (5.33 vs 7.61). => no engine wins everywhere; **A/B the two or three candidate engines on 10 sentences of your own dialect text, listening by a native speaker**.
+- Operational rule: keep `vo` undiacritized and natural; add tashkeel only to (a) ambiguous words, (b) names/loanwords, (c) words the engine got wrong in the test render; write numbers as words; use "،" and "." as pause control; keep a per-voice `pronunciation_overrides` dictionary and re-render only changed beats.
+
+### 15.5 Arabic rhythm and length
+
+Derived (K): Arabic needs ~15-25% fewer written words than English for the same content; target mean sentence 8-12 words for Gulf white language, 10-14 for MSA documentary; place the key word last; avoid chains of إضافة (idafa) and long relative clauses. Calibrate with first-3-beat render (Section 3.2). The worked Arabic examples below use 2.4 words/s (Gulf white) and 2.1 words/s (MSA doc).
+
+
+## 16. Copy-paste prompt pipeline (LLM multi-pass)
+
+Conventions: `{{double-braces}}` = variables the director fills. Every pass returns **only** the requested structure (YAML/JSON), so the next pass can parse it. Use a different model/session for passes 7-8 than for 4-5 (writer != critic). Variables used throughout: `{{topic}}`, `{{audience}}`, `{{language}}` (en|ar), `{{register}}`, `{{format}}`, `{{runtime_s}}`, `{{wpm}}`, `{{word_budget}}`, `{{structure}}`, `{{persona}}`. Evidence/quality tagging inside prompts follows the methodology (E1-E5/K).
+
+### 16.0 Global system prompt (prepend to every pass)
+
+```
+You are a senior video scriptwriter and editor for a voice-over-driven studio.
+RULES: Write for the EAR. Spoken language, contractions allowed (English), one idea per sentence.
+Mean sentence length {{sent_len_target}} words; hard max 25 (Arabic: 12-14 mean 8-12 for shorts).
+Every beat has a producible visual. Prefer concrete nouns, named people, numbers with units.
+Connect beats with BUT / THEREFORE, never "and then". No meta-commentary ("in this video we will").
+NEVER invent facts, sources, quotes, or statistics. If unsure, write "UNVERIFIED:" before the claim and add it to sources[] with confidence: low.
+BANNED: delve, tapestry, testament, realm, pivotal, meticulous, game-changer, seamless, robust, leverage, harness, unlock, journey,
+"in today's fast-paced world", "let's dive in", "it's important to note", "in conclusion", "have you ever wondered", "imagine a world",
+"not just X but Y" (max once per video), reflexive three-item lists, em dashes in VO, rhetorical-question chains.
+Output ONLY the requested format. No preamble, no apology, no explanation.
+```
+
+### 16.1 Pass 0 - Brief
+
+```
+Turn this request into a brief. Ask nothing; fill sensible defaults and mark each default with "assumed".
+REQUEST: {{raw_request}}
+Return YAML: topic, audience (who, what they already know, where they watch), language, register (msa|gulf-white|gulf-dialect|en-explainer|en-doc|en-energetic|ad),
+platform, format, runtime_s, aspect, tone (3 adjectives), single_promise (<=15 words), desired_viewer_action (one), constraints (taboos, legal, brand), tools_available.
+Compute: word_budget = runtime_s/60 * wpm using wpm = {en: doc 135, explainer 155, energetic 170; ar-msa: 125, ar-white: 145, ad: 160}.
+```
+
+### 16.2 Pass 1 - Research (needs web tools)
+
+```
+Act as a research editor for a video titled by this promise: "{{single_promise}}". Topic: {{topic}}. Audience: {{audience}}.
+Search the web and open pages (do not rely on snippets). Produce YAML:
+facts: [ {id, claim, number_with_unit, date, named_person_or_place, source_url, source_type: primary|secondary, confidence: high|med|low} ]  # >=12 facts, >=8 distinct sources
+surprising: [ids of 5 facts a smart viewer wouldn't know]
+misconceptions: [ {belief, truth, fact_id} ]
+villain_or_obstacle: one sentence
+visualizable: [10 concrete things/places/processes that can be shown]
+open_questions: [what you could not verify]
+Rules: prefer primary sources; if two sources disagree, list both under conflicts[]. Quote nothing you did not read. No fact without a URL.
+```
+
+### 16.3 Pass 2 - Angle
+
+```
+Using this research YAML:
+{{research_yaml}}
+Propose 5 distinct angles for a {{format}} of {{runtime_s}} s. For each: working_title (<=60 chars), hook_line (<=15 words, concrete noun + number or action),
+curiosity_gap (what the viewer must wait to learn), payoff (final reveal), thumbnail_concept, why_now, scores {novelty, stakes, visualizability, feasibility} each 1-10.
+Then pick ONE (highest sum, tie -> visualizability) and justify in 2 sentences. Output YAML with `chosen:` key.
+For each of the 5, also write 3 alternative hooks drawn from different types: outcome-first, contradiction/misconception, number-shock, in-medias-res, challenge-constraint.
+```
+
+### 16.4 Pass 3 - Outline (structure picker built in)
+
+```
+Create a beat sheet for a {{runtime_s}}-second {{format}} on the chosen angle:
+{{chosen_angle}}
+Structure: {{structure}}  (if blank choose: youtube-long->problem-stakes-mechanism-payoff; short->hook-turn-payoff-loop; ad->UGC hook-problem-demo-proof-cta; doc->cold-open+chapters).
+Return YAML list of beats: id, section, function(tease|context|conflict|consequence|reveal|callback|cta), seconds, pct_of_runtime, one_line_content, transition_in (but|therefore|so|meanwhile), fact_ids[], loop_open|loop_close.
+Constraints: pct sums to 100 (+-1); hook <= 15 s (<=3 s for shorts); >=60% of transitions are but/therefore; at least one new question/twist every 30-45 s (long-form);
+re-engagement beat by 3:00 and ~6:00 on videos >6 min; <=3 loops open at once; biggest payoff at 85-95% of runtime; ending <= 10-15 s with no recap.
+Also output loops[] ledger and a one-sentence thesis.
+```
+
+### 16.5 Pass 4 - Draft (run per section, 3-6 beats at a time)
+
+```
+Write beats {{beat_ids}} of the script in the schema below. Persona/voice: {{persona}}. Language/register: {{language}}/{{register}}.
+Word budget for these beats: {{section_word_budget}} (+-8%). Per beat max {{max_words_per_beat}} words (45 long-form, 20 short).
+For each beat produce: vo, est_words, est_duration_s (= words / (wpm/60) + 0.4), visual {desc, tool: ai_video|ai_image_motion|remotion|blender|stock|screen_capture, prompt (subject, setting, camera, lighting, style tokens), shot{type,camera,duration_s}},
+on_screen_text[] (every number spoken must also appear), sfx[], music{cue,level_db}, transition_out, loop_open|loop_close, sources[] (fact ids), confidence.
+Rules: the VO must NOT narrate what the picture already shows; visual must add, contrast or prove. Use only facts from the research YAML. Each beat ends with either a new question or a consequence leading to the next beat.
+Context so far (previous beats, for continuity and callbacks): {{previous_beats_yaml}}
+Outline for these beats: {{outline_slice}}
+Output YAML only.
+```
+
+### 16.6 Pass 5 - Punch-up
+
+```
+You are a ruthless script editor. Edit this script YAML without changing facts:
+{{script_yaml}}
+Tasks, in order: (1) cut 15-20% of VO words without losing information; (2) replace every abstraction with a concrete image, number, or named thing;
+(3) rewrite any two consecutive beats joined by "and then" as but/therefore; (4) vary rhythm: each paragraph needs one sentence <=6 words and one >=14; (5) make the first sentence <=15 words with a concrete noun and a number or action;
+(6) ensure each section ends with a pull-forward; (7) remove banned phrases and AI tells (list in system prompt); (8) keep the persona voice consistent.
+Return the full revised YAML plus `changelog:` (beat id -> what changed, max 12 words each). Do not add new facts.
+```
+
+### 16.7 Pass 6 - Read-aloud / TTS prep
+
+```
+Act as a narrator preparing to record. For each beat: flag sentences >20 words, tongue-twisters, ambiguous homographs, hard-to-say numbers/acronyms, awkward plosive/sibilant clusters, and places where a breath is impossible. Rewrite only flagged sentences.
+English TTS: write numbers/dates/symbols as words; spell acronyms as letters with hyphens where letter-by-letter (S-E-C); add `pause_ms` after beats where drama needs it.
+Arabic TTS: keep `vo` undiacritized; add `vo_tashkeel` ONLY for ambiguous words, names, and words in `known_mispronunciations`; write numbers as words; replace "د." forms per voice docs; no mixing of dialects inside one sentence; add `pronunciation_overrides: {surface: respelling}`.
+Return YAML with, per beat: vo (final), vo_tashkeel (optional), pause_ms, notes.
+```
+
+### 16.8 Pass 7 - Fact-check (separate session, web tools)
+
+```
+Verify every claim in this script against its cited source AND one independent source. Open pages; do not rely on memory.
+{{claims_yaml}}
+Return YAML: [ {claim_id, verdict: supported|partly|unsupported|unverifiable, quote_from_source (<=25 words), url, independent_url, corrected_wording, severity: block|fix|note} ].
+Block on any unsupported number, date, name, causal claim, or superlative ("first", "biggest", "only"). If a claim rests on one secondary source, propose "reportedly" phrasing. List anything you could not open.
+```
+
+### 16.9 Pass 8 - QA critic (separate model, score blind)
+
+```
+You are a skeptical YouTube retention editor. Score this script on each criterion 1-10 with a 1-sentence reason citing the beat id:
+hook_strength (20%), clarity (12%), specificity (12%), pacing (15%), visual_ability (13%), emotional_arc (13%), ending_cta (7%), naturalness_ai_tells (8%).
+Anchors: 10 = concrete promise+proof+stakes in <=15 s; 6 = interesting but generic. Be harsh; most drafts score 5-7.
+Then: weighted_total, pass (>=7.5 and hook >=8 and no criterion <6), the 3 weakest beats with a line-level rewrite each, and 10 alternative hooks across types if hook <8. Quote the 5 lines that sound most AI-generated.
+SCRIPT: {{script_yaml}}
+```
+
+### 16.10 Pass 9 - Storyboard / shot list
+
+```
+Convert this final script into a shot list. For each beat: split VO >6 s into 2-3 shots (wide -> medium -> close, vary subject and angle; no two consecutive shots with identical framing).
+Choose tool by rule: real-world proof -> stock/screen_capture; cinematic/impossible -> ai_video (3-8 s per generation); historical/illustrative -> ai_image_motion; data/diagram/text -> remotion; mechanism/3D -> blender.
+Emit: shot_id, beat_id, start_s, duration_s (from measured audio), tool, prompt (subject, setting, camera move, lens, lighting, style_tokens "{{style_tokens}}", aspect), negative_prompt, first_frame_prompt (for approval), on_screen_text, sfx, transition.
+Flag shots where AI video is risky (faces, hands, readable text) and replace with overlay or cutaway.
+```
+
+### 16.11 Arabic variants (swap in for passes 4-6 when language = ar)
+
+```
+اكتب النص الصوتي للمشاهد {{beat_ids}} بالمستوى اللغوي: {{register}} (فصحى مبسّطة | لغة بيضاء خليجية | لهجة).
+القواعد: جمل قصيرة (٨-١٢ كلمة للشورتس، ١٠-١٤ للوثائقي)، فكرة واحدة في الجملة، الكلمة المهمة في آخر الجملة، لا تخلط لهجتين في جملة واحدة.
+اربط المشاهد بـ «لكن» و«لذلك» (أو «بس» و«عشان كذا» في اللغة البيضاء) لا بـ «ثم» المتكررة.
+ممنوع: «في عالم اليوم سريع التطور»، «لا شك أن»، «من الجدير بالذكر»، «في الختام»، «هل تعلم أن»، «رحلة»، والترجمة الحرفية من الإنجليزية.
+الأرقام تُكتب بالحروف. لا تضف تشكيلًا في vo؛ ضعه في vo_tashkeel للكلمات الملتبسة والأعلام فقط.
+أخرج YAML بنفس المخطط: vo, vo_tashkeel(اختياري), est_duration_s (≈ عدد الكلمات ÷ ٢٫٤ للبيضاء أو ÷ ٢٫١ للفصحى + ٠٫٤), visual, on_screen_text (بأرقام عربية أو غربية حسب الاتفاق), sfx, music, sources.
+```
+
+### 16.12 Tested lint (T) - banned phrases, long sentences, em dash density, uniform rhythm
+
+Saved as scratch tool; ran on a planted-tells sample and on all five worked examples [T·V2·python3 + PyYAML 6.0.3, 2026-12]. It flags clusters, never proves AI authorship (see 14.5). Copy to `video-studio/tools/` when promoted.
+
+```python
+#!/usr/bin/env python3
+"""Usage: ailint.py script.yaml|beats.txt [en|ar]  -> prints (beat, rule, detail) + word count / est. seconds @155 WPM"""
+import re, sys, statistics
+BAN = [r"\bdelve\w*", r"\btapestry\b", r"\btestament\b", r"\bin today'?s (fast[- ]paced|digital) world\b",
+ r"\blet'?s (dive|unpack)\b", r"\bit'?s (important|worth) to note\b", r"\bin conclusion\b", r"\bat the end of the day\b",
+ r"\b(game[- ]changer|seamless(ly)?|robust|leverage[ds]?|harness(es|ed|ing)?|unlock(s|ed|ing)?)\b",
+ r"\bnot (just|only|merely)\b.{0,60}\bbut\b", r"\bhave you ever wondered\b", r"\bimagine a world\b",
+ r"\b(ever-evolving|rapidly evolving) landscape\b", r"\bjourney\b", r"\brealm\b", r"\bpivotal\b", r"\bmeticulous(ly)?\b"]
+BAN_AR = [r"في عالم اليوم", r"لا شك أن", r"من الجدير بالذكر", r"في الختام", r"هل تعلم أن", r"رحلة"]
+def words(t): return re.findall(r"[\w']+", t, flags=re.U)
+def lint(beats, lang="en", wpm=155):
+    out=[]; allv=" ".join(beats)
+    for i,b in enumerate(beats,1):
+        for pat in (BAN if lang=="en" else BAN_AR):
+            for m in re.finditer(pat,b,flags=re.I|re.U): out.append((i,"BAN",m.group(0)))
+        for s in [s for s in re.split(r"[.!?؟]+",b) if s.strip()]:
+            if len(words(s))>25: out.append((i,"LONG_SENTENCE",len(words(s))))
+        if len(words(b))>45: out.append((i,"BEAT_TOO_LONG",len(words(b))))
+    n=len(words(allv)); em=allv.count("—")
+    if n and em/n*150>1: out.append((0,"EM_DASH_DENSITY",round(em/n*150,2)))
+    sl=[len(words(s)) for s in re.split(r"[.!?؟]+",allv) if s.strip()]
+    if len(sl)>5 and statistics.pstdev(sl)<4: out.append((0,"UNIFORM_RHYTHM",round(statistics.pstdev(sl),2)))
+    tri=len(re.findall(r"\w+, \w+,? and \w+",allv))
+    if n and tri/n*200>1: out.append((0,"TRICOLON_DENSITY",tri))
+    return out, n, round(n/wpm*60,1)
+if __name__=="__main__":
+    f=sys.argv[1]; lang=sys.argv[2] if len(sys.argv)>2 else "en"
+    if f.endswith((".yaml",".yml")):
+        import yaml; d=yaml.safe_load(open(f,encoding="utf-8")); beats=[b["vo"] for b in d["beats"]]
+    else: beats=[l.strip() for l in open(f,encoding="utf-8") if l.strip()]
+    issues,n,sec=lint(beats,lang)
+    for i in issues: print(i)
+    print(f"words={n} est_seconds@155wpm={sec}")
+```
+
+Test result: planted sample ("In today's fast-paced world, we delve into a tapestry... not just a tool, but a revolution") produced BAN x4, EM_DASH_DENSITY 4.84, TRICOLON_DENSITY 1. Worked examples: Examples 2, 4, 5 clean; Examples 1 and 3 (Arabic) flagged only UNIFORM_RHYTHM (pstdev 3.91 / 3.88, borderline, since short Arabic ellipsis-split lines are similar in length; accepted, fix by merging two lines or adding one 3-word sentence if QA agrees).
+
+Pipeline gating (director): (1) after Pass 3 run the structure validator (pct sum, but/therefore ratio >=60%, loops closed); (2) after Pass 5 run `ailint.py` until zero BAN; (3) after Pass 6 render TTS, write `audio.measured_s`, recompute totals, accept if within +-5% of target; (4) Pass 7 `severity: block` items must be zero; (5) Pass 8 pass criteria met, <=3 loops; (6) human approval on hook + title/thumbnail concept before any paid video generation.
+
+
+
+## 17. Five complete worked scripts (machine-readable beat format)
+
+All five parse as YAML (PyYAML 6.0.3) and were run through the lint in 16.12 [T]. **Facts in these examples are demonstrations of the format, not verified claims**: each carries `sources[]` with `status: pending`/`confidence`, and Pass 7 must clear them before production (the Mikimoto, Shaybah, Bose and fleet-size figures in particular are [K]). Durations are estimates at the stated WPM; replace with `audio.measured_s` after TTS.
+
+### 17.1 Example 1 - 45 s Arabic short (Gulf white language), loop ending
+
+Design notes: hook = contradiction + scale (أكبر من فرنسا / ولا مدينة) in 12 words; number appears on screen as Arabic-Indic digits with the spoken number written in words for TTS; one turn ("بس تحت هالرمل كان فيه سر") closes the loop opened by the hook; last line re-enters the first line for loop viewing; no CTA. Register: MSA nouns, Najdi-flavoured connectors (بس، فيه، هالرمل), no second dialect. [E5·V2 design; facts K]
+
+```yaml
+meta:
+  id: rub-al-khali-45s
+  language: ar
+  register: gulf-white          # MSA nouns/verbs, Najdi-flavoured connectors; no second dialect
+  format: short
+  aspect: "9:16"
+  target_runtime_s: 45
+  wpm_target: 144               # ~2.4 words/s, recalibrate after first 3 beats of TTS
+  word_budget: 100
+  tts: {engine: elevenlabs-v3, voice: "TBD native Saudi male", speed: 1.0, normalization: auto, language_code: ar}
+  captions: {burn_in: true, font: "IBM Plex Sans Arabic", max_words_per_caption: 4}
+sources:
+  - {id: s1, claim: "Rub' al Khali ~650,000 km2, largest continuous sand desert", confidence: low, status: pending}
+  - {id: s2, claim: "Shaybah field started production late 1990s", confidence: low, status: pending}
+  - {id: s3, claim: "Shaybah access road ~640 km", confidence: low, status: pending}
+loops:
+  - {id: L1, opened: b01, question: "why does nobody live there / what's under it", closed: b04}
+beats:
+  - id: b01
+    section: hook
+    vo: "فيه صحراء في السعودية أكبر من فرنسا كلها… وما فيها ولا مدينة."
+    vo_tashkeel: "فِيهْ صَحْرَاءْ فِي السُّعُودِيَّة أَكْبَرْ مِنْ فَرَنْسَا كُلِّهَا… وَمَا فِيهَا وَلَا مَدِينَة."
+    est_duration_s: 4.5
+    visual: {tool: ai_video, desc: "slow drone push over endless red dunes, no structures, golden hour", shot: {camera: forward-glide, duration_s: 4.5}}
+    on_screen_text: [{text: "أكبر من فرنسا", at_s: 1.2, style: big-pop-ar}]
+    sfx: [{name: wind-low, at_s: 0}]
+    music: {cue: "sparse oud + sub drone in", level_db: -24}
+    loop_open: L1
+  - id: b02
+    section: setup
+    vo: "اسمها الربع الخالي. حوالي ست مئة وخمسين ألف كيلومتر مربع… رمل، وبس."
+    est_duration_s: 6.0
+    visual: {tool: remotion, desc: "map of Arabia, Rub' al Khali polygon fills; France silhouette overlaid at scale, polygon larger", props: {overlay: france, label_ar: "٦٥٠ ألف كم²"}}
+    on_screen_text: [{text: "٦٥٠,٠٠٠ كم²", at_s: 2.5, style: number-pop}]
+    sources: [s1]
+  - id: b03
+    section: escalation
+    vo: "والحرارة فيها توصل فوق الخمسين في الصيف… والمطر؟ مرة بالسنين. وإذا تعطّلت سيارتك هنا… ما أحد يسمعك."
+    est_duration_s: 8.5
+    visual: {tool: ai_video, desc: "heat shimmer over dune crest, thermometer-style overlay rising", shot: {camera: static-macro, duration_s: 8.5}}
+    on_screen_text: [{text: "+٥٠°", at_s: 1.5, style: number-pop}]
+  - id: b04
+    section: turn
+    vo: "بس تحت هالرمل كان فيه سر. في آخر التسعينات بدأ الإنتاج من حقل الشيبة… في قلب هالفراغ."
+    est_duration_s: 7.0
+    visual: {tool: ai_image_motion, desc: "cutaway: cross-section of sand over dark oil reservoir, glowing seam, slow zoom", style_tokens: "flat cinematic, teal-amber"}
+    music: {cue: "swell + hit on 'سر'", level_db: -20}
+    loop_close: L1
+    sources: [s2]
+  - id: b05
+    section: escalation
+    vo: "والمشكلة؟ ما فيه طريق. فبنوا طريق طوله حوالي ست مئة وأربعين كيلومتر… وسط الكثبان."
+    est_duration_s: 7.0
+    visual: {tool: remotion, desc: "single line draws across dune map from highway to field, km counter ticks up", props: {counter_to: 640}}
+    on_screen_text: [{text: "٦٤٠ كم", at_s: 4.0, style: number-pop}]
+    sources: [s3]
+  - id: b06
+    section: payoff
+    vo: "يعني أكبر صحراء رملية متصلة في العالم… صارت من أهم نقاط الطاقة على الخريطة."
+    est_duration_s: 6.0
+    visual: {tool: ai_video, desc: "night aerial: lone lit facility glowing in the dark sea of dunes", shot: {camera: orbit, duration_s: 6}}
+  - id: b07
+    section: outro
+    vo: "وكل هذا… في صحراء ما فيها ولا مدينة."
+    est_duration_s: 3.5
+    visual: {tool: ai_video, desc: "same opening drone shot reversed, dunes only", shot: {camera: reverse-glide, duration_s: 3.5}}
+    note: "last line grammatically re-enters b01 for loop viewing; no CTA (shorts: retention > CTA)"
+```
+
+### 17.2 Example 2 - 60 s English short (explainer, energetic)
+
+Design notes: hook states a contradiction in 15 words, second beat gives the number (a quarter pressure, ~1,000 lb), then a but-turn (three layers), mechanism in 3 beats, a second-job twist, and a closing line that echoes the hook. 167 words ~ 60.7 s at 165 WPM. [E5·V2 design; facts need Pass 7]
+
+```yaml
+meta:
+  id: window-hole-60s
+  language: en
+  register: energetic
+  format: short
+  aspect: "9:16"
+  target_runtime_s: 60
+  wpm_target: 165
+  word_budget: 160
+  tts: {engine: elevenlabs, voice: TBD, speed: 1.0}
+sources:
+  - {id: s1, claim: "cruise-altitude outside pressure ~1/4 of sea level; cabin held at 6-8k ft equivalent", confidence: medium, status: pending}
+  - {id: s2, claim: "bleed hole in middle pane: pressure equalization, fail-safe, fog/frost drain", confidence: medium, status: pending}
+beats:
+  - id: b01
+    section: hook
+    vo: "That tiny hole in your airplane window is not a mistake. It's a safety system."
+    est_duration_s: 4.5
+    visual: {tool: stock_or_ai_video, desc: "extreme macro of airplane window, finger points to pin-sized hole, clouds behind"}
+    on_screen_text: [{text: "NOT A MISTAKE", at_s: 2.0, style: stamp}]
+  - id: b02
+    section: setup
+    vo: "At cruising altitude, the air outside is about a quarter of the pressure inside the cabin. So every window is being pushed outward with roughly a thousand pounds of force."
+    est_duration_s: 10.5
+    visual: {tool: remotion, desc: "cutaway diagram: cabin vs outside, arrows pushing on window, force counter", props: {counter_to: 1000, unit: lb}}
+    sources: [s1]
+  - id: b03
+    section: turn
+    vo: "So each window is really three layers. An outer pane. A middle pane. And a plastic shield that you can touch."
+    est_duration_s: 8.0
+    visual: {tool: remotion, desc: "exploded view slides apart into three labeled layers, one beat per layer"}
+  - id: b04
+    section: escalation
+    vo: "Here's the trick. The hole sits in the middle pane. It lets cabin air leak into the gap behind the outer pane."
+    est_duration_s: 8.5
+    visual: {tool: remotion, desc: "tiny particles flow through the hole into the gap, highlighted in orange"}
+    sources: [s2]
+  - id: b05
+    section: escalation
+    vo: "So the outer pane carries the entire load, on purpose. If it ever cracks, the middle pane is already in place to take over."
+    est_duration_s: 8.5
+    visual: {tool: remotion, desc: "outer pane glows blue under load; a crack animates; middle pane glows green and holds"}
+  - id: b06
+    section: turn
+    vo: "And the hole does a second job. It drains moisture so your window doesn't fog or frost between the panes."
+    est_duration_s: 7.5
+    visual: {tool: ai_video, desc: "close-up of window frosting at edges while center stays clear, time-lapse"}
+  - id: b07
+    section: payoff
+    vo: "Three layers. One tiny hole. Designed so a single broken window never becomes an emergency."
+    est_duration_s: 6.0
+    visual: {tool: remotion, desc: "the three layers snap together; green check overlay"}
+  - id: b08
+    section: outro
+    vo: "That hole isn't a flaw. It's the reason your window is a fail-safe, not a single point of failure."
+    est_duration_s: 6.0
+    visual: {tool: stock_or_ai_video, desc: "back to opening macro; camera pulls out to reveal sleeping passengers"}
+    note: "final line echoes b01 for loop viewing"
+```
+
+### 17.3 Example 3 - 8-min Arabic documentary-style (MSA): first 90 s written in full + outline
+
+Design notes: cold open is a scene (Al Jazeera rule: enrich the image, don't describe it), then a scale number, then the *turn* ("لا بسبب حرب... بل بسبب لؤلؤة")—Parker/Stone but-structure—then the setup, a four-station promise, and a second loop (why did price collapse if cultured pearls are real?). Narration kept calm: 166 words for ~88 s of beats including pauses (~1.9 words/s, below the 2.1 planning rate on purpose, because of image-led beats). The outline shows chapter windows, a re-hook at each chapter end, closing of both loops in chapter 4, callback in chapter 5, and no recap. [E5·V2 design; Gulf pearling facts K, verify with historical sources]
+
+```yaml
+meta:
+  id: pearl-collapse-8min
+  title_ar: "اللؤلؤة التي أسقطت اقتصاد الخليج"
+  language: ar
+  register: msa-doc-calm        # simple MSA syntax, short sentences; Gulf terms kept (النوخذة، الطواش، الغوص)
+  format: youtube-long
+  aspect: "16:9"
+  target_runtime_s: 480
+  wpm_target: 126               # ~2.1 words/s MSA calm doc; recalibrate on measured TTS
+  word_budget: 1000
+  structure: cold-open + 4 chapters (each = mini ABT) + callback
+  tts: {engine: TBD-A/B-test, voice: "MSA male, calm", speed: 1.0}
+sources:
+  - {id: s1, claim: "Gulf pearl fleet c.1907 ~4,500 boats, >70,000 men", confidence: low, status: pending, hint: "Lorimer Gazetteer 1908"}
+  - {id: s2, claim: "diver tools: nose clip (فطام) of turtle shell/bone, stone weight, basket", confidence: medium, status: pending}
+  - {id: s3, claim: "Mikimoto cultured pearls: first 1893; round pearls commercial ~1916", confidence: low, status: pending}
+  - {id: s4, claim: "Bahrain oil discovery 1932; Great Depression 1929", confidence: medium, status: pending}
+loops:
+  - {id: L1, opened: b04, question: "how did a Japanese pearl end Gulf pearling?", closed: ch4}
+  - {id: L2, opened: b07, question: "if cultured pearls are the same, why did price collapse?", closed: ch4}
+beats_full_first_90s:
+  - id: b01
+    section: cold_open
+    vo: "في صيف سنة ألف وتسعمئة وسبعة، وقف غوّاص بحريني على حافة قارب خشبي. وضع على أنفه قطعة صغيرة من عظم السلحفاة. وربط حجرًا بقدمه. ثم قفز."
+    vo_tashkeel: "فِي صَيْفِ سَنَةِ أَلْفٍ وَتِسْعِمِئَةٍ وَسَبْعَة، وَقَفَ غَوَّاصٌ بَحْرَيْنِيٌّ عَلَى حَافَّةِ قَارِبٍ خَشَبِيّ. وَضَعَ عَلَى أَنْفِهِ قِطْعَةً صَغِيرَةً مِنْ عَظْمِ السُّلَحْفَاة. وَرَبَطَ حَجَرًا بِقَدَمِهِ. ثُمَّ قَفَز."
+    est_duration_s: 11.5
+    visual: {tool: ai_video, desc: "period-accurate wooden boom at dawn, weathered diver, nose clip close-up, rope tied to ankle, jump (back view)", style_tokens: "desaturated sepia-teal, 35mm grain, handheld", shot: {duration_s: 11.5, cuts: 3}}
+    sfx: [{name: "waves, creaking wood, rope", at_s: 0}]
+    music: {cue: "solo oud, sparse, -26 dB", level_db: -26}
+    sources: [s2]
+  - id: b02
+    section: cold_open
+    vo: "ثلاثون ثانية في العتمة. ربما دقيقتان. يجمع المحار بيديه. ثم يشدّ الحبل، فيسحبه رفيقه إلى السطح. ثم يعيد الكرّة… عشرات المرات في اليوم."
+    est_duration_s: 11.0
+    visual: {tool: ai_video, desc: "underwater murk, hands scooping oysters into basket, rope pulled taut, bubbles ascend; cut to hands hauling rope"}
+    on_screen_text: [{text: "٣٠ ثانية – دقيقتان", at_s: 1.0, style: lower-third-ar}]
+    sfx: [{name: "muffled underwater, heartbeat", at_s: 0}]
+  - id: b03
+    section: cold_open
+    vo: "في ذلك العام، كان في الخليج نحو أربعة آلاف وخمسمئة قارب. وعلى متنها أكثر من سبعين ألف رجل، يفعلون الشيء نفسه."
+    est_duration_s: 10.0
+    visual: {tool: remotion, desc: "map of Gulf coast; hundreds of small boat dots populate; counter 4,500 boats / 70,000 men", props: {counter_boats: 4500, counter_men: 70000}}
+    on_screen_text: [{text: "٤٥٠٠ قارب", at_s: 2}, {text: "+٧٠٬٠٠٠ رجل", at_s: 6}]
+    sources: [s1]
+  - id: b04
+    section: hook_turn
+    vo: "وبعد ثلاثين سنة، كاد كل هذا يختفي. لا بسبب حرب. ولا بسبب كارثة طبيعية. بل بسبب لؤلؤة… صنعها رجل في اليابان."
+    est_duration_s: 11.5
+    visual: {tool: ai_image_motion, desc: "boats dissolve into empty harbour; final shot: a single round white pearl on dark velvet, slow push-in"}
+    music: {cue: "drone swell, hit on 'لؤلؤة'", level_db: -20}
+    loop_open: L1
+  - id: b05
+    section: setup
+    vo: "لكي نفهم كيف حدث ذلك، علينا أن نعرف أولًا ماذا كانت تعني هذه اللؤلؤة. لم تكن زينة فقط. كانت المال، وكانت العمل. وكانت الدَّيْن الذي يربط الغوّاص بالنوخذة طوال عمره."
+    est_duration_s: 17.0
+    visual: {tool: ai_image_motion, desc: "three-panel slow reveal: pearl merchant's scale and cloth; ledger book with debts; nawkhatha (captain) at the stern", style_tokens: "same as b01"}
+    on_screen_text: [{text: "اللؤلؤ = مال · عمل · دَيْن", at_s: 8, style: kinetic-ar}]
+  - id: b06
+    section: promise
+    vo: "في هذه الحلقة، سنتبع اللؤلؤة في أربع محطات. القاع. ثم السوق. ثم المختبر الياباني. ثم لحظة الانهيار."
+    est_duration_s: 13.0
+    visual: {tool: remotion, desc: "four-station horizontal route line with icons (shell, scales, flask, falling chart) lighting in sequence", props: {stations: [القاع, السوق, المختبر, الانهيار]}}
+  - id: b07
+    section: re_hook
+    vo: "لكن قبل أن نبدأ، اسأل نفسك سؤالًا واحدًا. إذا كانت اللؤلؤة المزروعة حقيقية مثل الطبيعية… فلماذا انهار السعر كله؟"
+    est_duration_s: 14.0
+    visual: {tool: ai_image_motion, desc: "two pearls side by side, indistinguishable; price tag numbers falling off one"}
+    music: {cue: "bed continues, silence 0.6 s before the question", level_db: -24}
+    loop_open: L2
+    note: "CLAIM: cultured pearls are real pearls (grown in oyster) - verify wording; difference = no natural nucleus formation by chance"
+outline_remaining:
+  - {ch: 1, title: "القاع", t: "1:30-3:00", beats: "a day on a boom: النهّام (singer), السيّب (rope-puller), the season (June-Sept), physical cost; BUT diver is in debt to nawkhatha, THEREFORE cannot leave", reveal: "advance-loan (سلفة) system", rehook: "end: 'والمشتري الذي ينتظرهم على الشاطئ لا يهتم بكل هذا.'"}
+  - {ch: 2, title: "السوق", t: "3:00-4:30", beats: "الطواش grades pearls (size, shape, lustre); Bombay/Paris trade; price depends on a distant rich buyer; BUT prices rely on 'natural = rare' belief, THEREFORE any rival supply is lethal", rehook: "'وفي اليابان، كان رجل اسمه ميكيموتو يحاول شيئًا مجنونًا.'"}
+  - {ch: 3, title: "المختبر", t: "4:30-6:00", beats: "Mikimoto: irritant nucleus inside oyster; first success 1893; round pearls scaled ~1916; skeptics (Paris jewelers) vs reveal; Remotion price-vs-supply chart", rehook: "'ثم جاءت سنة ألف وتسعمئة وتسع وعشرين.'"}
+  - {ch: 4, title: "الانهيار", t: "6:00-7:20", beats: "Depression collapses luxury demand + cultured supply; prices fall; boats idle; debt remains; closes L1 and L2 (the market valued scarcity, not chemistry)", climax_line: "'لم تكن اللؤلؤة هي التي تغيّرت. تغيّر الشيء الوحيد الذي كان يمنحها قيمتها: الندرة.'"}
+  - {ch: 5, title: "ما بعد البحر", t: "7:20-8:00", beats: "oil (Bahrain 1932) replaces pearl economy; callback to diver's nose clip in a museum case; final image: the same dive spot, a drilling platform; no recap; one-line forward hook", cta: "single soft CTA <=8 s"}
+```
+
+### 17.4 Example 4 - 30 s product ad (UGC: Hook -> Problem -> Demo -> Proof -> CTA)
+
+Design notes: fictional product; every claim is flagged for substantiation; demo is written as a list of ACTIONS (guideline: demos are shot lists, not descriptions); product visible by ~8 s; 71 words ~ 27.5 s at 155 WPM plus pauses; three alternative hooks for A/B (produce 3-5 hook variants over one body). [E5·V3 per UGC guides]
+
+```yaml
+meta:
+  id: hotbox-ugc-30s
+  language: en
+  register: ad-ugc
+  format: ad
+  aspect: "9:16"
+  target_runtime_s: 30
+  wpm_target: 160
+  word_budget: 72
+  framework: UGC Hook-Problem-Demo-Proof-CTA
+  product: "FICTIONAL 'Hotbox Mini' self-heating lunch box (placeholder; replace brand + substantiate every claim)"
+  legal: {claims_requiring_substantiation: [b03_still_steaming, b04_90_days], disclosure: "#ad if sponsored"}
+beats:
+  - id: b01
+    section: hook
+    vo: "Stop eating cold lunch at your desk."
+    est_duration_s: 2.5
+    visual: {tool: ugc_live_or_ai_avatar, desc: "creator holds up sad, congealed lunch; deadpan face, bright window light"}
+    on_screen_text: [{text: "COLD LUNCH AGAIN?", at_s: 0.3, style: sticker}]
+  - id: b02
+    section: problem
+    vo: "I used to microwave the same sad leftovers every day, and half the time the middle was still ice cold."
+    est_duration_s: 5.5
+    visual: {tool: ugc_live, desc: "quick cuts: office microwave queue, fork poking frozen center, grimace"}
+    sfx: [{name: microwave-beep, at_s: 3.0}]
+  - id: b03
+    section: demo
+    vo: "This is the Hotbox Mini. I pack it at seven a.m., press this button once, and at one o'clock... look. Still steaming."
+    est_duration_s: 9.0
+    visual: {tool: ugc_live, desc: "ACTIONS: lid open, food in, button press (close-up), time-lapse clock 7:00 to 1:00, lid lifted with steam visible"}
+    on_screen_text: [{text: "7:00 AM -> 1:00 PM", at_s: 4.0, style: label}]
+  - id: b04
+    section: proof
+    vo: "Ninety days in, it's survived my bag, my commute, and the dishwasher."
+    est_duration_s: 5.0
+    visual: {tool: ugc_live, desc: "bag toss, commute montage, dishwasher rack; star-rating screenshot overlay (only if real)"}
+  - id: b05
+    section: cta
+    vo: "Link's below. Use code LUNCH15 for fifteen percent off."
+    est_duration_s: 4.5
+    visual: {tool: ugc_live, desc: "creator points down at link sticker; product in hand"}
+    on_screen_text: [{text: "CODE: LUNCH15 - 15% OFF", at_s: 1.0, style: end-card}]
+notes:
+  hook_variants: ["Your lunch break shouldn't taste like leftovers.", "POV: your coworker's lunch smells better than yours.", "I stopped microwaving lunch. Here's why."]
+  budget_check: "~66 words; product visible by 8 s (b03); single CTA"
+```
+
+### 17.5 Example 5 - 3-min animated explainer (Remotion-led)
+
+Design notes: Problem -> Stakes -> Mechanism -> Twist (limits) -> Payoff -> Callback; the opening loop (how can anti-sound erase noise?) closes at b05 exactly when music drops out for the word "Silence"; the twist (why voices get through) opens a second loop that is closed by the passive/active split; consistent colour semantics (cyan = noise, magenta = anti-noise, white = silence) so the visuals teach without VO; Veritasium-style misconception is replaced by the intuitive-but-wrong idea "block it with foam". 374 words ~ 145 s at 155 WPM, ~162 s with beat pauses, ~170 s with end card. [E5·V2 design; facts need Pass 7]
+
+```yaml
+meta:
+  id: anc-explainer-3min
+  title: "How Noise-Cancelling Headphones Create Silence"
+  language: en
+  register: explainer          # warm, curious, contractions, mean sentence ~11 words
+  format: explainer
+  aspect: "16:9"
+  target_runtime_s: 180
+  wpm_target: 155
+  word_budget: 400   # measured draft = 374 words; est 162 s + ~12 s breaths/end card; if TTS render < 170 s add ~40 words to b10-b12
+  structure: Problem -> Stakes -> Mechanism -> Twist(limits) -> Payoff -> Callback
+  style_tokens: "flat vector, deep navy bg #0B1B3A, cyan #19D3F3 = noise, magenta #FF4DA6 = anti-noise, white = silence; soft grain"
+  tools_default: remotion
+  tts: {engine: elevenlabs, voice: TBD, speed: 1.0}
+sources:
+  - {id: s1, claim: "ANC: mic -> inverted-phase signal -> speaker = destructive interference", confidence: high, status: pending}
+  - {id: s2, claim: "works best on steady low-frequency noise; passive isolation handles highs", confidence: high, status: pending}
+  - {id: s3, claim: "sound ~343 m/s = ~34 cm per ms", confidence: high, status: pending}
+  - {id: s4, claim: "Bose conceived idea on a 1978 flight (anecdote)", confidence: low, status: pending}
+  - {id: s5, claim: "WHO: ~1.1 billion young people at risk of hearing loss from unsafe listening", confidence: medium, status: pending}
+  - {id: s6, claim: "typical airliner cabin noise ~80-85 dB", confidence: medium, status: pending}
+loops:
+  - {id: L1, opened: b01, question: "how can a sound that doesn't exist erase noise?", closed: b05}
+  - {id: L2, opened: b08, question: "why do voices still get through?", closed: b09}
+beats:
+  - {id: b01, section: hook, vo: "Right now, headphones are playing a sound that isn't in any song. Not music. Anti-sound. A signal built to erase the noise around you before you hear it.", est_duration_s: 11, visual: {tool: remotion, desc: "cyan jagged waveform fills screen; magenta mirrored waveform slides in; both flatten to a white line", props: {wave: sine-mix}}, on_screen_text: [{text: "ANTI-SOUND", at_s: 4, style: kinetic}], loop_open: L1}
+  - {id: b02, section: stakes, vo: "On a plane, engines hum at about eighty-five decibels for hours. So you crank the music to drown them out. And that habit is how hearing gets damaged.", est_duration_s: 11, visual: {tool: ai_image_motion, desc: "passenger in dim cabin, volume bar creeping up in corner; dB meter 85", style: tokens}, sources: [s6]}
+  - {id: b03, section: stakes, vo: "The World Health Organization estimates over a billion young people risk hearing loss from unsafe listening. Quieter surroundings mean you can listen at lower volume.", est_duration_s: 11, visual: {tool: remotion, desc: "counter climbs to 1.1 billion with ear icon; caption source: WHO"}, sources: [s5]}
+  - {id: b04, section: problem, vo: "You can't just block a deep rumble with foam. Low sounds are long waves, meters from peak to peak, and they slide through thin material. So engineers tried something stranger. Don't block the wave. Cancel it.", est_duration_s: 15, visual: {tool: remotion, desc: "long cyan wave passes through a foam wall unchanged; wall gets a red X; text: CANCEL IT"}, sources: [s2]}
+  - {id: b05, section: mechanism, vo: "Sound is a pressure wave. Peaks of high pressure, valleys of low. Now add a second wave, the exact mirror image. Every peak meets a valley. Together, they flatten into a straight line. Silence.", est_duration_s: 15, visual: {tool: remotion, desc: "two sine waves overlay; sum drawn live below, goes flat; ear icon relaxes", props: {phase_deg: 180}}, sources: [s1], loop_close: L1, music: {cue: "all music drops out for 'Silence'", level_db: -40}}
+  - {id: b06, section: mechanism, vo: "Inside each ear cup, a tiny microphone listens to the room. A chip flips that signal upside down. And a speaker plays the flipped version, millionths of a second later, right beside your ear.", est_duration_s: 15, visual: {tool: remotion, desc: "headphone cutaway: mic dot -> chip box (flip arrow) -> speaker; signal pulse travels along path", props: {path: [mic, chip, speaker]}}, sources: [s1]}
+  - {id: b07, section: mechanism, vo: "Timing is everything. Sound travels about thirty-four centimeters every millisecond. If the anti-wave arrives late, it doesn't cancel anything. It adds noise. So the chip has to react in microseconds.", est_duration_s: 15, visual: {tool: remotion, desc: "stopwatch + ruler (34 cm per ms); late magenta wave shifted right -> sum gets bigger, flashes red; aligned -> flat green"}, sources: [s3]}
+  - {id: b08, section: twist, vo: "But here's the catch. This works on steady, predictable sound, like engines, fans and air conditioners. A sudden clap, or a voice, changes too fast to predict. The headphones can't flip it in time.", est_duration_s: 15, visual: {tool: remotion, desc: "steady hum wave = fully cancelled; spiky speech wave passes through partly intact", props: {compare: [steady, spiky]}}, sources: [s2], loop_open: L2}
+  - {id: b09, section: mechanism, vo: "So the work is split. Electronics erase the low hum. The ear cushions, plain foam and plastic, block the sharp, high sounds. Two completely different tricks, one quiet moment.", est_duration_s: 13, visual: {tool: remotion, desc: "frequency spectrum bar: left (low) painted magenta = ANC, right (high) painted white = cushions; overlap in middle", props: {split_hz: 1000}}, loop_close: L2, sources: [s2]}
+  - {id: b10, section: mechanism, vo: "Better models use two microphones. One outside predicts the noise. One inside checks the result and corrects the error. Engineers call that hybrid.", est_duration_s: 11, visual: {tool: remotion, desc: "earcup cutaway with outer mic (feed-forward) and inner mic (feedback) loops animated, label HYBRID"}}
+  - {id: b11, section: history, vo: "The idea is older than most gadgets. The story goes that engineer Amar Bose sketched a circuit on a flight in nineteen seventy-eight, annoyed by the roar.", est_duration_s: 11, visual: {tool: ai_image_motion, desc: "1970s airplane seat, napkin sketch of circuit with pen", style: tokens}, sources: [s4], note: "anecdote - label 'the story goes'; drop if fact-check fails"}
+  - {id: b12, section: payoff, vo: "Which leads to the surprise. In a quieter bubble, you don't need to turn the volume up. Less volume, less strain on your ears. The silence isn't a luxury. It's protection.", est_duration_s: 13, visual: {tool: remotion, desc: "volume dial turns down while sound-quality bar stays; ear icon shows green shield"}}
+  - {id: b13, section: outro, vo: "Silence isn't the absence of sound. It's sound, perfectly opposed.", est_duration_s: 6, visual: {tool: remotion, desc: "callback to b01 waveforms: cyan + magenta meet, flatten to white line, fade to end card"}, note: "callback; no recap, no 'thanks for watching'; end card 3 s with one next-video suggestion"}
+notes:
+  lint: "no em dashes in VO; contractions on; max 1 'But here's the catch' pivot"
+```
+
+
+## 18. Updated decision rules from the second pass
+
+- If the first 7 s do not visibly deliver the thumbnail/title promise, move the strongest proof shot to second 0 (C-01-006).
+- If the video is >6 min and no re-engagement beat exists at ~3:00 and ~6:00, add a twist, side story, or new stake there (C-01-004, C-01-005).
+- If a hook is generic, run Kallaway's three steps: state the topic with one surprising fact, add a "But" line, then a contrary snapback (C-01-009).
+- If the topic has a common misconception, open with it and make the viewer commit to the wrong answer first (C-01-011).
+- If a script has no source list, it fails QA; publish a sources list or on-screen citations (Kurzgesagt sourcesheet; Al Daheeh end-of-episode sources) (C-01-012, C-01-021).
+- If recording an Arabic VO with a human, have the writer present and dictate/read the script aloud (C-01-021, C-01-023).
+- If the Arabic TTS engine mispronounces a word twice, add tashkeel/respelling for that word only; do not diacritize the whole script (C-01-017).
+- If TTS duration differs from the plan by >5%, change words (not speed); speed sliders are not exact inverses (C-01-014).
+- If ad hook rate is unknown, produce 3-5 hook variants over one body and let the platform decide (C-01-025).
+
+## 19. Gaps and unverified (read before relying on this file)
+
+1. **MrBeast handbook**: the PDF text was not read (Scribd/PDF Room copies exist, authenticity unconfirmed); numbers come from three summaries (Scrivner, DailyCMO, Chewning). Treat as E5 defaults.
+2. **Kallaway**: only a third-party transcript summary was read; results (e.g. 8M views) are the creator's own claims.
+3. **Galloway / Colin & Samir**: read edited compilation transcripts, not primary episodes; no Colin & Samir interview specifically about scripting was found. The vidIQ "Galloway viral formula" episode was not opened.
+4. **Johnny Harris**: only podcast summaries (Perell "How I Write") were found; the Recapio page was closed (service ended 2026-12-01). **Lemmino**: nothing usable found. **Vox**: no primary source read. **Veritasium**: one Scientific American profile; TEDx talk not retrieved.
+5. **Reddit** (r/NewTubers, r/PartneredYoutube, r/Screenwriting, r/copywriting, r/editors): searches returned no Reddit threads; no community evidence is included. This is a real hole in the brief.
+6. **Arabic words-per-minute**: still no authoritative MSA-vs-Gulf figure; Aldholmi PDF could not be parsed by the fetch tool, so the ~4.5 syllables/s baseline comes from search-result text. All Arabic WPM values are derived defaults (K) and must be calibrated per voice.
+7. **Thmanyah**: the blog page fetch returned HTTP 429; the audio-vs-visual writing advice is from search text. No Thmanyah documentary-narration analysis was found. **Al Daheeh**: language-register facts rely on one book review and one interview; the writers' workshop details are from a search summary; "Egyptian dialect" is the show's colour, not a guide for Gulf output.
+8. **White language (اللغة البيضاء)** usage on Saudi YouTube: no empirical study found; the register decision rule is practitioner heuristic (E5).
+9. **Habibi** preprint compares ElevenLabs v3 alpha (2026 preprint, authors' own model); engine versions have since changed (V3). Re-test engines before committing.
+10. **Structures** (Pixar Story Spine, AIDA, PAS, 3-act percentages, ad percentages): from memory/convention [K] except Story Circle (fetched). Percentages in Section 4 are planning defaults, not measured optima.
+11. **Retention numbers** (>=60% at 30 s, ~30% APV): vendor-sample (vidIQ) data; YouTube does not publish universal benchmarks. Use your own channel baseline.
+12. **Fetched sources count**: 22 pages fetched in full or part this session (plus ~35 search result pages read as snippets). This is below the project's >=20 independent *fetched* sources only by a thin margin and several fetches were summaries; flagged honestly.
+13. **Arabic TTS engines tested**: none (no TTS tool in this container). All TTS advice is from provider docs/papers, not listening tests. [T] status only for the lint script.
+14. Worked-example facts (Rub' al Khali area/road, pearl fleet, Mikimoto dates, Bose anecdote, window pressure force, WHO figure) are [K] and flagged `pending` in `sources[]`.
+
+## 20. Sources added in the second pass (fetched unless marked "snippet")
+
+- MrBeast handbook summary (Scrivner): https://www.danielscrivner.com/how-to-succeed-in-mrbeast-production-summary/
+- MrBeast handbook summary (DailyCMO): https://blog.dailycmo.net/mrbeast-employee-handbook/
+- Hook frameworks (Kallaway transcript summary): https://sozai.app/transcript/create-hooks-better-than-99-percent-people/index.md
+- Colin & Samir / creator panel compilation: https://thetranscriptdesk.substack.com/p/the-youtube-playbook-in-37-minutes
+- Paddy Galloway edited transcript: https://thetranscriptdesk.substack.com/p/the-new-rules-of-youtube-2025-edited
+- Kurzgesagt process page: https://kurzgesagt.org/youtube/
+- Scientific American on Derek Muller: https://www.scientificamerican.com/article/how-youtube-star-derek-muller-of-veritasium-is-challenging-scientific/
+- vidIQ retention benchmarks: https://vidiq.com/blog/post/increase-audience-retention-youtube/
+- StudioBinder YouTube script format: https://studiobinder.com/blog/script-writing-on-youtube
+- StudioBinder Story Circle: https://studiobinder.com/blog/dan-harmon-story-circle
+- Typecast WPM and measured TTS example: https://typecast.ai/learn/words-per-minute-voice-over-script-length/
+- UGC script structure: https://runneth.com/blog/how-to-write-ugc-ad-scripts
+- Reuters Institute on AI prose markers: https://reutersinstitute.politics.ox.ac.uk/news/how-ai-generated-prose-diverges-human-writing-and-why-it-matters
+- Sestek/Knovvu Arabic TTS best practices: https://docs.sestek.com/docs/arabic-voices-best-practices
+- Microsoft Azure Arabic diacritic prediction: https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/azure-ai-voices-in-arabic-improved-pronunciation/4360306
+- ElevenLabs numbers/normalization help: https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/why-are-numbers-dates-symbols-and-acronyms-not-properly-pronounced-or-spoken-in-the-correct-language
+- Habibi (arXiv 2601.13802): https://arxiv.org/html/2601.13802v2
+- Al Daheeh interview (e3lam): https://www.e3lam.com/708581/
+- Al Daheeh (Al Bayan): https://www.albayan.ae/news/uae/dubai/1000397
+- Al Daheeh book review (Shorouk): https://www.shorouknews.com/news/view.aspx?cdate=26112021&id=ed5a2a0e-ec5e-416c-a1e9-648e37dabb40
+- Al Jazeera Institute, documentary voice-over: https://institute.aljazeera.net/ar/ajr/article/449
+- Thmanyah blog "الصوت في مواجهة الصورة" (snippet only, fetch 429): https://thmanyah.com/post/1753_1jhggnmybp
+- Leiden thesis on white language, Qassim (snippet): https://scholarlypublications.universiteitleiden.nl/access/item%3A3570492/view
+- Aldholmi et al. Interspeech 2021 (PDF unreadable via fetch; snippet): https://faculty.ksu.edu.sa/sites/default/files/aldholmi_etal21_interspeech.pdf
+- Scribd/PDF Room copies of the MrBeast PDF (seen in search, NOT read): https://www.scribd.com/document/771653234/How-to-Succeed-in-MrBeast-Production-PDF-Room-1
+- Johnny Harris on Perell "How I Write" (snippet): https://castbox.fm/episode/Johnny-Harris%3A-Master-Storytelling-on-YouTube-|-How-I-Write-id5563709-id787324282

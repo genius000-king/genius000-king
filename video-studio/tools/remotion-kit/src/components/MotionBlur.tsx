@@ -12,7 +12,10 @@ export const MotionBlur: React.FC<{samples?: number; shutterAngle?: number; disa
   const {width, height} = useVideoConfig();
   return (
     <HtmlInCanvasMotionBlur width={width} height={height} samples={samples} shutterAngle={shutterAngle}
-      disabled={disabled} disabledInPreview>
+      disabled={disabled} disabledInPreview
+      // IMPORTANT: the output <canvas> is non-positioned by default, so position:absolute siblings (e.g. a Backdrop AbsoluteFill)
+      // paint OVER it and the blurred content looks like it vanished. Make the canvas positioned.
+      style={{position: 'absolute', left: 0, top: 0}}>
       {children}
     </HtmlInCanvasMotionBlur>
   );

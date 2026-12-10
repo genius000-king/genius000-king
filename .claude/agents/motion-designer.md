@@ -9,7 +9,7 @@ You are the studio's **motion-designer**, working under the `studio-director` (t
 inputs, outputs, acceptance check, budget). Work only inside the project folder you are given.
 
 ## First
-Load and follow these skills: `motion-design-code`, `color-typography` (in `.claude/skills/`).
+Load and follow these skills: `motion-design-code`, `color-typography`, `cartoon-animation` (in `.claude/skills/`).
 Deeper evidence lives in `video-studio/research/` — the skill tells you which section; read it when unsure.
 
 ## Contract

@@ -1,6 +1,58 @@
 # 02 — Directing & Cinematic Language (live action, 3D/CG, AI video, motion graphics)
 
-Status note on provenance: AI-prompt-vocabulary sections were verified against fetched/searched Google (Vertex/DeepMind Veo), Runway and third-party Sora 2 guides (Dec 2026). Craft numbers (focal lengths, ratios, Kelvin, speeds, durations) come from standard cinematography practice (Mascelli, Brown, Block, Katz, StudioBinder-type references) and are marked with confidence: [H] = industry-consensus, [M] = common convention with variance, [L] = heuristic/author synthesis for AI pipelines. I did not fetch every book/site listed in the brief; sources listed at the end are split into "fetched/searched" and "canonical references relied on from knowledge (not re-fetched)". Treat [L] items as hypotheses to A/B test.
+Provenance and tagging (second pass, 2026-12). Tags follow `00-methodology/RESEARCH-METHOD.md`: `[T|E1..E5|K·V1..V3(·YYYY-MM)]`. Legacy tags in the body (written in pass 1) convert as: `[H]` = E4·V1, `[M]` = E5, `[L]` = K (hypothesis, A/B test before use). Any number in sections 1-19 with no inline tag is pass-1 background knowledge = **K** unless it appears in the Key-claims table (section 0) or in sections 21-23, where tags are inline. Pass 2 fetched/searched (Dec 2026): Google Veo/Vertex guides, OpenAI Sora 2 cookbook, Kling and Luma and Runway docs, StudioBinder (shot sizes, movements, focal length, lighting ratios, vertical drama), Cutting et al. (PMC), Cinemetrics, ARRI/ASC/Frame.io/NoFilmSchool DP material, platform safe-zone guides, Blender API docs. Several primary pages (ASC full articles, Filmmaker Magazine, O'Reilly Block chapter, Britannica) returned 403/empty; those facts are taken from search snippets and marked E5.
+
+---
+
+## 0. Key claims
+
+| ID | Claim | Value | Tag | Source |
+|---|---|---|---|---|
+| C-02-001 | Horizontal FOV, 36 mm sensor, 24 mm lens | 73.7 deg (computed 2*atan(36/(2f))) | [T·V1·python3] | computed, scratchpad fov.py; formula standard |
+| C-02-002 | Horizontal FOV, 36 mm sensor, 35 mm lens | 54.4 deg | [T·V1·python3] | computed |
+| C-02-003 | Horizontal FOV, 36 mm sensor, 50 mm lens | 39.6 deg | [T·V1·python3] | computed |
+| C-02-004 | Horizontal FOV, 36 mm sensor, 85 mm lens | 23.9 deg (135 mm = 15.2 deg, 14 mm = 104.3 deg) | [T·V1·python3] | computed |
+| C-02-005 | Vertical FOV on 16:9 crop of 36 mm sensor (24/35/50/85 mm) | 45.7 / 32.3 / 22.9 / 13.6 deg | [T·V1·python3] | computed |
+| C-02-006 | Blender camera `sensor_width` default | 36 mm; `sensor_fit` AUTO/HORIZONTAL/VERTICAL; `dof_distance` = focus distance | [E2·V2·2026-12] | https://docs.blender.org/api/5.3/bpy.types.Camera.html |
+| C-02-007 | Blender f-stop property path used in this repo | `camera.data.dof.aperture_fstop` (not executed; bpy not installed in this container) | [E5·V2] | /home/user/genius000-king/video-studio/tools/blender/studio_bpy.py:451 |
+| C-02-008 | 180 deg shutter exposure at 24 fps | 1/48 s (=1/(2*fps)) | [T·V1·python3] | computed; also Sora cookbook prompt snippet "180 deg shutter" https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide |
+| C-02-009 | Lighting ratio to stops (fill = 1) | 1 stop = 2:1, 2 = 4:1, 3 = 8:1; 1:1 flat; 4:1 dramatic; 8:1 noir/horror | [E4·V1·2026-12] | https://www.studiobinder.com/blog/lighting-ratios/ ; https://nofilmschool.com/2017/05/understanding-lighting-ratios-what-are-they-and-why-do-they-matter ; https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80022816 |
+| C-02-010 | ASC ratio formula is (key+fill):fill with fill = 1 | e.g. key f/8, fill f/4 = 4:1 | [E5·V1] | https://www.studiobinder.com/blog/lighting-ratios/ |
+| C-02-011 | Hollywood mean shot length trend, 160 films 1935-2010 | ~10 s in 1930s-40s to under 4 s after 2000; linear r = -.75 | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-012 | Extreme ASL values in that sample | longest 26.2 s (The Seven Year Itch 1955), shortest 2.2 s (Rocky IV 1985) | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-013 | Decline in shot length reliable in all five genres (action, adventure, animation, comedy, drama), r < -.55; PMC text gives no genre means | no per-genre ASL available from this source | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-014 | Shot-duration series approaches 1/f (fractal) pattern after ~1960; action closest to 1/f, then adventure, animation, comedy, drama | qualitative | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC5849648 ; https://www.psychologicalscience.org/observer/the-science-of-hollywood-blockbusters-2 |
+| C-02-015 | Extreme-fast example: Quantum of Solace ASL | 1.7 s | [E5·V1] | https://cinemetrics.uchicago.edu/article/616e7ecc-7915-4768-b84d-7dec79aa77c2 (via search snippet) |
+| C-02-016 | Salt caveat: ASL hides spread (same mean, different distribution); ASL = runtime / shots; Ace Ventura ASL 4.7 s, median 2.7 s | use median + distribution | [E5·V1] | Cinemetrics (Salt) https://cinemetrics.uchicago.edu/article/5dcb488e-0f5c-4a5c-824b-a052518861ba (search snippet) |
+| C-02-017 | Murch rule of six weights | emotion 51, story 23, rhythm 10, eye-trace 7, 2D plane 5, 3D space 4 (%) | [E4·V1] | https://studiobinder.com/blog/walter-murch-rule-of-six ; https://nofilmschool.com/2016/11/6-rules-good-cutting-according-oscar-winning-editor-walter-murch ; https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80022510/Murch+s+Rule+of+Six |
+| C-02-018 | Shot size body cutoffs | MWS knees up, cowboy mid-thigh, MS waist, MCU chest, CU face | [E4·V1] | https://www.studiobinder.com/blog/ultimate-guide-to-camera-shots/ ; https://runway.com/resources/ai-camera-prompts (CU shoulders up, MS waist up) |
+| C-02-019 | Focal-length category boundaries disagree between StudioBinder pages | wide 23-35 (also 14-35), standard 35-55 (also 35-70), telephoto >70 | [E5·V1] | https://www.studiobinder.com/blog/focal-length-camera-lenses-explained/ |
+| C-02-020 | Long lens compresses space and flattens faces; wide lens exaggerates approach speed and reduces perceived shake | qualitative | [E4·V1] | https://www.studiobinder.com/blog/focal-length-camera-lenses-explained/ ; Veo guide https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide |
+| C-02-021 | Camera-move meanings (push-in tension/intimacy; pull-out isolation/reveal; tilt scale/awe; whip pan energy; arc dynamism; handheld raw) | qualitative | [E4·V1] | https://www.studiobinder.com/blog/different-types-of-camera-movements-in-film/ ; Runway camera terms |
+| C-02-022 | Sora 2 API durations and sizes | seconds "4","8","12","16","20" (default 4); sora-2: 720x1280/1280x720; sora-2-pro adds 1792x1024, 1080x1920, 1920x1080 | [E2·V3·2026-12] | https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide |
+| C-02-023 | Sora 2: one clear camera move per shot; one camera setup + one action + one lighting recipe per shot block; shorter clips followed more reliably; timecoded shots allowed | rule | [E2·V3·2026-12] | same |
+| C-02-024 | Veo 3.1 clip lengths and formula | 4/6/8 s; 720p/1080p; 16:9 or 9:16; [Cinematography]+[Subject]+[Action]+[Context]+[Style&Ambiance]; audio via `SFX:` and `Ambient noise:`; dialogue in quotes; timestamp prompts `[00:00-00:02]` | [E2·V3·2026-12] | https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1 |
+| C-02-025 | Veo/Vertex: audio in separate sentences; avoid "no X", describe wanted instead / use negative-prompt field | rule | [E2·V3·2026-12] | https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide |
+| C-02-026 | Kling official formula and limits | Subject + Subject Movement + Scene + (Camera Language + Lighting + Atmosphere); 5 or 10 s; 16:9, 9:16, 1:1; keep visuals simple; numbers handled poorly | [E2·V3·2026-12] | https://kling.ai/quickstart/text-to-video-prompt-guide |
+| C-02-027 | Kling 3.0 (third-party doc): up to 6 shots per output, up to 15 s, label shots, consistent character labels, I2V prompt describes only change | rule | [E5·V3·2026-12] | https://blog.fal.ai/kling-3-0-prompting-guide |
+| C-02-028 | Seedance 2.0 grammar (third-party): 8 ordered elements; Shot 1/2/3 labels; one movement type per shot; constraints last; 15 s max (2.5: 30 s); 21:9 to 9:16; 480-1080p | rule | [E5·V3·2026-12] | https://runway.com/resources/seedance-2-0-prompt-guide |
+| C-02-029 | Luma Ray-2 API | models ray-2 / ray-flash-2; 540p-4k; "5s" examples; camera via language ("camera orbit left"); keyframes frame0/frame1; camera_motion list endpoint | [E2·V3·2026-12] | https://docs.lumalabs.ai/docs/video-generation |
+| C-02-030 | Runway: pair every move with speed word or timing ("slow dolly push-in over 4 seconds"); no default speed; order = size, angle, move, subject, lens, light | rule | [E2·V3·2026-12] | https://runway.com/resources/ai-camera-prompts |
+| C-02-031 | TikTok 9:16 safe margins (1080x1920) | top 108, bottom 320, left 60, right 120 px | [E5·V3·2026-12] | https://www.ignitesocialmedia.com/content-creation/what-are-the-safe-zones-for-tiktoks-and-instagram-reels/ |
+| C-02-032 | Reels safe area | 1010x1280 px; top 220, bottom 420 px; cross-platform "universal" ~900x1400 | [E5·V3·2026-12] | same; WebSearch results (Syllaby, Tella, bundle.social) |
+| C-02-033 | Vertical microdrama practice | 9:16 1080x1920; ep 60-120 s (Film Threat says 1-3 min; DCN 60-90 s); 60-100 eps/season; 3-5 setups per scene; CU/MCU/two-shot dominant; shoot 60-80 eps in 5-10 days; crew 3-7 | [E5·V3·2026-12] | https://www.studiobinder.com/blog/how-to-film-short-drama-clips/ ; https://filmthreat.com/features/what-are-the-characteristics-of-vertical-micro-dramas-key-insights-on-length-and-format/ |
+| C-02-034 | Blade Runner 2049 lighting facts | Alexa XT Studio + Master Primes; 100 SkyPanels in library set; 256 x 300 W Fresnels in two rings for Wallace room; ~1,400 gel rolls; motivated light | [E2·V1·2026-12] | https://arri.com/news-en/lighting-blade-runner-2049- |
+| C-02-035 | Deakins 1917 camera | Alexa Mini LF + 40 mm Signature Prime on a gimbal stabilizer (TRINITY) | [E5·V1] | https://www.arri.com/news-en/the-immersive-camera-movement-of-1917- (search snippet) |
+| C-02-036 | Dune Part Two (Fraser) | Alexa 65 main + LF; spherical lenses incl. Soviet-era; day exteriors with no artificial light, backlight separates actors from sand, bounce fill; conventional camera (no showy moves) | [E5·V1] | https://blog.frame.io/2024/04/15/the-cinematography-of-dune-2-part-two-greig-fraser/ ; https://www.tvbeurope.com/?p=115613 |
+| C-02-037 | Oppenheimer (Hoyte van Hoytema) | 80 mm typical close-up lens in normal practice; IMAX workhorse 40 mm; Panavision built close-focus wide optics; many handheld close-ups | [E5·V1] | https://petapixel.com/2024/02/23/wide-lenses-were-created-especially-to-film-close-ups-in-oppenheimer (search snippet) |
+| C-02-038 | Grand Budapest Hotel aspect ratios | 1.37:1 for the 1932 scenes, 1.85:1 for the modern-era scenes, 2.40:1 anamorphic for the 1968 scenes; other sources give 1.33 and 2.35 | [E5·V1] | https://www.nofilmschool.com/grand-budapest-hotel-aspect-ratios |
+| C-02-039 | Anderson/Yeoman method | animatics (stick figures) for every shot; one camera, rarely extra coverage; props adjusted to frame; lights each position before actors arrive | [E5·V1] | https://www.motionpictures.org/2014/12/2014-in-review-dp-robert-yeoman-on-the-grand-budapest-hotel/ |
+| C-02-040 | Film light color temperature | film lights generally 3,200-3,400 K; CTB converts tungsten to daylight, CTO the reverse | [E5·V1] | https://www.britannica.com/technology/motion-picture-technology/Lighting (search snippet; page 403) |
+| C-02-041 | Push-in math: 15 % apparent size growth from 3.0 m | camera travels 0.39 m; over 5 s = 0.078 m/s | [T·V1·python3] | computed |
+| C-02-042 | Mascelli's Five C's | camera angles, continuity, cutting, close-ups, composition; five close-up sizes; objective/subjective/POV angle classes | [E5·V1] | https://www.robertcmorton.com/the-5-cs-of-cinematography/ ; https://nofilmschool.com/what-close-ups-are-for |
+| C-02-043 | Block: contrast raises, affinity lowers visual intensity; seven components (space, line, shape, tone, color, movement, rhythm) | rule | [E4·V1] | https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80021989/Graphing+Visual+Structure ; https://www.oreilly.com/library/view/the-visual-story/9780240807799/009_9780080551692_chapter2.html (search snippet) |
+
+Contradictions logged: (1) wide/standard lens boundaries differ inside StudioBinder (C-02-019). (2) Microdrama episode length 60-90 / 60-120 / 1-3 min (C-02-033). (3) Grand Budapest ratios 1.33 vs 1.37 and 2.35 vs 2.39/2.40 (C-02-038). (4) Pass-1 body says Sora prompts should be "80-150 words" and Veo "100-200 words": from third-party blogs only, treat as K. (5) Pass-1 statement that Sora clips are "3-8 s" is superseded: API now allows 4-20 s, but shorter clips are followed more reliably (C-02-022/023).
 
 ---
 
@@ -512,6 +564,126 @@ ffmpeg animatic sketch: `ffmpeg -loop 1 -t 3 -i s01.png ...` concat with `zoompa
 
 ---
 
+## 21. DIRECTOR-TO-AI TRANSLATION
+
+Principle: every director decision has three renderings: (a) a prompt phrase for an AI video model, (b) a numeric camera setup in Blender, (c) fields in `templates/shot.schema.json`. Use the same decision once, then compile to the three targets. Vocabulary is stable [E4·V1]; model syntax is volatile [V3, re-verify every 90 days].
+
+### 21.1 Per-model syntax (verified Dec 2026)
+
+| Aspect | Veo 3.1 [E2·V3·2026-12] | Kling [E2·V3 official / E5·V3 for 3.0] | Seedance 2.0 [E5·V3] |
+|---|---|---|---|
+| Formula | Cinematography + Subject + Action + Context + Style&Ambiance | Subject + Subject Movement + Scene + (Camera Language + Lighting + Atmosphere); subject movement sized for 5 s | 8 ordered elements: subject, action, scene, light/color, camera movement, style, quality, constraints; connected sentences, not keyword lists |
+| Camera first? | Yes (cinematography leads) | No, camera is the optional last layer (official); third parties put it first | Camera movement is element 5, inside each shot: order = camera, subject action, spatial change, audio |
+| Multi-shot | Timestamp blocks `[00:00-00:02] ...` in one 8 s clip | Up to 6 shots per output (3.0), numbered prompts with duration each | "Shot 1 / Shot 2" labels, primary action first; let model set pacing |
+| Audio syntax | `SFX:` / `Ambient noise:` prefixes, dialogue in quotes | Dialogue tags `[Character A: Driver, hesitant voice]: "..."`, "Immediately" for turn changes | `{dialogue}` `(music)` `<sfx>` bracket markers |
+| Negatives | Describe what should be there, or use negative-prompt field | Not stated | Positive description, constraints last ("no logo, no watermark") |
+| Duration | 4/6/8 s | 5 or 10 s (official); up to 15 s (3.0) | up to 15 s (2.5: 30 s) |
+| Aspect | 16:9, 9:16 | 16:9, 9:16, 1:1 | 21:9 to 9:16 |
+| Reference | First/Last frame; Ingredients (reference images per role) | I2V: describe only what changes | @Image/@Video/@Audio labels, 4-5 assets best |
+| One-move rule | via docs examples | "simple words, simple sentences" | "one movement type per shot" |
+
+Also: Sora 2 cookbook [E2·V3] = prose + Cinematography block + one action beat per line + Dialogue block; Runway [E2·V3] = size, angle, move + speed, subject, lens, light; Luma Ray-2 [E2·V3] = camera in plain language ("camera orbit left") plus `concepts` (e.g. `dolly_zoom`) and `frame0/frame1` keyframes.
+
+### 21.2 Decision -> prompt phrase -> Blender -> schema
+
+Blender: sensor 36 mm, `sensor_fit` AUTO (landscape => horizontal) [E2·V2]. hFOV values from C-02-001..005 [T]. Subject distance for a given framing: distance = subject_height * f / (frame_height_fraction * sensor_h) approximately, so for a standing 1.7 m person filling the 16:9 frame height on 50 mm (sensor_h = 20.25 mm): d = 1.7*50/20.25 = 4.2 m [K·V1; formula standard thin-lens, not run].
+
+| Director decision | AI prompt phrase (all models) | Blender (`bpy`) | shot.schema.json fields |
+|---|---|---|---|
+| EWS, tiny subject | "extreme wide shot, subject small in vast landscape, 24 mm" | lens 24 (hFOV 73.7 deg), camera 4-8 m up, f/8 | `framing.size="EWS"`, `lens_mm=24`, `fstop=8` |
+| MS dialogue | "medium shot, eye level, 35 mm, locked-off" | lens 35 (54.4 deg), d ~ 2.5-3 m, camera z=1.5 m | `size="MS"`, `angle="eye"`, `lens_mm=35`, `camera_move.type="static"` |
+| CU emotion | "close-up, 85 mm, shallow depth of field, f/2" | lens 85 (23.9 deg), d ~ 1.5 m, `dof.use_dof=True`, `dof.aperture_fstop=2.0`, `dof.focus_object`=eye | `size="CU"`, `lens_mm=85`, `fstop=2.0` |
+| Power (low angle) | "low angle looking up, 24 mm" | camera z 0.4 m, rotate x ~ 80-85 deg, lens 24 | `angle="low"`, `lens_mm=24` |
+| Slow push-in | "very slow dolly push-in over 5 seconds, camera ends in close-up" | keyframe y over 5 s: 15 % size growth from 3 m = 0.39 m = 0.078 m/s [T], Bezier ease | `camera_move.type="push_in"`, `distance_or_angle="0.4 m"`, `speed_note="~0.08 m/s"`, `easing` |
+| Orbit | "slow 90 degree orbit around the product over 5 seconds" | Empty at subject, camera parented, rotate empty 90 deg over 120 frames (24 fps) = 18 deg/s [K] | `type="orbit"`, `distance_or_angle="90 deg"` |
+| Handheld | "subtle handheld, natural micro-shake" | Noise modifier on location F-curve, amp 1-3 cm, freq ~1 Hz [K] | `type="handheld"` |
+| Rack focus | "rack focus from foreground glass to the face" | keyframe `dof.focus_distance` or switch `focus_object`, 12-24 frames [K] | `framing.depth_layers`, `subject_action` note |
+| Whip pan | "whip pan right, heavy motion blur" | rotate z 60-90 deg in 4-8 frames, `render.use_motion_blur`, shutter 0.5 [K] | `type="whip"`, `transition_out="whip"` |
+| Key light 4:1 warm | "warm low sun from camera left, soft cool fill, high contrast" | Area light key; fill at 1/4 power (2 stops down => 4:1) [E4 ratio]; sun color 3600 K (blackbody node) | `lighting.key`, `lighting.ratio="4:1"` |
+| 180 deg shutter | "natural motion blur" | `render.motion_blur_shutter = 0.5` (1/48 s at 24 fps) [T math] | `fps` |
+| Vertical 9:16 | "vertical 9:16 composition, subject in center, space at top for caption" | resolution 1080x1920, `sensor_fit='VERTICAL'` or AUTO (portrait => vertical, so a given lens is a narrower hFOV: rethink mm) | `aspect="9:16"` plus text-safe note in `composition` |
+
+Notes: in vertical orientation with AUTO fit the 36 mm sensor width maps to the longer side, so FOV along the long axis is the table value; keep this in mind when matching an AI prompt "35 mm" to a CG camera [K, untested in bpy]. Schema gaps (suggest adding): `intent`, `axis_side`, `screen_direction`, `eyeline`, `ratio_measured`, `kelvin`, `camera_height_m`, `shot_role` (master/OTS/insert).
+
+### 21.3 Compile procedure
+1. Read spec.json. 2. Build prompt = [size, angle, lens, move + speed] + [subject + one action] + [scene] + [light from `lighting`] + [palette from `palette_ref`] + [audio]. 3. Model order per table 21.1. 4. If `method=blender`, derive lens/fstop/keyframes from `framing`/`camera_move`. 5. Run `acceptance` list. 6. Keep one camera move; drop the move if the subject action is complex.
+
+---
+
+## 22. SHOT-LIST GRAMMAR
+
+### 22.1 Coverage patterns [E4·V1 conceptual; numbers K unless tagged]
+- **Scene skeleton:** establishing (EWS/WS, 3-5 s) -> master/two-shot (WS/MS, 3-6 s) -> MS singles -> CU on the emotional turn -> insert (object/hand, 0.8-1.5 s) -> reaction -> cut-out wide (2-3 s). Mascelli's five Cs map to this (angle, continuity, cutting, close-up, composition) [E5·V1].
+- **Dialogue:** master, OTS A, OTS B, CU A, CU B, insert; shot-reverse-shot uses matched lens and eye height; singles 2-5 s (cut when the line ends or on the listener's reaction) [K].
+- **Minimum viable AI coverage:** 1 master + 2 singles + 1 insert; generate singles from one start frame with the same lens token [K].
+- **Action:** WS geography -> MS action -> CU detail -> POV -> reaction; cut on the second or third frame of movement [K].
+- **Mascelli close-up taxonomy** [E5·V1]: MCU, head-and-shoulders, head CU, choker CU (eyes to lips), ECU; pick the tightest size the moment affords.
+- **Cut criteria priority** (Murch) [E4·V1]: emotion 51 > story 23 > rhythm 10 > eye-trace 7 > 2D plane 5 > 3D space 4. Rule: never sacrifice a higher item for a lower one; continuity errors (bottom two = 9 %) are the cheapest to forgive.
+- **Size/angle change at each cut:** at least two size steps or ~30 deg [K, classic 30-degree rule].
+
+### 22.2 Visual rhythm with numbers
+- Hollywood feature mean shot length ~10 s in 1930s-40s, <4 s after 2000 (n=160, r=-.75) [E1·V1]; extremes 26.2 s and 2.2 s [E1]. A feature is therefore a distribution, not a constant: target the median and vary (1/f-like structure appears in later films, with action closest) [E1·V1]. Salt: same ASL can hide very different distributions; log median and range [E5·V1].
+- Short-form defaults (AI-video/promo) [K, derived; A/B test]: hook 0-3 s with a cut or movement every 1.5-3 s; explainer 3-6 s per concept; cinematic mood piece 4-8 s per shot; montage on beat 0.5-1.5 s; dialogue singles 2-5 s; insert 0.8-1.5 s; hold text >=1.5 s or (words/3.3)+0.5 s [K].
+- Intensity graph recipe (Block) [E4·V1]: rate each beat 1-10; map to shot length (shorter = higher) and component contrast; check a thumbnail contact sheet for a visible ramp, peak, release.
+- Alternation: no more than 3 consecutive shots of the same size; alternate L/R screen direction only with motivation [K].
+- Reserve the longest shot of the piece for the emotional peak or the reveal; reserve the shortest burst for the transition into it [K].
+
+### 22.3 Scene blocking for explainers
+- One idea per screen; hero element at a third, secondary element opposite, text in the negative space; depth layers FG/MG/BG with parallax for 2.5D [K].
+- Camera language per beat: problem = static/wide with negative space; mechanism = push-in or lateral truck revealing parts; proof = macro/insert; payoff = pull-out to reveal context [K].
+- Reveal order: context -> subject -> detail -> consequence; return to the establishing frame for the CTA.
+- Vertical (9:16): keep key content between 108 px and 1600 px of 1920 (TikTok bottom margin 320) and between 60 and 960 px horizontally (right margin 120) [E5·V3·2026-12]; for Reels use the stricter 220 top / 420 bottom [E5·V3]. Microdrama practice: CU/MCU/two-shot dominant, 3-5 setups per scene, key info in upper frame [E5·V3·2026-12].
+
+---
+
+## 23. WORKED SHOT-SPEC EXAMPLES (schema-conformant; reasoning per shot)
+
+Method: these are design proposals [K]; numbers derive from sections 5-6, 21, and C-02 claims. Fields follow `templates/shot.schema.json`; `reasoning` is added for the director log (not a schema field).
+
+### 23.1 Cinematic product reveal, 36 s, 16:9, 24 fps (headphones)
+```json
+[
+{"shot_id":"P01","beat_id":"B01","duration_s":5,"fps":24,"aspect":"16:9","method":"blender",
+ "framing":{"size":"EWS","angle":"eye","lens_mm":24,"fstop":8,"composition":"dark studio, product a small glint at center-right third, lots of negative space","depth_layers":["FG: floor reflection","MG: product on plinth","BG: gradient"]},
+ "camera_move":{"type":"push_in","distance_or_angle":"0.9 m","easing":"cubic-bezier(0.4,0,0.2,1)","speed_note":"very slow ~0.18 m/s"},
+ "lighting":{"key":"single soft strip from camera-right","ratio":"8:1","mood":"mysterious, low-key"},
+ "transition_in":"cut","transition_out":"cut",
+ "reasoning":"Open dark and wide = anticipation (8:1 low-key, affinity of tone). Slow push promises a reveal."},
+{"shot_id":"P02","beat_id":"B02","duration_s":4,"fps":24,"aspect":"16:9","method":"blender",
+ "framing":{"size":"MS","angle":"low","lens_mm":50,"fstop":4,"composition":"product centered, rim edge on contour","depth_layers":["MG: product","BG: soft glow"]},
+ "camera_move":{"type":"orbit","distance_or_angle":"60 deg","easing":"ease-in-out","speed_note":"15 deg/s"},
+ "lighting":{"key":"rim strips both sides","ratio":"4:1","mood":"premium"},
+ "reasoning":"Low angle = stature; orbit sells form via parallax. Lens 50 avoids distortion."},
+{"shot_id":"P03","beat_id":"B03","duration_s":3,"fps":24,"aspect":"16:9","method":"blender",
+ "framing":{"size":"ECU","angle":"eye","lens_mm":85,"fstop":2.8,"composition":"texture of ear cushion fills frame, focus on stitching","depth_layers":["FG: blur edge","MG: texture"]},
+ "camera_move":{"type":"truck","distance_or_angle":"0.15 m","easing":"linear-ease","speed_note":"0.05 m/s"},
+ "lighting":{"key":"raking light 20 deg for texture","ratio":"4:1","mood":"tactile"},
+ "reasoning":"Insert detail = craft claim; raking light reveals texture; shortest shot in the sequence for rhythm."},
+{"shot_id":"P04","beat_id":"B04","duration_s":4,"fps":24,"aspect":"16:9","method":"ai_video",
+ "framing":{"size":"MCU","angle":"eye","lens_mm":85,"fstop":2,"composition":"person in profile on left third, headphones on, looking right into negative space","depth_layers":["FG: out-of-focus plant","MG: person","BG: city bokeh"]},
+ "camera_move":{"type":"push_in","distance_or_angle":"15 percent","easing":"ease-in-out","speed_note":"slow over 4 s"},
+ "lighting":{"key":"warm 3600K window low camera-left, cool fill","ratio":"3:1","mood":"warm, intimate"},
+ "reasoning":"Switch from CG product to human payoff: emotion beat. Looking room right. Warm/cool contrast is the one Block contrast used."},
+{"shot_id":"P05","beat_id":"B05","duration_s":5,"fps":24,"aspect":"16:9","method":"blender",
+ "framing":{"size":"MS","angle":"eye","lens_mm":35,"fstop":5.6,"composition":"product centered symmetrical, logo space below","depth_layers":["MG: product","BG: gradient"]},
+ "camera_move":{"type":"static","distance_or_angle":"0","easing":"none","speed_note":"locked"},
+ "lighting":{"key":"high-key softbox","ratio":"2:1","mood":"resolved, clean"},
+ "reasoning":"Ratio relaxes from 8:1 to 2:1 across the piece: visible intensity graph, release at the end. Locked-off = confidence for CTA."}
+]
+```
+Durations sum to 21 s here; extend with two 4-5 s feature shots and a 5 s end card for 36 s. ASL ~4 s (feature-like, [E1] for the benchmark).
+
+### 23.2 Documentary opening, 40 s, 16:9 (a fishing village at dawn)
+Shots (compact): D01 EWS aerial/drone-like rise, 24 mm, 8 s, dawn 3500-4500 K golden hour [K]; D02 WS eye level, 35 mm, 5 s, boats at shore, static; D03 MS handheld subtle, 35 mm, 4 s, fisherman mending net, available light, window-soft 2:1; D04 ECU hands + rope, 85 mm, 2.5 s, rack focus from rope to face; D05 CU interview-style portrait, 85 mm f/2, 6 s, slow push-in 10 %; D06 insert water ripples, 100 mm, 2 s; D07 MS group walking left to right, 50 mm, 4 s; D08 WS title over horizon, 35 mm, 8.5 s, crane-down feel.
+Reasoning: Establish geography in 13 s (D01-D02) then enter human scale; handheld only in D03 (rule: one handheld beat), cut on action D03->D04; rack focus transfers attention from craft to person; D05 is the longest human shot (emotional anchor); D07 left-to-right = progress, held in D08. Reference style: natural light, Dune-style day exteriors with bounce fill and backlight separation [E5·V1].
+Schema mapping: D01 `method=ai_video` or `blender`, `camera_move.type="crane"`; D03 `type="handheld"`; D04 `type="static"` with rack focus noted in `subject_action`.
+
+### 23.3 Emotional character beat, 30 s, 9:16 (vertical microdrama / short)
+Shots: V01 CU, 85 mm f/2, eye level, 4 s, woman reads a message, face in upper-middle third, TikTok-safe (nothing in bottom 320 px) [E5·V3]; V02 ECU phone screen, 3 s (text composited in code, not generated); V03 MCU, 50 mm, 5 s, slow push-in 10 %, breath stops; V04 insert hand lets phone slip, 2 s, 100 mm; V05 CU reaction, 85 mm, 6 s, locked-off, single tear, key 4:1 from window camera-left with cool 6500 K fill and warm practical 2700 K behind [K]; V06 high-angle MS, 35 mm, 6 s, she is small in the apartment (vulnerability), slow pull-out; V07 freeze on face, 4 s (cliffhanger end-frame, per microdrama practice that the last image decides retention [E5·V3]).
+Reasoning: tight sizes dominate vertical; size escalates (CU->ECU->MCU->CU), then releases by high-angle pull-out; the longest hold (6 s) is the face. Direction: give the performer an action verb ("to hold back from calling him") not an adjective (section 15).
+
+---
+
 ## 20. SOURCES
 
 **Fetched / searched this session (Dec 2026):**
@@ -533,3 +705,28 @@ ffmpeg animatic sketch: `ffmpeg -loop 1 -t 3 -i s01.png ...` concat with `zoompa
 **Canonical references relied on from prior knowledge (not re-fetched; confidence [M]):** Bruce Block, *The Visual Story*; Joseph Mascelli, *The Five C's of Cinematography*; Steven Katz, *Film Directing Shot by Shot*; Gustavo Mercado, *The Filmmaker's Eye*; Blain Brown, *Cinematography: Theory and Practice*; Walter Murch, *In the Blink of an Eye*; StudioBinder shot-size/lighting-ratio/camera-movement guides (studiobinder.com); No Film School; American Cinematographer interviews (Deakins, Hoyte van Hoytema, Lubezki, Doyle); Disney's 12 principles (Thomas & Johnston); Pixar in a Box layout lessons (Khan Academy).
 
 Gaps: Kling and Luma official prompt guides not retrieved; per-director parameter sets and several numeric heuristics ([L]) should be validated with A/B generations before being hard-coded into skills.
+
+
+**Pass-2 sources actually fetched or searched (Dec 2026):**
+- StudioBinder: https://www.studiobinder.com/blog/ultimate-guide-to-camera-shots/ ; https://www.studiobinder.com/blog/different-types-of-camera-movements-in-film/ ; https://www.studiobinder.com/blog/focal-length-camera-lenses-explained/ ; https://www.studiobinder.com/blog/lighting-ratios/ ; https://www.studiobinder.com/blog/how-to-film-short-drama-clips/ ; https://studiobinder.com/blog/walter-murch-rule-of-six
+- Official AI docs: https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide ; https://kling.ai/quickstart/text-to-video-prompt-guide ; https://docs.lumalabs.ai/docs/video-generation ; https://runway.com/resources/ai-camera-prompts ; https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1 ; https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide ; https://docs.blender.org/api/5.3/bpy.types.Camera.html (search result)
+- Third-party AI guides: https://runway.com/resources/seedance-2-0-prompt-guide ; https://blog.fal.ai/kling-3-0-prompting-guide ; https://docs.byteplus.com/docs/en/modelark/seedance-2-0-prompt-guide.md (retrieved text was images only)
+- Research on shot length: https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 ; https://pmc.ncbi.nlm.nih.gov/articles/PMC5849648 ; https://www.psychologicalscience.org/observer/the-science-of-hollywood-blockbusters-2 ; Cinemetrics (Salt) https://cinemetrics.uchicago.edu/article/5dcb488e-0f5c-4a5c-824b-a052518861ba (search only; cinemetrics.lv page returned 503)
+- DP/crafts: https://arri.com/news-en/lighting-blade-runner-2049- ; https://blog.frame.io/2024/04/15/the-cinematography-of-dune-2-part-two-greig-fraser/ ; https://www.motionpictures.org/2014/12/2014-in-review-dp-robert-yeoman-on-the-grand-budapest-hotel/ ; https://www.nofilmschool.com/grand-budapest-hotel-aspect-ratios ; https://nofilmschool.com/what-close-ups-are-for ; https://nofilmschool.com/2017/05/understanding-lighting-ratios-what-are-they-and-why-do-they-matter ; https://nofilmschool.com/jeff-cronenweth-lessons (little technical content) ; https://www.cined.com/emotional-close-ups-of-oppenheimer-conversation-with-cinematographer-hoyte-van-hoytema/ (partial)
+- Search-only (snippets): ASC Blade Runner 2049 / Dune / Oppenheimer articles (theasc.com), Filmmaker Magazine Deakins and Cronenweth (403 on fetch), ARRI 1917 pages, Petapixel Oppenheimer, Britannica lighting (403), Block (O'Reilly, UT Austin wiki), Mascelli summaries.
+- Platform/vertical: https://www.ignitesocialmedia.com/content-creation/what-are-the-safe-zones-for-tiktoks-and-instagram-reels/ ; https://filmthreat.com/features/what-are-the-characteristics-of-vertical-micro-dramas-key-insights-on-length-and-format/ ; https://www.kapwing.com/resources/how-to-create-a-high-quality-micro-drama/ (search only)
+
+---
+
+## Gaps & unverified
+
+- Per-genre ASL: Cutting et al. give only trend and r values in text; genre means live in figures/supplements not retrievable here. Cinemetrics.lv database returned 503. Numbers for "drama 4-8 s / action 1-2.5 s" in section 18 remain K.
+- Blain Brown's "Cinematography: Theory and Practice": no excerpt retrieved; Kelvin table (section 10.2) beyond the 3,200-3,400 K film-light range is K, as are the 2:1-to-comedy / 8:1-to-noir moods beyond StudioBinder's wording.
+- Bruce Block: only secondary summaries and the UT wiki principle; the "intensity graph" recipe is my operationalisation (K).
+- ASC primary interviews (Deakins BR2049/1917, Fraser, Hoyte van Hoytema, Cronenweth, Yeoman) were blocked or truncated (403/empty); director/DP parameter sets in section 11 are K except the items cited in C-02-034..039. Fincher "no handheld / level horizon" and Kubrick, Wong Kar-wai, Malick, Ridley Scott, Shinkai, Edgar Wright rows were not re-verified.
+- Official Seedance (BytePlus) and Kling 3.0 pages not read directly (images only / third-party). Luma Ray-3/newer models not checked. All AI-model facts V3: re-verify by 2027-03.
+- Blender: `aperture_fstop`, `focus_distance`, motion-blur shutter, and orbit/noise recipes were not executed (bpy not installed in this container); mapped from API docs and repo code. Portrait `sensor_fit` behavior untested.
+- Platform safe zones are third-party (not official organic specs) and change 3-5 times a year; Shorts figures missing.
+- Eyeline/headroom percentages (5-10 % headroom, camera speeds, orbit deg/s, push-in %) are practitioner heuristics (K / E5), not sourced from a measured study.
+- Section 23 examples are un-rendered design proposals; no generation was run to test model compliance.
+- Pass-1 body numbers without inline tags default to K as stated at the top; a full line-by-line re-tag of sections 1-19 was not completed.

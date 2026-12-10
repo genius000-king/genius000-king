@@ -2,7 +2,42 @@
 
 Scope: color theory/scripts, color management, grading recipes (ffmpeg/Python), motion typography, deep Arabic typography, layout, accessibility, design tokens, agent instructions.
 
-Provenance note: written from established practitioner knowledge (Resolve manual, ACES/OCIO docs, ffmpeg docs, WCAG 2.2, Unicode UAX #9/#53, Google Fonts, Remotion docs). Live web fetching was not available in this run; every numeric target is a widely published convention, and items that move fast (font licenses, Remotion/Chrome versions) are flagged "VERIFY". Environment check on this machine: ffmpeg 6.1.1 with `--enable-libfribidi --enable-libharfbuzz --enable-libass`, filters lut3d, colorchannelmixer, zscale, libplacebo, drawtext all present — so Arabic drawtext/subtitles are feasible here.
+Provenance (second pass, 2026-12-10): first draft was written from knowledge; this pass re-fetched primary sources (W3C WCAG/CSS Text, Netflix style guides, Remotion docs, Fontsource API for font licences/weights) and TESTED rendering/grading in this container (ffmpeg 6.1.1 with libfribidi+libharfbuzz+libass; Playwright Chromium; Python numpy/OpenCV). Tags follow 00-methodology/RESEARCH-METHOD.md: [T·V2·ffmpeg6.1.1] tested here; [E2] official source; [E4] expert consensus; [E5] single/vendor source; [K] unverified background. Remaining unverified items are in section 10.
+
+---
+
+## 0. Key claims (decision-relevant; tags per RESEARCH-METHOD.md)
+
+| id | claim | value | tag | source |
+|---|---|---|---|---|
+| C-14-001 | ffmpeg drawtext joins Arabic correctly only with text_shaping=1; shaping off gives isolated forms + reversed order | text_shaping=1 mandatory | [T·V2·ffmpeg6.1.1] | tools tests, section 10 |
+| C-14-002 | libass (`ass=` filter) shapes pure Arabic but lays out mixed AR+Latin lines with LTR base; RLM/RLE prefixes did not fix it | split events or use Chromium for mixed lines | [T·V2·ffmpeg6.1.1] | section 10 |
+| C-14-003 | Chromium: per-letter spans break joining (isolated forms); per-word spans and clip-path reveals keep joining | animate by word/line/clip | [T·V3·playwright-chromium] | tools/type/arabic_text_test.mjs |
+| C-14-004 | Chromium keeps Arabic letters joined under letter-spacing (only word gaps grow); spec says UA must not space cursive letters | still set letter-spacing:0 | [T·V3] + [E2·V2·2026-12] | https://www.w3.org/TR/css-text-3/#cursive-tracking |
+| C-14-005 | Remotion @remotion/google-fonts: v4 loadFont() without args loads all subsets/weights; v5 requires non-empty weights+subsets | pass weights:[...], subsets:['arabic','latin'] | [E2·V3·2026-12] | https://www.remotion.dev/docs/google-fonts/load-font |
+| C-14-006 | Remotion waits for CSS fonts automatically (v2.2+); manual FontFace needs delayRender/continueRender | — | [E2·V3·2026-12] | https://www.remotion.dev/docs/fonts |
+| C-14-007 | Netflix Arabic: max 42 chars/line, 2 lines, adult 20 cps, children 17 cps, SDH 23/20; no italics; % spelled out; Western digits in examples | use as caption ceiling | [E2·V3·2026-12] | https://partnerhelp.netflixstudios.com/hc/en-us/articles/215517947 |
+| C-14-008 | Netflix general: min 5/6 s, max 7 s per subtitle event, 2 lines max | — | [E2·V3·2026-12] | https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617 |
+| C-14-009 | WCAG 2.3.1: <=3 general or red flashes per second; flash = opposing luminance change >=10% of max with darker state <0.80; area threshold 341x256 CSS px at 1024x768 (25% of 10 degree field) | 3 flashes/s | [E2·V2·2026-12] | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html |
+| C-14-010 | WCAG 1.4.3: 4.5:1 text, 3:1 large (>=18pt or >=14pt bold = 24px / ~18.5px); no rounding | 4.5 / 3 | [E2·V2·2026-12] | https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html |
+| C-14-011 | All recommended Google Arabic families (Cairo, Tajawal, IBM Plex Sans Arabic, Noto Sans/Kufi/Naskh Arabic, Almarai, Readex Pro, Alexandria, Lalezar, Reem Kufi, Amiri, Aref Ruqaa, Marhey, El Messiri, Changa) are OFL-1.1 | free commercial/video use | [E2·V3·2026-12] | https://api.fontsource.org/v1/fonts/cairo (per-font) |
+| C-14-012 | Variable: Cairo, Noto Sans/Kufi/Naskh, Readex Pro, Alexandria, Reem Kufi, Marhey, El Messiri, Changa. Static only: Tajawal, IBM Plex Sans Arabic, Almarai, Amiri, Aref Ruqaa, Lalezar | weight animation only on variable | [E2·V3·2026-12] | Fontsource API |
+| C-14-013 | Thmanyah typeface is free to download for commercial use, no redistribution of files | check licence text | [E5·V3·2026-12] | https://ask.thmanyah.com/hc/en-001/articles/45993930027281-Thmanyah-Font-for-Everyone |
+| C-14-014 | 29LT families (Bukra/Zarid/Azal) are commercial; desktop EULA limits installs; broadcast/embedding terms not confirmed | buy appropriate licence | [E5·V3·2026-12] | https://www.29lt.com , https://v-fonts.com/publishers/29lt |
+| C-14-015 | Dubai Font: free under Dubai Executive Council EULA v1.00 with embedding conditions | read EULA | [E5·V2·2026-12] | https://www.fontsquirrel.com/license/dubai |
+| C-14-016 | After Effects removed the Text Engine preference (Dec 2021); universal engine; RTL via Paragraph panel / Essential Graphics | — | [E4·V2·2026-12] | Adobe community threads (section 9) |
+| C-14-017 | Resolve Text+/Fusion Arabic: only conflicting forum reports (R15 broken, R18 beta working); no vendor doc | render Arabic in Chromium, import as alpha | [E5·V3·2026-12] | https://forum.blackmagicdesign.com/viewtopic.php?p=579761 |
+| C-14-018 | Vertical safe zones: no official spec; vendor guides agree ~900x1400 common center of 1080x1920; TikTok ~108/320/120 (top/bottom/right), Reels ~210/310/84, Shorts ~120/300/96 | use 250 top / 480 bottom conservative | [E5·V3·2026-12] | https://adaptlypost.com/en/blog/social-media-safe-zones-2026-complete-guide |
+| C-14-019 | Rec.709 BT.1886 = gamma 2.4 dim room; sRGB ~2.2 bright; colorists split on which to grade for web; platforms inconsistent | test on target device | [E4·V2·2026-12] | https://lowepost.com/forums/topic/1144-resolve-gamma-24-vs-rec709-scene/ , W3C colorweb list |
+| C-14-020 | Resolve: DaVinci Wide Gamut Intermediate in RCM is the recommended default over ACES unless ACES pipeline required (Cullen Kelly, Frame.io) | RCM+DWG | [E4·V2·2026-12] | https://blog.frame.io/2024/02/12/davinci-resolve-color-management-vs-aces-which-should-you-choose/ |
+| C-14-021 | Identity .cube written with red-fastest ordering round-trips through ffmpeg lut3d with max error 1/255 | ordering correct | [T·V2·ffmpeg6.1.1] | tools/color/lut.py verify |
+| C-14-022 | In ffmpeg chains, lutrgb/split after eq/colorbalance needs `format=gbrp` first; without it halation went magenta | insert format=gbrp | [T·V2·ffmpeg6.1.1] | tools/color/grade.py |
+| C-14-023 | blend filter: first input is the TOP layer; opacity weights the first input, so LUT-strength blend needs [graded][orig] order | — | [T·V2·ffmpeg6.1.1] | tools/color/grade.py |
+| C-14-024 | -colorspace/-color_trc/-color_primaries only tag; RGB->YUV conversion needs scale out_color_matrix=bt709; tags verified with ffprobe | — | [T·V2·ffmpeg6.1.1] (tag output) + [K] (swscale default bt601, docs fetch failed) | ffprobe test, section 10 |
+| C-14-025 | Teal-orange via colorbalance at strong values (rs -0.10/bs +0.15/rh +0.12) oversaturates skin to orange; halved values usable | rs -0.05 bs 0.08 rh 0.06 | [T·V2·ffmpeg6.1.1] | test chart, section 10 |
+| C-14-026 | Fontsource Arabic-subset files exclude Latin and some punctuation (em dash) | use full font or latin+arabic subsets | [T·V3·fontsource5.3.1] | section 10 |
+| C-14-027 | Type scale: caption 4.0–5.0% frame height, title-safe 90% | defaults | [E4·V2] | EBU R95, practitioner consensus (not re-fetched) |
+| C-14-028 | Arabic size +10–15% vs Latin and line-height 1.5–1.8 | defaults | [E5·V1] | design practice; not independently measured |
 
 ---
 
@@ -224,7 +259,7 @@ Halation (glow around highlights, red-orange):
 ```bash
 ffmpeg -i in.mp4 -filter_complex "[0:v]split[a][b];[b]lutrgb=r='if(gt(val,200),val,0)':g='if(gt(val,200),val*0.5,0)':b=0,gblur=sigma=18[h];[a][h]blend=all_mode=screen:all_opacity=0.45" out.mp4
 ```
-(thresholded highlights, tinted red/orange, heavy blur, screen blend). Keep opacity 0.2–0.5. Tweak threshold 200–235.
+(thresholded highlights, tinted red/orange, heavy blur, screen blend). Keep opacity 0.2–0.5. Tweak threshold 200–235. TESTED GOTCHA [T·V2·ffmpeg6.1.1]: after any YUV-domain filter (eq, colorbalance, curves can renegotiate to yuv) you MUST insert `format=gbrp` before `split` / `lutrgb`, otherwise lutrgb thresholds act on the wrong planes and the glow turns magenta; `tools/color/grade.py` does this.
 
 Bloom/glow general: split -> threshold -> gblur sigma 20–40 -> screen at 0.15–0.35.
 
@@ -248,7 +283,8 @@ Or simply `eq=saturation=0.55:contrast=1.2` + S-curve. Use for war/thriller/doc 
 
 Teal & orange (see Section 2.2) — ffmpeg:
 ```bash
--vf "colorbalance=rs=-0.10:bs=0.15:rm=-0.02:bm=0.04:rh=0.12:gh=0.03:bh=-0.12,eq=saturation=1.08:contrast=1.06,vignette=PI/5"
+-vf "colorbalance=rs=-0.05:bs=0.08:rm=-0.01:bm=0.02:rh=0.06:gh=0.015:bh=-0.06,eq=saturation=1.05:contrast=1.05,vignette=PI/5"
+(TESTED: the original, stronger values (rs=-0.10 bs=0.15 rh=0.12 bh=-0.12) pushed skin tones to saturated orange and mid-grays to yellow on a test chart; the halved values above are the usable default. For a stronger look use the generated LUT at 70–100% strength instead: `python3 -I tools/color/lut.py teal_orange x.cube`.)
 ```
 Protect skin: apply the cool push to shadows only (rs/gs/bs) and keep mids neutral; limit total `eq` saturation <=1.15.
 
@@ -363,7 +399,7 @@ Arabic: multiply by 1.10–1.15 (see 5.3) and use the Arabic line-heights from 5
 
 ### 4.3 Reading-time and duration rules
 - Word-based: Latin `t = 0.5 s + words/3.0`; (e.g. 8 words -> 3.2 s). Fast readers/social: words/3.5. Slow/complex or Arabic with harakat: words/2.5.
-- Character-based (subtitles standard): 15–17 characters/sec (Netflix adult: 17 cps; children 13 cps); Arabic Netflix timed-text guidelines use 17 cps adult (VERIFY, Netflix Arabic style guide), min duration 5/6 s (0.83 s), max 7 s per subtitle, 2 lines max, 42 chars/line Latin.
+- Character-based (subtitles standard): 15–17 characters/sec (Netflix adult: 17 cps; children 13 cps); Netflix ARABIC guide: max 42 chars/line, 2 lines, adult 20 cps / children 17 cps (SDH adult 23 / children 20) [E2·V3·2026-12]; Netflix general guide: 2 lines max, min 5/6 s, max 7 s per event [E2·V3·2026-12], min duration 5/6 s (0.83 s), max 7 s per subtitle, 2 lines max, 42 chars/line Latin.
 - Min on-screen: 1.0 s for 1–2 words; hero title that is only recognized, 1.5–2 s; add 0.3–0.5 s entry before reading starts.
 - Don't animate while the user needs to read: text must be static >= 80% of its life; the entrance (0.3–0.5 s) + exit (0.2–0.3 s) are extras on top.
 - Reading speed table (for planning): 1 word = ~0.33 s; 5 words = 2.0 s; 10 words = 3.8 s; 15 words = 5.5 s; 20 words = 7.2 s (split across two cards past that).
@@ -373,7 +409,7 @@ Arabic: multiply by 1.10–1.15 (see 5.3) and use the Arabic line-heights from 5
 2. Easing: ease-out cubic/quint for entrances (fast start, soft land), ease-in for exits; spring (stiffness 100–200, damping 12–20, mass 1) for playful. Avoid linear (robotic) except for scrolling credits/tickers.
 3. Stagger: 2–4 frames per word (@30 fps) for word reveals; 1–2 frames per character for Latin typewriter; limit stagger total < 0.6 s.
 4. Offsets small: slide 20–60 px or 5–8% of height plus opacity 0->1; larger travel (> 15% height) reads as a swipe.
-5. Motion blur on fast moves (shutter 180 degrees); Remotion: `@remotion/motion-blur` `<CameraMotionBlur>` or `<Trail>` (VERIFY version).
+5. Motion blur on fast moves (shutter 180 degrees); Remotion: `@remotion/motion-blur` `<CameraMotionBlur>` or `<Trail>` [K·V3] (not re-checked).
 6. Text over footage: ensure that moving text never crosses faces; keep logos & text in safe areas; consider 3-frame hold at end before cut for legibility.
 7. Never rotate/scale Arabic through non-uniform scaling that distorts the baseline; rotations OK for display words; keep baseline continuous.
 8. Easing consistency: one easing family per project (design token `motion.ease`).
@@ -383,7 +419,7 @@ Arabic: multiply by 1.10–1.15 (see 5.3) and use the Arabic line-heights from 5
 ### 4.5 Safe areas
 - Broadcast: action-safe 93.5% (3.25% margin each side), title-safe 90% (5% margin). 1920x1080: title-safe box x 96–1824, y 54–1026 (title safe = 1728 x 972). Action-safe: x 62–1858, y 35–1045.
 - Modern streaming/web: 5% margin acceptable; use 6–8% for rounded/OLED phones.
-- 9:16 (1080x1920) social safe zones (TikTok/Reels/Shorts, consensus approximations, VERIFY per platform UI updates): keep text within x 60–960 (right 120 px reserved for like/share rail on TikTok/Reels, so content x <= 920 for text near bottom), top 250 px free (status bar/search/tabs), bottom ~ 480 px free (caption, handle, CTA bar). Center safe rect approx x 60–920, y 250–1440. Captions sit at 60–70% down: y approx 1150–1350.
+- 9:16 (1080x1920) social safe zones (TikTok/Reels/Shorts, vendor guides agree on a ~900x1400 common center in 1080x1920; per-app margins TikTok ~108 top/320 bottom/120 right, Reels ~210/310/84, Shorts ~120/300/96 [E5·V3·2026-12]; no official platform spec; preview each upload): keep text within x 60–960 (right 120 px reserved for like/share rail on TikTok/Reels, so content x <= 920 for text near bottom), top 250 px free (status bar/search/tabs), bottom ~ 480 px free (caption, handle, CTA bar). Center safe rect approx x 60–920, y 250–1440. Captions sit at 60–70% down: y approx 1150–1350.
 - Square 1:1 (1080): 5% margins, caption at 75–85% height.
 - RTL: mirror the interface rails: the TikTok engagement rail is on the right regardless of text direction, so Arabic right-aligned text on the right edge collides with it; keep Arabic right margin >= 160 px on 9:16 for lower areas.
 
@@ -423,7 +459,7 @@ Arabic: multiply by 1.10–1.15 (see 5.3) and use the Arabic line-heights from 5
 - Persian/Urdu variants (Farsi: پ چ ژ گ; ک ی; Urdu Nastaliq style) need font support; do not use an Arabic-only font for Persian text (letter forms ي vs ی, ك vs ک differ).
 
 ### 5.2 Recommended fonts by mood (licensing)
-All items below are on Google Fonts under SIL Open Font License (OFL) unless stated — free for commercial use incl. video, embedding, modification; cannot sell the font itself standalone. (VERIFY the license file for each version you download.)
+All items below are on Google Fonts under SIL Open Font License (OFL) unless stated — free for commercial use incl. video, embedding, modification; cannot sell the font itself standalone. Licence re-checked via Fontsource API (all listed Google families = OFL-1.1) [E2·V3·2026-12]. Weights verified there: Cairo 200–900 (variable), Tajawal 200/300/400/500/700/800/900 (static), IBM Plex Sans Arabic 100–700 (static), Noto Sans/Kufi Arabic 100–900 (variable), Noto Naskh 400–700 (variable), Almarai 300/400/700/800 (static), Readex Pro 200–700 (variable), Alexandria 100–900 (variable), Lalezar 400, Reem Kufi 400–700 (variable), Amiri 400/700, Aref Ruqaa 400/700, Marhey 300–700 (variable), El Messiri 400–700 (variable), Changa 200–800 (variable).
 
 | Font | Style/mood | Weights | Notes / Latin pairing |
 |---|---|---|---|
@@ -441,15 +477,15 @@ All items below are on Google Fonts under SIL Open Font License (OFL) unless sta
 | Marhey | playful variable round, quirky | 300–700 | Kids/fun |
 | El Messiri | Latin-Arabic display (Messiri), contemporary calligraphic feel | 400–700 | Branding, headlines, culture |
 | Harmattan, Lateef, Scheherazade New | Naskh/Nastaliq-leaning, long text and extended Unicode coverage | — | Scheherazade New: scholarly; Lateef: Sindhi/Urdu-like |
-| Changa / Changa One, Mada, Baloo Bhaijaan 2, Rubik (Arabic subset in Rubik) | display/rounded/geometric | various | Rubik supports Arabic in Google's 2020+ versions (VERIFY) |
+| Changa / Changa One, Mada, Baloo Bhaijaan 2, Rubik (Arabic subset in Rubik) | display/rounded/geometric | various | Rubik Arabic coverage not re-checked [K] |
 | Katibeh, Lemonada, Mirza, Jomhuria, Vibes, Rakkas | display/decorative | 400 | Short titles only |
 | Noto Nastaliq Urdu | Nastaliq (Urdu/Persian poetry) | 400–700 | Needs very tall line-height (1.9–2.2) |
-| Playpen Sans Arabic / Gulzar / Blaka | handwritten/ display | — | casual (VERIFY availability) |
-| Thmanyah (Thmanyah Serif/Sans, from Thmanyah media, commercial/custom release in 2023–2024, VERIFY license) | contemporary editorial | — | Check license; may be proprietary |
+| Playpen Sans Arabic / Gulzar / Blaka | handwritten/ display | — | casual [K] availability not checked |
+| Thmanyah typeface ("Line Eight" / خط ثمانية, from Thmanyah media) | contemporary editorial | — | Free download (email gate) from the official page; commercial use allowed per FAQ (logos, branding, web, apps, print); NO redistribution of font files; do not imply endorsement; not on Google Fonts/Monotype [E2·V3·2026-12, help-center summary only; read the full licence before delivery] |
 | 29LT Bukra / Zarid (Sans, Serif, Text, Slab) / Azal / Kaff | high-end contemporary Arabic-Latin families (Pascal Zoghbi, 29 Letters) | many | COMMERCIAL: purchase "video/broadcast/app" license; desktop license does NOT cover embedding or broadcast unless stated. Excellent Latin+Arabic harmony |
 | Lyon Arabic (Commercial Type) | editorial serif, Naskh-informed, with Lyon Latin | — | COMMERCIAL |
 | Frutiger Arabic, DIN Next Arabic, Helvetica Neue Arabic, Neue Haas Grotesk Arabic, Sharp Sans Arabic, Tahoma/Segoe UI (OS fonts) | Monotype/Linotype foundry | — | COMMERCIAL; check broadcast license; Tahoma/Segoe are OS-licensed, not redistributable |
-| Dubai font (Dubai Font by Dubai government) | free for use under Dubai gov license (VERIFY terms); modern, clean | 4 weights | Common in UAE |
+| Dubai font (Dubai Font by Dubai government) | free of charge under the Dubai Executive Council EULA v1.00 with conditions on embedding in commercial products/e-publications (Wikipedia lists "Proprietary"; aggregators say free) [E5·V2·2026-12] — read EULA before embedding; modern, clean | 4 weights | Common in UAE |
 | STC / Mobily / Etisalat brand fonts | proprietary | — | Do not use |
 
 Mood to font quick map:
@@ -488,7 +524,7 @@ Rule: calligraphy-as-art (Thuluth/Diwani/Square Kufic) = produce as SVG/PNG asse
 - Clip/overflow: bounding box of Arabic text must include diacritic overhang: add padding-top/bottom 0.25em to any `overflow:hidden` mask or animation mask, otherwise dots/harakat get cut (common bug in reveal masks).
 
 ### 5.5 Letter-spacing, kashida/tatweel, justification
-- `letter-spacing` != 0 on Arabic: browsers (per CSS Text Level 3) must not apply letter-spacing between cursive script letters in a joined run? Chrome behavior: Chrome disables optional ligatures when letter-spacing is nonzero, and Arabic cursive joins can break or show gaps depending on version. Policy: set `letter-spacing: 0 !important` for `:lang(ar)`/Arabic runs; apply tracking tokens only to Latin runs. If tracking is part of the brand, use `letter-spacing` on the Latin span only.
+- `letter-spacing` != 0 on Arabic: CSS Text 3 says a UA that cannot stretch cursive text without breaking joins "must not apply spacing between any pair of that script's typographic letter units at all" [E2·V2·2026-12]. TESTED in headless Chromium (Playwright, 2026-12): `letter-spacing:.12em` on Arabic kept letters joined and only widened word gaps (spec-compliant) [T·V3·chromium-playwright]. Caveat: non-default letter-spacing turns off optional `liga` in browsers, so fonts that implement lam-alef via `liga` (not `rlig`) can lose it; Firefox/Safari/other engines and bug reports vary [E5]. Policy: set `letter-spacing: 0 !important` for `:lang(ar)`/Arabic runs; apply tracking tokens only to Latin runs. If tracking is part of the brand, use `letter-spacing` on the Latin span only.
 - To widen/stretch a word (headline fills width, "justified title"): use kashida (tatweel U+0640, ـ) inserted between joinable letters — rules: only after letters that join to the next (ب ت ث ج ح خ س ش ص ض ط ظ ع غ ف ق ك ل م ن ه ي), not after non-joiners (ا د ذ ر ز و), usually insert at the preferred points (before final form of ي/ن/ة? rules: Kashida is usually placed in the middle-lowest priority: after seen/sheen/sad/dad strokes first; never at the end of a line; never before alef/lam-alef... avoid within lam-alef ligature; at most 1 per word (2 for long words), proportionally distributed, not in short words). Font-quality: tatweel looks good only if the font's connection is horizontal on the baseline; it may disconnect in some fonts (test).
 - Better: choose a font with width axis (Readex Pro HEXP, Cairo variable? (no width), "Noto Kufi Arabic"), or switch weight to alter extension; or scale the line horizontally via `transform: scaleX(1.05)` max +-5% (distorts; keep small).
 - Do not use fake kashida via repeated U+0640 beyond 3 consecutive.
@@ -500,7 +536,7 @@ Rule: calligraphy-as-art (Thuluth/Diwani/Square Kufic) = produce as SVG/PNG asse
 - Don't apply `text-transform` (no effect on Arabic anyway) nor `font-variant: small-caps`.
 - When removing harakat for stylistic reasons: do it only with the author's approval (changes meaning in some words, e.g. دَرَسَ vs دُرِسَ).
 - Normalize input: strip tatweel/hidden characters when searching; keep U+200F (RLM) controls where needed.
-- Quranic text: use Unicode Quranic annotation signs with dedicated fonts (Amiri Quran, KFGQPC Uthmanic Hafs — license: free for Quran with conditions, VERIFY); verify text accuracy against Tanzil.net/King Fahd Complex data.
+- Quranic text: use Unicode Quranic annotation signs with dedicated fonts (Amiri Quran, KFGQPC Uthmanic Hafs — license: licence not checked [K]); verify text accuracy against Tanzil.net/King Fahd Complex data.
 
 ### 5.7 Animating Arabic without breaking ligatures
 Problem: splitting a string into one `<span>` per character (the common GSAP SplitText/Remotion per-letter pattern) breaks contextual shaping — each span is shaped alone -> isolated forms, disconnected letters (and may even reverse order if the container isn't RTL). Correct approaches (ordered by safety):
@@ -510,13 +546,13 @@ Problem: splitting a string into one `<span>` per character (the common GSAP Spl
 4. True per-glyph animation (letter bounce) with correct shaping: extract glyph outlines via HarfBuzz (harfbuzzjs / opentype.js with shaping (opentype.js lacks full shaping; use `harfbuzzjs` + `fontkit`) -> get positioned glyph IDs & clusters; convert to SVG paths per glyph; animate paths. Joined glyphs overlap/touch in cursive; animating them independently shows the cursive shapes (they're already contextual glyph forms because the SHAPING happened on the whole string first). This preserves forms. Alternatively use DOM with `Range.getClientRects()` per grapheme cluster measured from the whole shaped line and overlay clipped copies: render the full line N times, each clipped (`clip-path: inset()`) to one glyph's rect, then animate each clipped copy — keeps shaping since each copy is the full string. Cheap and robust for <= 20 letters.
 5. Using `Intl.Segmenter('ar', {granularity: 'grapheme'})` to get user-perceived characters (keeps base + diacritics together) when needing char-level splits for non-visual purposes (counting, caret) — NOT for per-element rendering.
 6. Avoid `transform: scale/rotate` on individual letter spans; avoid `text-rendering: optimizeSpeed` (can disable shaping/kerning); keep `text-rendering: optimizeLegibility` and `font-kerning: normal`; `-webkit-font-smoothing` irrelevant.
-7. Variable-font weight animation (`font-variation-settings: "wght" 400->800`) on a whole Arabic line is safe and elegant (Cairo, Tajawal static? choose variable: Cairo, Alexandria, Readex Pro, IBM Plex Sans Arabic variable build is not in Google Fonts at some times — VERIFY).
+7. Variable-font weight animation (`font-variation-settings: "wght" 400->800`) on a whole Arabic line is safe and elegant (Cairo, Tajawal static? choose variable: Cairo, Alexandria, Readex Pro, per Fontsource metadata, variable axes exist for Cairo, Alexandria, Readex Pro, Noto Sans/Kufi/Naskh, Reem Kufi, El Messiri; Tajawal, IBM Plex Sans Arabic, Almarai, Amiri are static only [E2·V3·2026-12]).
 8. Word-by-word karaoke captions: highlight by changing color on each word span (not per letter), width stays constant if weight/size don't change.
-9. In motion graphics tools (After Effects): use the "Middle Eastern and South Asian" text engine (Preferences > Type > Text Engine: South Asian and Middle Eastern) for correct shaping; "Animators" per-character use whole-word shaping? — in AE, per-character animators operate on characters with shaping preserved to an extent but joined letters separate visually when offset; recommended: animate per word/line there as well. Avoid Arabic in legacy "Latin" engine (disconnected letters). Premiere Pro MOGRT: same engine switch (Preferences > Text Engine) (VERIFY exact menu in 2026 releases).
+9. In motion graphics tools (After Effects): modern AE uses a universal text engine (the old Preferences > Type > Text Engine switch was removed Dec 2021 [E4·V2·2026-12]; legacy projects may still need the "Middle Eastern and South Asian" engine); set RTL via the Paragraph panel button/Essential Graphics; "Animators" per-character use whole-word shaping? — in AE, per-character animators operate on characters with shaping preserved to an extent but joined letters separate visually when offset; recommended: animate per word/line there as well. Avoid Arabic in legacy "Latin" engine (disconnected letters). Premiere/AE no longer expose a Text Engine preference (removed Dec 2021; universal engine) [E4·V2·2026-12].
 10. Always run a "shaping canary" frame render and compare against Chrome's static render (Section 5.9).
 
 ### 5.8 RTL layout and motion direction
-- Layout mirroring: logo placement, lower-third plate, bullet lists, timelines, progress bars, charts' axis (time flows right-to-left in many Arabic infographics; bar charts: first category on the right; but number lines/charts using Western numerals typically remain LTR in practice — pick convention per publication; for Arabic news, time axes run right-to-left more often than not (VERIFY per client style)).
+- Layout mirroring: logo placement, lower-third plate, bullet lists, timelines, progress bars, charts' axis (time flows right-to-left in many Arabic infographics; bar charts: first category on the right; but number lines/charts using Western numerals typically remain LTR in practice — pick convention per publication; for Arabic news, time axes run right-to-left more often than not [K] confirm per client style).
 - Motion: entries from right edge toward left (slide-in `translateX(+60px -> 0)`), exits to the left; carousel advances leftward; wipes right-to-left; "next" arrows point left, "back" right; counters/progress fill from right.
 - Don't mirror: images of people/products, play/pause icons (media control triangles don't flip), clocks, logos, charts of real-world direction (maps), phone/camera UI, numerals, Latin brand names, code, video timelines (play head moves LTR in tools), mathematical graphs.
 - Mixed bidirectional: keep a block-level direction per element; for mixed-script paragraphs, set `dir="rtl"` base on Arabic paragraphs, wrap Latin names with `<bdi>` or `<span dir="ltr">`; put `unicode-bidi: plaintext` for user-provided content of unknown direction; use isolates (U+2066 LRI, U+2067 RLI, U+2068 FSI, U+2069 PDI) rather than legacy embeddings (LRE/RLE) when inserting strings programmatically.
@@ -525,21 +561,22 @@ Problem: splitting a string into one `<span>` per character (the common GSAP Spl
 
 ### 5.9 Rendering Arabic: Chrome/Remotion, ffmpeg, AE, Resolve, canvas
 Remotion (Chromium headless, shaping by HarfBuzz via Skia) — Arabic works natively if:
-1. Fonts loaded before render: use `@remotion/google-fonts/Cairo` with `loadFont("normal", {weights:["400","700"], subsets:["arabic","latin"]})` (subsets must include "arabic"! default may load only latin subset - the glyphs would fall back to system font). Or `@remotion/fonts` `loadFont({family, url: staticFile('...woff2'), weight})`, or CSS `@font-face` with `delayRender`/`continueRender` to await `document.fonts.ready` — fonts loading late produce fallback frames flicker.
+1. Fonts loaded before render: use `@remotion/google-fonts/Cairo` with `loadFont("normal", {weights:["400","700"], subsets:["arabic","latin"]})` (pass `subsets:['arabic','latin']`; per Remotion docs v4 calling loadFont() with no args loads ALL subsets/weights (heavy, many network requests), and from v5 `weights` and `subsets` arrays are mandatory or it throws [E2·V3·2026-12]. Fontsource-style subset files split Arabic and Latin, and the Arabic subset lacks e.g. the em dash and Latin letters, producing tofu or fallback glyphs [T·V3·fontsource5.3.1]). Or `@remotion/fonts` `loadFont({family, url: staticFile('...woff2'), weight})`, or CSS `@font-face` with `delayRender`/`continueRender` to await `document.fonts.ready` — fonts loading late produce fallback frames flicker.
 2. Set `lang="ar"` and `dir="rtl"` on the text container (Remotion's root is a div; set attributes in your component). `lang` drives font fallback and locale-specific forms (e.g., Urdu/Persian digits and glyph variants).
 3. Provide a fallback stack: `font-family: "Cairo", "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;` and install Noto fonts in the render container (Linux Docker images lack Arabic fonts: `apt-get install fonts-noto-core fonts-noto-ui-core fonts-hosny-amiri fonts-kacst` or ship fonts explicitly). Missing fonts -> tofu boxes or disconnected glyphs.
 4. Avoid CSS that breaks shaping: `letter-spacing != 0`, `font-variant-ligatures: none`, `text-rendering: optimizeSpeed`, `-webkit-text-stroke` big widths (stroke each glyph overlapping at joins visible: use `paint-order: stroke fill` and moderate stroke or use text-shadow outline ring instead), `text-transform`, splitting into char spans.
-5. SVG `<text>` in Chrome shapes Arabic fine; `<textPath>` Arabic works but joins can degrade on tight curves; Canvas `fillText` in Chrome shapes Arabic and supports `direction="rtl"`, `ctx.lang` (Chrome), `ctx.letterSpacing` must be "0px" for Arabic. Three.js `TextGeometry`/troika-three-text: troika supports bidi/shaping with some caveats (it implements its own via `typr.js`? partial Arabic support; VERIFY) — prefer rendering Arabic text to a texture from DOM/Canvas for WebGL.
-6. Lottie/Skia/Rive: Lottie (bodymovin) text layers do not shape Arabic reliably (Lottie web renders text as SVG per glyph — joins broken unless converted to outlines). Convert to outlines/shapes before export; Rive text supports RTL & shaping in recent versions (VERIFY).
+5. SVG `<text>` in Chrome shapes Arabic fine; `<textPath>` Arabic works but joins can degrade on tight curves; Canvas `fillText` in Chrome shapes Arabic and supports `direction="rtl"`, `ctx.lang` (Chrome), `ctx.letterSpacing` must be "0px" for Arabic. Three.js `TextGeometry`/troika-three-text: troika supports bidi/shaping with some caveats (it implements its own via `typr.js`? partial Arabic support [K]) — prefer rendering Arabic text to a texture from DOM/Canvas for WebGL.
+6. Lottie/Skia/Rive: Lottie (bodymovin) text layers do not shape Arabic reliably (Lottie web renders text as SVG per glyph — joins broken unless converted to outlines). Convert to outlines/shapes before export; Rive RTL/shaping support not checked [K].
 7. Canary string test (render this and eyeball the PNG): `بسم الله الرحمن الرحيم — لا إله إلا الله — ١٢٣٤٥ 12345 — مرحبًا Hello — كَتَبَ` expected: connected letters, lam-alef ligature (لا), shadda/fatha marks correctly on top, numerals sequence order preserved, `Hello` kept LTR inside the RTL line. Plus `لله` (lam-lam-ha with the Allah ligature in some fonts).
 8. Server rendering consistency: pin the Chromium version (Remotion downloads its own) because HarfBuzz/font fallback differ; embed fonts; keep a regression test comparing Arabic reference frames (SSIM) after dependency upgrades.
 
 ffmpeg `drawtext`:
-- Requires `--enable-libfreetype --enable-libharfbuzz --enable-libfribidi` (this machine: yes). `text_shaping=1` default (when available). Arabic works with `text_shaping=1` and a font file having Arabic glyphs: 
+- TESTED [T·V2·ffmpeg6.1.1+harfbuzz+fribidi]: with `text_shaping=1` Arabic joins correctly, is RTL, and harakat (fatha/shadda) attach (Amiri, Cairo, Tajawal, Noto Naskh, IBM Plex Sans Arabic all OK). With `text_shaping=0` letters render in isolated forms and the word order is reversed (LTR). A missing/invalid `fontfile` silently draws NOGLYPH boxes. WOFF must be converted to TTF/OTF first (fontTools `font.flavor=None`). Requires `--enable-libfreetype --enable-libharfbuzz --enable-libfribidi` (this machine: yes). `text_shaping=1` default (when available). Arabic works with `text_shaping=1` and a font file having Arabic glyphs: 
 ```bash
 ffmpeg -i in.mp4 -vf "drawtext=fontfile=/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf:text='مرحبا بالعالم':fontsize=64:fontcolor=white:x=(w-text_w)/2:y=h-160:borderw=3:bordercolor=black:text_shaping=1" out.mp4
 ```
 - Limitations: no automatic line breaking/justification; bidi mixed lines depend on fribidi default paragraph direction (auto-detected from first strong char); multi-line via `textfile=`; shadow/box okay; `fontfile` must be an installed path (TTF/OTF; variable fonts need instance picking — drawtext can't select variation axes in older builds; use static instances); emoji not supported in color. Escaping: use `textfile=` with UTF-8 to avoid shell/quote issues.
+- TESTED libass/`ass=` filter [T·V2·ffmpeg6.1.1]: pure-Arabic lines shape and join correctly with `fontsdir=`; BUT mixed Arabic+Latin+digits lines were laid out with an LTR base direction (Arabic words in RTL order inside, yet Latin/digits placed to the right of the Arabic and `(20%)` mis-ordered) and prefixing U+200F (RLM) or wrapping in U+202B/U+202C did NOT change it. Workaround: keep Arabic and Latin in separate events/positions, or render mixed lines in Chromium (correct bidi, see section 10). Note the Arabic-only Fontsource subset has no Latin glyphs, so Latin fell back to another font.
 - Better path for subtitles: libass (ASS) with `subtitles=file.ass:fontsdir=fonts` or `ass=file.ass` — libass uses HarfBuzz shaping (libass >= 0.14 with harfbuzz) and fribidi; ASS `\fn`, `\fs`, `\bord`, `\shad`, `\an2/\an8` alignments; for RTL put `{\rtl}`? (not supported — rely on auto-detect; use RLM U+200F at line start to force RTL paragraph). ASS style `Encoding: 178` (Arabic) is a legacy; use 1 (default) with UTF-8. For karaoke: `\k` tags operate per word fine; per-letter `\k` breaks joins? libass applies `\k` per run of chars; splitting inside a word with inline tags changes styles and can break shaping — keep tag boundaries at word boundaries (libass shapes across style runs only if the font/size equal; color changes alone preserve shaping in newer versions, but avoid).
 - SRT burn-in: `subtitles=in.srt:force_style='FontName=Tajawal,FontSize=26,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,MarginV=60,Alignment=2'` (ASS font size is relative to PlayResY 288 by default for SRT conversions -> scale: use `original_size=1920x1080` argument or convert to ASS with PlayResY=1080).
 - PIL/Pillow: needs libraqm for Arabic shaping (`ImageFont.truetype(..., layout_engine=ImageFont.Layout.RAQM)`); without raqm, letters are unshaped. Preprocess option: `arabic_reshaper` + `python-bidi` (`get_display`) produce presentation-form strings for non-shaping renderers (OpenCV putText cannot do Arabic; use PIL path). These produce Presentation Forms-B (U+FE70–FEFF) which lose harakat positioning quality and can't be selected/searched; use only as last resort.
@@ -547,12 +584,12 @@ ffmpeg -i in.mp4 -vf "drawtext=fontfile=/usr/share/fonts/truetype/noto/NotoNaskh
 - Cairo/Pango (`pangocairo`) shapes and bidi-handles properly; good for Python renders.
 
 After Effects / Premiere / Resolve / CapCut:
-- AE: Preferences > Type > Text Engine = "Middle Eastern and South Asian" (the "World-Ready Layout" composer; in 2026 builds this is the default?, VERIFY); Paragraph panel RTL button (Right-to-left text direction) ; for Arabic digits setting in Character panel "Digits: Hindi/Arabic"(Hindi digits). Premiere: Text Engine selection in Preferences; Essential Graphics text with RTL toggle; MOGRT keeps text engine of authoring.
-- DaVinci Resolve: Text+ supports Arabic shaping but RTL direction support has been inconsistent (Fusion Text+ needs a font with good support and can reverse order in some builds — VERIFY in v19/20). Workaround: render Arabic text as PNG/ProRes 4444 alpha from Chrome/Remotion and import as media. Fusion `Text3D` similar issues.
+- AE: Preferences > Type > Text Engine = "Middle Eastern and South Asian" (the "World-Ready Layout" composer; — NOTE: Adobe removed the Text Engine preference in the Dec 2021 release; a universal text engine now handles all scripts and RTL/LTR is set in the Paragraph panel / Essential Graphics [E4·V2·2026-12, Adobe community/release-notes reports; no official help page retrieved]); Paragraph panel RTL button (Right-to-left text direction) ; for Arabic digits setting in Character panel "Digits: Hindi/Arabic"(Hindi digits). Premiere: Text Engine selection in Preferences; Essential Graphics text with RTL toggle; MOGRT keeps text engine of authoring.
+- DaVinci Resolve: Text+ supports Arabic shaping but RTL direction support has been inconsistent (Fusion Text+ needs a font with good support and can reverse order or leave letters disconnected in some builds. Evidence is forum-only and conflicting (Resolve 15: Fusion Arabic unconnected; a Resolve 18 beta tester reports native Arabic working) [E5·V3·2026-12]; no Blackmagic doc found — test on the installed build). Workaround: render Arabic text as PNG/ProRes 4444 alpha from Chrome/Remotion and import as media. Fusion `Text3D` similar issues.
 - CapCut / Canva: support Arabic reasonably for captions; limited font control.
 
 ### 5.10 Mixing Arabic, English, numerals
-- Pair fonts by shared metrics; set Arabic font first in `font-family` so Arabic glyphs come from the Arabic font while Latin falls to the second (or define Latin range via `unicode-range` `@font-face`). Better: use Arabic fonts with integrated Latin designed together (IBM Plex Sans Arabic has no Latin? — it includes Latin in newer releases? Google's IBM Plex Sans Arabic includes Latin subset; VERIFY; Cairo, Tajawal, Almarai, Alexandria, Readex Pro include Latin).
+- Pair fonts by shared metrics; set Arabic font first in `font-family` so Arabic glyphs come from the Arabic font while Latin falls to the second (or define Latin range via `unicode-range` `@font-face`). Better: use Arabic fonts with integrated Latin designed together (IBM Plex Sans Arabic has no Latin? — it includes Latin in newer releases? Fontsource ships a Latin subset for IBM Plex Sans Arabic [E2·V3·2026-12]; Cairo, Tajawal, Almarai, Alexandria, Readex Pro include Latin).
 - Digits: Arabic-Indic (U+0660–0669) ٠١٢٣٤٥٦٧٨٩ vs Extended Arabic-Indic (Persian/Urdu U+06F0–06F9) ۰۱۲۳۴۵۶۷۸۹ (۴ ۵ ۶ differ from Arabic ٤ ٥ ٦). Choose by audience: Egypt/Levant/Gulf commonly Arabic-Indic in editorial but Western digits dominate in Gulf UI/brands, social, prices; Maghreb: Western. Iran: Persian digits. Rule: one numeral system per video; charts/data/dates for finance: Western; religious/heritage/poetic: Arabic-Indic.
 - Convert programmatically (`str.translate` with mapping) at the content layer, not by font hack; font `locl`/`lnum` features don't convert digits.
 - Number animation (counters): Arabic-Indic digits are fine to tick, but each digit changes width differently — use tabular figures (`font-variant-numeric: tabular-nums`) if font supports; else fixed-width containers per digit with `direction:ltr` (numbers read left-to-right as written even in Arabic text: "١٢٣" is read in order of most significant digit first, displayed left-to-right as bidi treats digits as weak LTR).
@@ -563,7 +600,7 @@ After Effects / Premiere / Resolve / CapCut:
 ### 5.11 Arabic captions styling specifics
 - Font: Tajawal Bold/Medium, Cairo SemiBold, IBM Plex Sans Arabic SemiBold, Almarai Bold; size 4.4–5% of frame height (1080p: 48–54 px; 9:16: 52–60 px).
 - Max 2 lines x 28–36 chars; breaks at phrase boundaries; do not break between a proclitic (و، ف، ب، ل، ك، ال) and its word (the clitic is attached; the break is by word spacing anyway but avoid leaving "و" or "في" at line end: keep with next word); no hyphenation in Arabic.
-- Reading speed: ~12–15 cps for Arabic (Netflix Arabic adult 17 cps; kids 13; VERIFY). Provide `dur = 0.7 + words/2.6`.
+- Reading speed: Netflix Arabic spec allows up to 20 cps adult / 17 kids (SDH 23/20) [E2·V3·2026-12]; for burned-in social captions plan 12–15 cps (E5 default). Provide `dur = 0.7 + words/2.6`.
 - Stroke/shadow: outline 2–3 px at 1080p (or box) — thick strokes break diacritics; no stroke wider than 8% font-size; prefer box (rgba(0,0,0,.6), radius 10) or soft shadow on busy footage.
 - Highlight: karaoke by word color (accent). For emphasis in the middle of RTL, bold the word via weight (variable) while ensuring width doesn't reflow (reserve extra width/with `font-synthesis: none` to prevent faux bold).
 - Bilingual captions (Arabic + English): Arabic line top? Convention: the main language nearest the bottom; second language above or below in 70–80% size, lighter weight; each as separate block with its own dir.
@@ -727,7 +764,7 @@ im.save("canary.png")
 
 ## 9. Sources (with URLs)
 
-Note: these are the references the above is based on; they were not live-fetched in this run, so verify version-specific claims (marked VERIFY) against them.
+Sources 1–48 are the first-pass reference list (not all re-fetched; see section 9b for what was actually fetched in the second pass and section 10 for gaps).
 
 Color theory & psychology
 1. Patti Bellantoni, "If It's Purple, Someone's Gonna Die" (Focal Press) — https://www.routledge.com/If-Its-Purple-Someones-Gonna-Die/Bellantoni/p/book/9780240805412
@@ -773,7 +810,7 @@ Arabic typography
 35. 29LT (Bukra, Zarid, Azal) — https://29lt.com
 36. Lyon Arabic (Commercial Type) — https://commercialtype.com/catalog/lyon_arabic
 37. IBM Plex Sans Arabic — https://github.com/IBM/plex
-38. Amiri — https://github.com/aliftype/amiri ; Cairo — https://github.com/Gue3bara/Cairo ; Tajawal — https://github.com/aliftype/tajawal (VERIFY repo owners)
+38. Amiri — https://github.com/aliftype/amiri ; Cairo — https://github.com/Gue3bara/Cairo ; Tajawal — https://github.com/aliftype/tajawal (repo owners not re-checked)
 39. SIL Open Font License — https://openfontlicense.org
 40. Adobe After Effects: Middle Eastern and South Asian text engine — https://helpx.adobe.com/after-effects/using/creating-editing-text-layers.html (search "Middle Eastern")
 41. Pillow ImageFont layout engines (raqm) — https://pillow.readthedocs.io/en/stable/reference/ImageFont.html
@@ -788,4 +825,43 @@ Accessibility
 48. APCA contrast — https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html
 
 ---
-End of file.
+### 9b. Sources fetched in the second pass (2026-12)
+- https://www.remotion.dev/docs/google-fonts/load-font ; https://www.remotion.dev/docs/fonts ; https://www.remotion.dev/docs/captions
+- https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html ; https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+- https://www.w3.org/TR/css-text-3/#cursive-tracking
+- https://partnerhelp.netflixstudios.com/hc/en-us/articles/215517947 (Arabic) ; https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617 (general) ; https://backlothelp.netflix.com/hc/en-us/articles/215274938 (Arabic 50 cpl QC ceiling per search summary)
+- https://api.fontsource.org/v1/fonts/{cairo,tajawal,ibm-plex-sans-arabic,noto-sans-arabic,noto-kufi-arabic,noto-naskh-arabic,almarai,readex-pro,alexandria,lalezar,reem-kufi,amiri,aref-ruqaa,marhey,el-messiri,changa}
+- https://ask.thmanyah.com/hc/en-001/articles/45993930027281-Thmanyah-Font-for-Everyone
+- https://www.fontsquirrel.com/license/dubai ; https://en.wikipedia.org/wiki/Dubai_(typeface)
+- https://v-fonts.com/publishers/29lt ; https://www.29lt.com
+- https://forum.blackmagicdesign.com/viewtopic.php?p=579761 (Resolve Arabic RTL) ; https://community.adobe.com/t5/after-effects-discussions/text-engine-missing-from-my-after-effects-type-preferences/m-p/13613045
+- https://adaptlypost.com/en/blog/social-media-safe-zones-2026-complete-guide ; https://reap.video/blog/short-form-video-safe-zones ; https://vidpros.com/vertical-video-safe-zone/
+- https://blog.frame.io/2024/02/12/davinci-resolve-color-management-vs-aces-which-should-you-choose/ ; https://lowepost.com/forums/topic/1144-resolve-gamma-24-vs-rec709-scene/
+- Bugzilla/WebKit letter-spacing+Arabic reports: https://bugs.webkit.org/show_bug.cgi?id=195745 ; https://bugzilla.mozilla.org/show_bug.cgi?id=1342835
+- Not retrievable (blocked/empty): trac.ffmpeg.org/wiki/colorspace (Anubis), helpx.adobe.com AE text page (403), developer.chrome.com letter-spacing (404), ffmpeg.org filters doc (only first 100k chars returned), fonts.google.com knowledge pages (JS).
+
+---
+
+## 10. Test log (this container, 2026-12-10) and Gaps
+
+Tools saved: `video-studio/tools/color/lut.py`, `video-studio/tools/color/grade.py`, `video-studio/tools/type/arabic_text_test.mjs` (usage at top of each file). Fonts: Fontsource npm packages (@fontsource/cairo, tajawal, ibm-plex-sans-arabic, noto-naskh-arabic, amiri 5.3.1) unpacked to the scratchpad and WOFF->TTF converted with fontTools; github.com/google/fonts raw returned 403 via the proxy, npm worked.
+
+Findings (screenshots viewed):
+1. drawtext + text_shaping=1: all five fonts rendered "بسم الله الرحمن الرحيم" joined, RTL, with kashida-free ligatures and lam-alef correct; harakat on كَتَبَ correct. text_shaping=0: isolated letters, LTR order. Em dash missing in subset -> tofu box. [T]
+2. ASS via `ass=...:fontsdir=`: Arabic joins; mixed-direction lines wrong base direction; RLM/RLE no effect. Digits ١٢٣٤ render in the font's Arabic-Indic form. [T]
+3. Chromium (Playwright): row-by-row canary - normal OK; letter-spacing .12em joined (word gaps wider); per-letter spans broken (isolated/disconnected forms); per-word OK; clip-path inset reveal from the right OK; mixed bidi line (dir=rtl, lang=ar) laid out correctly with Latin kept LTR, digits and "(20%)" correct. [T]
+4. `.cube`: identity LUT error 1/255; teal-orange LUT at 100% gives cool shadows / warm highlights, skin to orange-amber; usable at 70–80%. Full chain (LUT 70% + look + halation 0.3 + vignette PI/5 + grain 10) renders correct after format=gbrp fix; vignette PI/5 is strong on small frames (use PI/4 for subtler). Output mp4 verified by ffprobe: yuv420p, tv, bt709/bt709/bt709. [T]
+
+Gaps & unverified:
+- [K] ffmpeg swscale default RGB->YUV matrix = bt601 when unspecified (ffmpeg docs fetch blocked/empty; commonly reported). Always pass out_color_matrix=bt709.
+- [K] BT.1886 vs sRGB "washed out" magnitude and Apple/QuickTime gamma behaviour; sources are forum/mailing-list only.
+- [K] Kodak 2383 numbers (black floor 2–4%, white 95–97%) are practitioner approximations; the ffmpeg 2383 recipe is an approximation, not a measured emulation.
+- [K] Vectorscope skin-line angle (~123 deg) and IRE targets: practitioner convention, not re-fetched.
+- [K] Google Fonts pages themselves (specimen pages are JS apps) were not fetched; licence/weights came from Fontsource API mirroring Google Fonts.
+- [K] Quranic fonts (Amiri Quran, KFGQPC) licences; Rubik Arabic coverage; Noto Nastaliq/Playpen availability; Remotion motion-blur API version.
+- [E5] Platform safe zones are vendor-derived; platforms change UI and now auto-captions overlay in 2026.
+- [E5] Resolve Arabic Text+ behaviour on current builds not tested (no Resolve here).
+- [K] Pillow raqm path tested only for availability (features.check('raqm') True), not rendered.
+- [K] After Effects/Premiere behaviour: forum-derived; no Adobe help page retrieved.
+- Not tested: Remotion render itself (a separate agent owns tools/remotion-kit); Lottie/Rive/troika Arabic support; Netflix cps applies to subtitles, not burned-in social captions.
+- Several first-draft numbers remain defaults (E5/K): size multipliers, kashida rules, reading-time formulas, type-scale percentages; treat as overridable defaults, not rules.

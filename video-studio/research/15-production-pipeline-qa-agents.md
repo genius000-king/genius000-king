@@ -2,7 +2,48 @@
 
 Researcher 15 of 17. Date: December 2026. Scope: how a professional animation/motion studio is organised, translated into a pipeline an AI "director" (Claude Code) can run with subagents, plus the automated QC and review machinery.
 
-Confidence legend used throughout: **[V]** verified against a fetched/searched source this session; **[K]** established industry practice from my own knowledge (not re-fetched today); **[?]** needs confirmation before it is hard-coded.
+Evidence tags follow `00-methodology/RESEARCH-METHOD.md` section 2: `[T·V2·ffmpeg6.1.1]` = tested locally with a reproducible script; `[E2·V3·2026-12]` = official/primary source fetched this session (V = volatility, date = verification month); `[E1]` peer-reviewed; `[E5·V3]` single/preprint/vendor README; `[K]` = background knowledge NOT verified this session (do not harden into a mandatory rule). Second pass (2026-12-10): QC tooling was built and run for real in `video-studio/tools/qc/` and ~25 additional pages were fetched.
+
+**Real, tested tools (this pass)** `[T·V2·ffmpeg6.1.1]` - Python 3.13, Pillow 13, ffmpeg 6.1.1-3ubuntu5 (Ubuntu 24.04; no libvmaf in this build):
+
+| File | What | Test |
+|---|---|---|
+| `tools/qc/qc.py` | ffprobe+ffmpeg technical QC, profiles, JSON + `--report` human output, timecoded timeline, exit codes 0/1/2 | `tools/qc/tests/run_tests.py` - 10 fixtures, each defect detected, clean passes |
+| `tools/qc/contact_sheet.py` | scene-cut + every-N-s frames; labelled sheets (3x4 @1536 px), cut pairs (OUT/IN), per-shot first/mid/last, native-res crop | multicut fixture: 4 cuts found at exactly 2/4/6/8 s; sheet image visually inspected |
+| `tools/qc/tests/make_fixtures.sh` | generates known-defect clips (black gap, freeze, silence gap, loud+clipped, yuv444p untagged, 8 Hz strobe, 1280x720@25, letterbox, 5-scene multicut, clean) | used by run_tests.py |
+
+## Key claims (decision-relevant)
+
+| ID | Claim | Value | Tag | Source |
+|---|---|---|---|---|
+| C-15-001 | Multi-agent (Opus lead + Sonnet workers) beat single-agent Opus on Anthropic's internal research eval | +90.2% | [E2·V2·2026-12] (vendor self-report, treat as E5 for transfer) | https://www.anthropic.com/engineering/multi-agent-research-system |
+| C-15-002 | Token cost of multi-agent vs chat | ~15x (agents ~4x) | [E2·V2·2026-12] | same |
+| C-15-003 | Delegation must include objective, output format, tool guidance, task boundaries | 4 elements | [E2·V2·2026-12] | same |
+| C-15-004 | Multi-agent is a poor fit when agents share one context / many dependencies / low-value tasks | rule | [E2·V2·2026-12] | same |
+| C-15-005 | Anthropic LLM-judge: single call, 0.0-1.0 score + pass/fail was most consistent/human-aligned | single-call judge | [E2·V2·2026-12] | same |
+| C-15-006 | Evaluator-optimizer fits when criteria are clear and iteration adds measurable value | rule | [E2·V2·2026-12] | https://www.anthropic.com/engineering/building-effective-agents |
+| C-15-007 | Subagent `model` omitted => same model as the parent conversation; precedence: per-call param > definition `model` > `CLAUDE_CODE_SUBAGENT_MODEL` > parent | precedence | [E2·V3·2026-12] | https://code.claude.com/docs/en/sub-agents |
+| C-15-008 | Subagents start with fresh context; only the final message returns; >=20 concurrent by default; nesting depth 3 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`) | limits | [E2·V3·2026-12] | same |
+| C-15-009 | Hook exit code 2 blocks PreToolUse and feeds stderr to Claude; on PostToolUse it cannot undo; SubagentStop exit 2 prevents the subagent stopping | semantics | [E2·V3·2026-12] | https://code.claude.com/docs/en/hooks |
+| C-15-010 | SKILL.md: progressive disclosure; body < 500 lines; description+when_to_use capped at 1,536 chars | limits | [E2·V3·2026-12] | https://code.claude.com/docs/en/skills |
+| C-15-011 | EBU R128: programme loudness -23.0 LUFS, +/-0.5 LU (live +/-1.0), True Peak <= -1 dBTP | -23 / -1 | [E2·V2·2026-12] | https://tech.ebu.ch/docs/r/r128.pdf |
+| C-15-012 | EBU R128 s1 (short-form <1 min): LRA not meaningful; max short-term loudness <= -18 LUFS; same -23 LUFS / -1 dBTP | -18 LUFS ST | [E2·V2·2026-12] | https://tech.ebu.ch/docs/r/r128s1.pdf |
+| C-15-013 | ITU-R BT.1702-3: harmful flash = opposing luminance changes >= 20 cd/m2 (darker image < 160 cd/m2); sequence harmful if >3 flashes (6 changes) in 1 s AND flashing area > 25% of screen; saturated-red transitions harmful; >5 s of compliant flashing may still be a risk | thresholds | [E2·V2·2026-12] | https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf |
+| C-15-014 | BT.1702 pattern rule: >5 light/dark stripe pairs; stationary > 40% of screen, or moving/flashing > 25% | thresholds | [E2·V2·2026-12] | same |
+| C-15-015 | PEAT is free, Windows-only, old (v1.6), WCAG 2.3.1-based, NOT licensed for TV/film/games (points to Harding FPA) | restriction | [E2·V2·2026-12] | https://trace.umd.edu/peat/ |
+| C-15-016 | Harding FPA = commercial suite (Cambridge Research Systems): flash, red-flash, pattern; frame-by-frame heat-map output | commercial | [E2·V2·2026-12] | https://www.hardingfpa.com/ |
+| C-15-017 | EA IRIS (BSD-3): >3 flashes/s fail; 2-3/s over 5 s = extended fail; pattern >=0.5 s; luminance trigger +/-0.1; states it does not certify compliance | open-source option | [E2·V3·2026-12] | https://github.com/electronicarts/IRIS |
+| C-15-018 | Our `qc.py` flash check (whole-frame mean luma, 10% rel. luminance, >3 flashes/1 s) detects an 8 Hz full-frame strobe (8 flashes, all transitions in 2-4 s) and passes clean footage | heuristic works on synthetic strobe only | [T·V2·ffmpeg6.1.1] | tools/qc/tests/run_tests.py |
+| C-15-019 | ffmpeg 6.1.1 log formats: `lavfi.freezedetect.freeze_start: 2`; `silence_start: 1.99998`; `black_start:2 black_end:3 black_duration:1`; ebur128 Summary has `I:`, `LRA:`, `Peak:` | parsers | [T·V2·ffmpeg6.1.1] | tools/qc/qc.py |
+| C-15-020 | Synthetic low-motion graphics register as `freezedetect` hits at n=-60dB (testsrc2 needed temporal noise to be "moving"); allow-list intentional holds | false-positive source | [T·V2·ffmpeg6.1.1] | tests/make_fixtures.sh |
+| C-15-021 | `ebur128`-measured fixture at -14.6 LUFS / -14.0 dBTP passes web profile; +30 dB clipped fixture reads -0.5 LUFS / +0.2 dBFS and fails 3 checks | detection works | [T·V2·ffmpeg6.1.1] | tools/qc/tests/run_tests.py |
+| C-15-022 | ViMax: shots render in parallel; 2 candidate keyframes per shot, vision-capable model selects (`num_candidates=1` disables); Claude Code can drive it via plugin/MCP | design | [E5·V3·2026-12] | https://github.com/HKUDS/ViMax |
+| C-15-023 | FilmAgent: 15 ideas x 4 aspects, human eval avg 3.98/5; small, human-rated, work-in-progress | small eval | [E5·V3·2026-12] (arXiv preprint) | https://arxiv.org/abs/2501.12909 |
+| C-15-024 | ShotGrid entity pattern: Shot->`sg_sequence`, Task->`entity` (Shot/Asset) + `step`, Version->`sg_task`, status field `sg_status_list` (short codes ip/rev/fin/na), delete = retire | data model | [E2·V2·2026-12] | https://developers.shotgridsoftware.com/python-api/reference.html |
+| C-15-025 | Kitsu API: project owns task types/statuses/asset types; Episode>Sequence>Shot; Task = entity x task type, carries status/assignees/comments/previews; Playlists for review | data model | [E2·V2·2026-12] | https://api-docs.kitsu.cloud/ |
+| C-15-026 | Remotion CLI: `--codec prores`, `--prores-profile` default hq, `--color-space` default becomes bt709 from v5, `--concurrency` capped at CPU threads or %, `--frames` ranges | render flags | [E2·V3·2026-12] | https://www.remotion.dev/docs/cli/render |
+| C-15-027 | Netflix loudness numbers (-27 LKFS dialogue-gated +/-2; TP -2 vs -1 dBTP) come from search snippets of pages that have moved to studiopartner.netflix.net; the live pages could not be retrieved | UNVERIFIED | [K] | see Gaps |
+
 
 ---
 
@@ -10,8 +51,8 @@ Confidence legend used throughout: **[V]** verified against a fetched/searched s
 
 1. **Gate early, gate cheap.** Cost of change rises roughly 10x per stage (brief -> script -> boards -> animatic -> animation/gen -> render -> sound -> delivery). Every expensive stage (AI video generation, Blender render, final Remotion render) is preceded by a *cheap* approved proxy (text, still, animatic). Never generate video for a shot whose still/board has not been approved.
 2. **One source of truth: `manifest.json` (shot database).** Agents never pass state in prose; they read/write the manifest and files on disk. Every artifact is a *version* (`v001`) attached to a *task* attached to a *shot*. Status changes are made only by the orchestrator (or QC scripts), never by workers.
-3. **Orchestrator–worker, with explicit contracts.** The director (main Claude Code session) plans, delegates, judges and decides. Subagents get an objective, input paths, output path/format, tool limits, and a stop condition (Anthropic's own multi-agent research lessons [V]: vague delegation -> duplicated/misinterpreted work). Subagents return a *short* structured receipt, not their working.
-4. **Context hygiene.** Heavy artifacts (frames, logs, videos) live on disk; subagents return paths + 5-line summaries. Use contact sheets (one image per N shots) instead of dozens of frames. Multi-agent runs cost ~15x the tokens of chat [V, Anthropic]; spend them only where value is high (parallel shots, independent review), not on trivia.
+3. **Orchestrator–worker, with explicit contracts.** The director (main Claude Code session) plans, delegates, judges and decides. Subagents get an objective, input paths, output path/format, tool limits, and a stop condition (Anthropic's own multi-agent research lessons [E2·V2·2026-12]: vague delegation -> duplicated/misinterpreted work). Subagents return a *short* structured receipt, not their working.
+4. **Context hygiene.** Heavy artifacts (frames, logs, videos) live on disk; subagents return paths + 5-line summaries. Use contact sheets (one image per N shots) instead of dozens of frames. Multi-agent runs cost ~15x the tokens of chat [E2·V2·2026-12]; spend them only where value is high (parallel shots, independent review), not on trivia.
 5. **Deterministic QC first, LLM QC second.** ffprobe/ffmpeg filters catch spec violations for free and objectively. Vision-LLM review is for creative defects (composition, legibility, on-model, text errors, AI artifacts). Never let the LLM judge overrule a failed hard technical gate.
 6. **Evaluator-optimizer with budget.** Each generated asset: generate -> deterministic checks -> vision rubric (separate subagent, fresh context, never the generator) -> pass (>= threshold and no critical flag) / fix-route / regenerate. Max 3 iterations per shot per stage, then escalate to a human or the director for a rewrite of the *brief*, not a re-roll.
 7. **Cache every AI generation** keyed by hash(model, version, prompt, negative, seed, params, input-asset hashes). Re-running a pipeline must cost $0 for unchanged shots. Log cost per call in a ledger.
@@ -19,7 +60,7 @@ Confidence legend used throughout: **[V]** verified against a fetched/searched s
 9. **Mezzanine master first, deliverables derived.** Render once to a high-quality master (ProRes 422 HQ / or lossless-ish H.264 high bitrate for code motion), run the full QC on the master, then transcode to platform presets and QC the outputs again (cheap checks).
 10. **Loudness and safety are gates, not polish.** Integrated loudness, true peak, black/freeze/silence, and photosensitivity (flash) checks are blocking.
 11. **Human taste gates** (do not automate away): brief approval, style-frame approval, animatic approval, final approval. Everything between can be agent-gated.
-12. **Prefer cheap models for mechanical workers** (frame extraction, manifest bookkeeping, QC log parsing, caption formatting) and reserve the top model for director, writer, and creative judge. Claude Code subagents support a per-agent `model:` frontmatter field [V].
+12. **Prefer cheap models for mechanical workers** (frame extraction, manifest bookkeeping, QC log parsing, caption formatting) and reserve the top model for director, writer, and creative judge. Claude Code subagents support a per-agent `model:` frontmatter field [E2·V2·2026-12].
 
 ---
 
@@ -29,7 +70,7 @@ Confidence legend used throughout: **[V]** verified against a fetched/searched s
 
 - **Feature/series animation (Pixar, Blender Studio, Netflix Animation) [K]:** development -> story (treatment, script, storyboards, story reels/animatic) -> art (look dev, design boards, color scripts) -> layout (camera, staging) -> animation -> lighting/FX -> comp -> sound -> color -> delivery. Production tracking in ShotGrid/Flow Production Tracking, ftrack or open-source Kitsu/CGWire: entities are Project -> Episode/Sequence -> Shot -> Task (per department) -> Version (published, reviewable) -> Status. Dailies/reviews are frame-accurate with notes pinned to frames. Blender Studio's open pipeline (Pipeline & scripts docs) uses the same shape with `v001` files and a published/"asset" layer.
 - **Motion-design agency [K]:** brief -> (pitch) treatment/mood deck -> style frames (2–4 hero frames) -> design boards (every key beat in final style) -> storyboard -> animatic (boards timed to scratch VO/music) -> animation -> sound design & mix -> color/finish -> delivery. Client approval at: brief, treatment, style frames, boards, animatic, rough animation, final. Revisions are budgeted ("two rounds") at the *animatic* and *rough* stages precisely because later changes are expensive.
-- **Netflix animation/post specs [V partial]:** deliveries have explicit audio loudness rules (dialogue-gated -27 LKFS +/-2 LU for near-field mixes per sound-mix spec v1.5; true peak -2 dBTP in that doc, while another print-master page said -1 dBTP: **[?] confirm current spec per title**). Netflix also publishes QC error glossaries for branded content. We adopt these as a *strict* internal bar even for non-Netflix output.
+- **Loudness/PSE standards actually verified this session:** EBU R128 = -23.0 LUFS programme loudness, +/-0.5 LU (live +/-1.0), True Peak <= -1 dBTP, measured per ITU-R BS.1770 / EBU Tech 3341 [E2·V2·2026-12]; R128 s1 (short-form) adds max short-term loudness <= -18 LUFS and says LRA is not meaningful for content under ~1 min [E2·V2·2026-12]. **Netflix** loudness numbers (-27 LKFS dialogue-gated +/-2; TP -2 vs -1 dBTP) only came from search snippets of help-center pages that now redirect to `studiopartner.netflix.net` (JS-rendered, not retrievable) - [K], confirm per title before use. We adopt EBU R128 / -14 LUFS web targets as defaults and Netflix as an optional stricter profile.
 
 ### 2.2 Cost-of-change curve and gate strategy
 
@@ -299,7 +340,23 @@ approval_chain: [human:owner]
 }
 ```
 
-### 3.4 Manifest ops: concurrency-safe helper
+### 3.3b Mapping to production-tracker data models (so the manifest can sync to Kitsu/ShotGrid later)
+
+| Our manifest | ShotGrid / Flow PT [E2·V2·2026-12] | Kitsu / CGWire [E2·V2·2026-12] |
+|---|---|---|
+| `project` | `Project` (every entity has a `project` link) | Project (owns task types, statuses, asset types) |
+| `sequences[]` | `Sequence`; Shot links via `sg_sequence` | Episode > Sequence (scenes group shots) |
+| `shot` | `Shot` (`code`, `sg_sequence`, `sg_status_list`) | Shot |
+| `assets{}` | `Asset` (`sg_asset_type`, `shots` multi-link) | Asset (+ asset instances to cast into shots) |
+| `task` | `Task` (`entity` -> Shot/Asset, `step`, `sg_status_list`, `due_date`) | Task = entity x task type; status, assignees, priority |
+| `version` | `Version` (`sg_task`, `sg_latest_quicktime`, `filmstrip_image`); PublishedFile has LATEST-by-VERSION_NUMBER | Preview file attached to a task comment; can be entity main preview |
+| review `notes[]` | `Note` (`content`, `addressings_to`, replies, attachments; `playlist`) | Comment on task (replies, acknowledgements, attachments) |
+| review session | `Playlist` | Playlist (shareable link) |
+| status codes | `sg_status_list` short codes (`ip`, `rev`, `fin`, `na`) | task statuses defined at studio level, enabled per project |
+
+Design implications: (1) status lives on the **task**, not the shot (shot status is derived); (2) deletion = retire/omit, never hard-delete (we use `omitted`); (3) versions hang off tasks and are reviewed in playlists - our `review/notes_*.json` mirrors Note/Comment. Not verified: full ShotGrid Playlist/PublishedFile field lists (only partially documented on the page fetched).
+
+### 3.4 Manifest ops: concurrency-safe helper [K - code below UNTESTED sketch]
 
 Parallel subagents must not clobber one JSON file. Rule: **workers never edit `manifest.json`**; they write a `receipt.json` into their version folder. A single `manifest.py ingest` (run by the orchestrator, or via hook) merges receipts under a file lock.
 
@@ -358,7 +415,7 @@ if __name__ == "__main__":
     elif cmd == "next": print(next_version(sys.argv[2], sys.argv[3]))
 ```
 
-### 3.5 Generation cache (prompt + seed + model hashed) and cost ledger
+### 3.5 Generation cache (prompt + seed + model hashed) and cost ledger [K - code below UNTESTED sketch]
 
 ```python
 #!/usr/bin/env python3
@@ -406,18 +463,18 @@ Caveats: many hosted video models are not bit-deterministic for a given seed and
 
 ### 3.6 Hooks for automatic discipline (Claude Code `.claude/settings.json`)
 
-Claude Code hooks (PreToolUse, PostToolUse, SubagentStop, Stop etc.) run shell commands deterministically [V: docs exist at code.claude.com; exact event names should be re-checked against the live hooks reference]. Useful ones:
+Verified semantics [E2·V3·2026-12, https://code.claude.com/docs/en/hooks]: events include `PreToolUse`, `PostToolUse`, `PostToolBatch`, `SubagentStart`, `SubagentStop`, `TaskCreated`, `TaskCompleted`, `Stop`, `SessionStart`, `PreCompact`, `FileChanged` (and many more). Command hooks get JSON on stdin (`session_id`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_use_id`; `agent_id`/`agent_type` when inside a subagent; `Stop`/`SubagentStop` add `last_assistant_message`). Exit 0 = ok (stdout parsed only if one JSON object); **exit 2 = blocking error** (PreToolUse: blocks the call, stderr goes to Claude; PostToolUse: tool already ran, stderr shown to Claude; Stop/SubagentStop: prevents stopping); other codes = non-blocking. Structured alternative for PreToolUse: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}`. Matcher: exact tool name or `A|B` list; other characters => JS regex; the optional `if` field uses permission-rule syntax (e.g. `Edit(manifest.json)`). Hooks can also live in subagent/skill frontmatter. [K: the hook scripts below are UNTESTED sketches.]
 
 ```json
 {
   "hooks": {
     "PreToolUse": [
       {"matcher": "Write|Edit",
-       "hooks": [{"type": "command", "command": "python3 tools/guard_manifest.py"}]}
+       "hooks": [{"type": "command", "if": "Edit(manifest.json)", "command": "python3 tools/guard_manifest.py"},
+                 {"type": "command", "if": "Write(manifest.json)", "command": "python3 tools/guard_manifest.py"}]}
     ],
     "PostToolUse": [
-      {"matcher": "Bash",
-       "hooks": [{"type": "command", "command": "python3 tools/post_bash_budget_check.py"}]}
+      {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 tools/post_bash_budget_check.py"}]}
     ],
     "SubagentStop": [
       {"hooks": [{"type": "command", "command": "python3 tools/ingest_pending_receipts.py"}]}
@@ -426,9 +483,9 @@ Claude Code hooks (PreToolUse, PostToolUse, SubagentStop, Stop etc.) run shell c
 }
 ```
 
-- `guard_manifest.py`: reads the hook JSON on stdin; if the target path is `manifest.json` and the caller is not the orchestrator, exit code 2 with a message (blocks the call; stderr is fed back to the model).
-- `post_bash_budget_check.py`: tails `ledger.jsonl`; if `spent > 0.8*cap`, emits a warning; if `> cap`, exits 2.
-- `SubagentStop`: merges `receipt.json` files into the manifest under lock.
+- `guard_manifest.py`: if the payload has `agent_id` (i.e. a subagent is calling) and the target is `manifest.json`, exit 2 with a message (workers must write `receipt.json` instead).
+- `post_bash_budget_check.py`: tail `ledger.jsonl`; warn at 80% of cap, exit 2 above cap.
+- `ingest_pending_receipts.py` on `SubagentStop`: merge `receipt.json` files under lock; **exit 0** (exit 2 would keep the subagent running).
 
 ---
 
@@ -438,12 +495,12 @@ Claude Code hooks (PreToolUse, PostToolUse, SubagentStop, Stop etc.) run shell c
 
 | Source | Pattern | What worked | What failed / caveat |
 |---|---|---|---|
-| Anthropic multi-agent research system [V] | Orchestrator-worker, lead Opus + Sonnet subagents, parallel | +90.2% over single agent on internal eval; subagents need objective, output format, tool guidance, boundaries | ~15x tokens; early failures: 50 subagents for simple queries, endless searching, agents distracting each other; poor fit when all agents need shared context or have heavy dependencies |
-| FilmAgent (arXiv 2501.12909) [V] | Director/screenwriter/actor/cinematographer agents; Critique-Correct-Verify (script), Debate-Judge (camera) | multi-agent GPT-4o scored 3.98/5 human eval, beat single-agent o1 | work in progress; 3D virtual space (Unity), not generative video; scores are human-subjective |
-| ViMax (arXiv 2606.07649, HKUDS/ViMax) [V search] | screenwriting, shot planning, character styling, video gen, VLM-based QC with best-of-k selection; graph of cross-shot dependencies | best-of-k + VLM selection; explicit dependency graph for cross-shot continuity | k-sampling multiplies cost; relies on VLM judge reliability |
-| MovieAgent (arXiv 2503.07314) [V search] | director, screenwriter, storyboard artist, location manager; multi-agent CoT planning | hierarchical plan: script -> scenes -> shots | consistency limited by underlying video model |
-| MAViS (arXiv 2508.08487) [V search] | long-sequence storytelling, multi-agent | staged generation with review | not verified in depth |
-| Anim-Director, AesopAgent, DreamFactory | planning / long-video agents | [?] only seen in citations; not fetched | treat as unverified |
+| Anthropic multi-agent research system [E2·V2·2026-12] | Orchestrator-worker, lead Opus + Sonnet subagents, parallel | +90.2% over single agent on internal eval; subagents need objective, output format, tool guidance, boundaries | ~15x tokens; early failures: 50 subagents for simple queries, endless searching, agents distracting each other; poor fit when all agents need shared context or have heavy dependencies |
+| FilmAgent (arXiv 2501.12909) [E5·V3·2026-12] | Director/screenwriter/actor/cinematographer agents; Critique-Correct-Verify (script), Debate-Judge (camera) | multi-agent GPT-4o scored 3.98/5 human eval, beat single-agent o1 | work in progress; 15 ideas x 4 aspects, human-rated; 3D virtual space (Unity), not generative video |
+| ViMax (arXiv 2606.07649, github.com/HKUDS/ViMax) [E5·V3·2026-12] | plan story+storyboard first; keyframe images per shot (optional first/last frames); independent shots render in parallel; 2 candidate keyframes per shot with a vision model picking one (`num_candidates`); character refs carried across cuts; storyboard review before render; drivable by Claude Code via plugin/MCP | plan-then-render order; candidate selection at the *cheap still* stage, not the video stage | quality depends on providers; repo shows frequent stability fixes; no benchmark in README |
+| MovieAgent (arXiv 2503.07314) [E5·V3·2026-12] | director, screenwriter, storyboard artist, location manager; multi-agent CoT planning | hierarchical plan: script -> scenes -> shots | consistency limited by underlying video model |
+| MAViS (arXiv 2508.08487) [E5·V3·2026-12] | long-sequence storytelling, multi-agent | staged generation with review | not verified in depth |
+| Anim-Director, AesopAgent, DreamFactory | planning / long-video agents | [K] only seen in citations; not fetched | treat as unverified |
 
 **Synthesised lessons (applied below):**
 1. Decompose hierarchically (script -> scene -> shot) and keep an explicit *dependency graph* (which shots share characters/locations/props) so you know what can be parallel and what must share references.
@@ -482,7 +539,7 @@ OUTPUT (write exactly these):
   - 06_shots/sq010_sh0010/gen/v002/clip.mp4
   - 06_shots/sq010_sh0010/gen/v002/receipt.json  (schema: tools/receipt.schema.json)
 CONSTRAINTS: duration exactly 90 frames @30fps; 1920x1080; no on-screen text generated by the model (text is added in comp); max 1 generation call (budget $1.50).
-DONE WHEN: receipt written and `python tools/qc.py <clip> --profile shot` exits 0.
+DONE WHEN: receipt written and `python3 tools/qc/qc.py <clip> --profile shot` exits 0.
 RETURN: path of receipt.json and <=5 lines. Do NOT paste frames or logs.
 ```
 
@@ -497,11 +554,11 @@ RETURN: path of receipt.json and <=5 lines. Do NOT paste frames or logs.
 
 ### 4.3 Claude Code mechanics (subagents, skills, hooks)
 
-- **Subagents** are Markdown files with YAML frontmatter in `.claude/agents/` (project) or `~/.claude/agents/` (user). The docs list fields including `description`, `tools`, `disallowedTools`, `model`, `permissionMode`, `mcpServers`, `hooks`, `maxTurns`, `skills`, `memory`, `effort`, `background`, `isolation` [V via search of code.claude.com/docs/en/sub-agents; confirm exact current set]. `model` accepts aliases (`haiku`, `sonnet`, `opus`) or `inherit` [V, third-party summary; **[?]** default and precedence with `CLAUDE_CODE_SUBAGENT_MODEL` changed across versions — set `model:` explicitly on every agent].
-- Each subagent runs in its own context window; only its final message returns to the parent. This is the primary context-bloat defense.
-- **Skills** (`.claude/skills/<name>/SKILL.md`) hold reusable procedures (e.g., `qc-technical`, `vision-review`) loaded on demand; keep descriptions specific so they trigger correctly. Put rubrics and scripts in the skill directory.
+- **Subagents** are Markdown files with YAML frontmatter in `.claude/agents/` (project) or `~/.claude/agents/` (user) [E2·V3·2026-12, https://code.claude.com/docs/en/sub-agents]. Only `name` and `description` are required. Other fields: `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `skills` (full content preloaded), `mcpServers`, `hooks`, `memory`, `background`, `omitClaudeMd`, `effort` (`low..max`), `isolation: worktree`, `color`, `autoCompactWindow`. Unknown fields are ignored silently (typos fail quietly - lint them).
+- **Model:** `sonnet|opus|haiku|fable|<full id>|inherit`. If omitted the subagent uses the *parent conversation's* model. Precedence: per-call `model` param (aliases) > definition `model` > `CLAUDE_CODE_SUBAGENT_MODEL` env > parent; `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides the first two. => set `model:` explicitly in every agent file; mechanical workers `haiku`/`sonnet`, judges/writers `opus`.
+- **Isolation/parallelism:** each subagent has a fresh context (no history, no previously read files; gets its system prompt + task message + CLAUDE.md unless `omitClaudeMd`); only the final summary returns - the main anti-bloat mechanism. >=20 can run concurrently by default (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`), nesting depth defaults to 3 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`; 1 disables). Custom subagents spawned from the main conversation run in the background by default. We still cap our own fan-out at 6-10 for API rate limits and reviewability. Use `isolation: worktree` only for code-editing agents (Remotion/Blender scripts), not media.
+- **Skills** (`.claude/skills/<name>/SKILL.md`) [E2·V3·2026-12, https://code.claude.com/docs/en/skills]: frontmatter `name`, `description` (+`when_to_use`, combined cap 1,536 chars in the listing), `disable-model-invocation`, `allowed-tools`, `context: fork` + `agent`, `model`, `hooks`, `paths`. Progressive disclosure: only name+description are always in context; body loads on invocation; `scripts/` execute without entering context; keep SKILL.md < 500 lines, put the rubric in `reference.md` and scripts in `scripts/` (reference via `${CLAUDE_SKILL_DIR}`). Use `disable-model-invocation: true` for side-effecting skills (delivery/archive). Our `qc-technical` skill = `scripts/qc.py` + remediation table; `vision-review` = rubric + `scripts/contact_sheet.py`.
 - **Hooks** enforce rules deterministically (see 3.6) instead of hoping the model remembers.
-- Parallelism: issue multiple subagent calls in one director message to run them concurrently (e.g., 8 shots). Cap fan-out at ~6–10 concurrent to respect API rate limits and keep review tractable.
 
 **Example `.claude/agents/video-gen-operator.md`:**
 
@@ -516,7 +573,7 @@ maxTurns: 12
 You generate a single shot version. Follow the handoff exactly.
 1. Read spec.json, style_guide.json and the listed reference images. Nothing else.
 2. Build the request; call `python tools/gencache.py generate ...` (never call the provider directly: the cache and cost ledger are mandatory).
-3. Verify with `python tools/qc.py <clip> --profile shot`. If it fails on a technical gate, fix by re-encode/trim (ffmpeg) when possible; do not re-generate more than once.
+3. Verify with `python3 tools/qc/qc.py <clip> --profile shot`. If it fails on a technical gate, fix by re-encode/trim (ffmpeg) when possible; do not re-generate more than once.
 4. Write receipt.json. Return ONLY: receipt path + <=5 lines. Never edit manifest.json.
 ```
 
@@ -598,7 +655,7 @@ Routing table (vision finding -> action):
 | Duration | ffprobe | within +/-1 frame of spec (shots), +/-0.1 s (masters) | yes |
 | Color tags | ffprobe `color_space/primaries/transfer/range` | bt709/bt709/bt709, tv range | yes (tag if missing) |
 | Audio channels/sample rate/codec | ffprobe | stereo (or 5.1), 48 kHz, AAC-LC/PCM | yes |
-| Integrated loudness | `ebur128` / `loudnorm` print_format=json | profile: web -14 +/-1 LUFS; broadcast EBU R128 -23 +/-0.5 LU; Netflix near-field dialogue-gated -27 +/-2 (see §2.1 [?]) | yes |
+| Integrated loudness | `ebur128` / `loudnorm` print_format=json | profile: web -14 +/-1 LUFS; broadcast EBU R128 -23 +/-0.5 LU; Netflix near-field dialogue-gated -27 +/-2 (see §2.1 [K]) | yes |
 | True peak | ebur128 `peak=true` | <= -1.0 dBTP (web), <= -2.0 (conservative Netflix) | yes |
 | Loudness range | ebur128 | LRA <= 15–20 LU (informational) | warn |
 | Black frames | `blackdetect` | any black > 0.1 s not in spec (start/end fade allowed by shot list) | yes |
@@ -607,13 +664,15 @@ Routing table (vision finding -> action):
 | Audio clipping | `astats` (Peak_level, Flat_factor) | peak 0 dBFS or flat_factor > 0 | yes |
 | Letterbox/pillarbox | `cropdetect` | detected crop equals full frame (or intended) | yes |
 | Flicker (temporal luma jitter) | `signalstats` YAVG diff, or tmix variance | frame-to-frame |YAVG delta| spikes | warn |
-| Photosensitivity/flash | custom luma-flash analyzer (5.4); proper Harding/Ofcom tool for compliance | <=3 flashes/s heuristic; ITU-R BT.1702 [V standard exists; numeric thresholds **[?]**] | yes |
+| Photosensitivity/flash | `qc.py` whole-frame luma heuristic [T]; compliance = Harding FPA (commercial) or EA IRIS (BSD-3, not a certifier) | >3 flashes in any 1 s (BT.1702: >= 20 cd/m2 swing, darker < 160 cd/m2, area > 25%, saturated red also harmful) | yes |
 | Scene cuts | `select='gt(scene,0.4)'` | cut list vs `cuts.json` | warn |
 | Reference quality | VMAF/SSIM/PSNR vs master | VMAF >= 93 vs mezzanine for delivery encodes | warn |
 | Safe areas/text | vision review | see §6 | yes |
 | Captions | file lint | SRT/VTT parse, no overlaps, <=42 chars/line, <=2 lines, CPS <= 20 | yes |
 
 ### 5.2 Raw ffmpeg/ffprobe commands
+
+`[T·V2·ffmpeg6.1.1]` tested on fixtures: ffprobe JSON, black/freeze/silence chain, ebur128, loudnorm JSON (clean fixture: input_i -14.62, input_tp -14.00), astats, cropdetect (1920:800:0:140 on the letterbox fixture), signalstats via `movie=` lavfi, scene select, drawtext+tile contact sheet. **Not tested [K]:** the libvmaf command (no libvmaf in this build) and the `h264_metadata` bitstream-filter colour tagging.
 
 ```bash
 # Stream/format facts as JSON
@@ -659,183 +718,39 @@ ffmpeg -i in.mp4 -c copy -bsf:v h264_metadata=colour_primaries=1:transfer_charac
 
 Notes: `freezedetect`'s `n` is a noise tolerance (dB or ratio); `blackdetect` `pix_th` is the pixel black threshold and `pic_th` (default 0.98) the picture ratio. Ensure a `libvmaf`-enabled ffmpeg (`ffmpeg -filters | grep vmaf`).
 
-### 5.3 `qc.py` — design and code
+### 5.3 `qc.py` - TESTED implementation `[T·V2·ffmpeg6.1.1]`
 
-Design: one CLI, profile-driven JSON in/out, exit code 0 = pass, 1 = hard fail, 2 = tool error; writes `qc.json` next to the file; every check returns `{name, status: pass|warn|fail, value, expected, detail}`; optional `--timeline` list of timecoded events to feed the vision reviewer and the notes system.
+Code lives in `video-studio/tools/qc/qc.py` (single file, stdlib only). Do not copy it here; read it. Contract: `python3 qc.py FILE --profile web_16x9 [--spec-duration S] [--out qc.json] [--report] [--no-flash]`; exit 0 pass / 1 hard fail / 2 tool error; JSON has `checks[]` (`name,status,value,expected,detail`), `fails`, `warns`, `timeline[]` (timecoded events: black, freeze, silence, flash_transition, luma_spike) that feed the vision reviewer. Profiles: `shot`, `master`, `web_16x9`, `web_9x16`, `strict_broadcast` (EBU R128 -23 +/-0.5, 25 fps).
 
-```python
-#!/usr/bin/env python3
-"""tools/qc.py — deterministic technical QC wrapping ffprobe/ffmpeg.
-Usage: python tools/qc.py clip.mp4 --profile master|shot|web_16x9|web_9x16 [--manifest manifest.json] [--out qc.json]
-Exit: 0 pass, 1 hard fail, 2 internal error.
-"""
-import argparse, json, re, subprocess, sys, shutil, math
-from pathlib import Path
+**Test results (ffmpeg 6.1.1-3ubuntu5; `python3 tools/qc/tests/run_tests.py`, ~2 min):**
 
-PROFILES = {
-  "shot":   {"w":1920,"h":1080,"fps":30,"dur_tol_s":1/30,"audio":False,
-             "black_max_s":0.1,"freeze_max_s":0.5,"pix_fmt":None,"colour":"bt709"},
-  "master": {"w":1920,"h":1080,"fps":30,"dur_tol_s":0.1,"audio":True,"channels":2,"sr":48000,
-             "lufs":(-14,1.0),"tp_max":-1.0,"black_max_s":0.1,"freeze_max_s":0.5,"silence_max_s":1.0,
-             "colour":"bt709","pix_fmt":None},
-  "web_16x9": {"w":1920,"h":1080,"fps":30,"dur_tol_s":0.1,"audio":True,"channels":2,"sr":48000,
-             "lufs":(-14,1.5),"tp_max":-1.0,"vcodec":"h264","acodec":"aac","pix_fmt":"yuv420p",
-             "black_max_s":0.1,"freeze_max_s":0.5,"silence_max_s":1.0,"colour":"bt709"},
-  "web_9x16": {"w":1080,"h":1920,"fps":30,"dur_tol_s":0.1,"audio":True,"channels":2,"sr":48000,
-             "lufs":(-14,1.5),"tp_max":-1.0,"vcodec":"h264","acodec":"aac","pix_fmt":"yuv420p",
-             "black_max_s":0.1,"freeze_max_s":0.5,"silence_max_s":1.0,"colour":"bt709"},
-}
+| Fixture (defect injected) | Result | What fired |
+|---|---|---|
+| clean (1080p30, yuv420p, bt709 tags, -14.6 LUFS) | PASS, 0 warns | nothing |
+| black_gap (1 s black at t=2) | FAIL | `black_frames` t=2.0 dur=1.0 (+ `frozen_frames` warn: black is also static) |
+| freeze (frozen 2.0 s+) | PASS + WARN | `frozen_frames` start=2.0 (warn by design: holds can be intentional) |
+| silence_gap (2.5 s digital silence at t=2) | PASS + WARN | `silence_gaps` start=2.0 dur=2.5 |
+| loud_clip (+30 dB limited) | FAIL | `integrated_lufs` -0.5, `true_peak_dbtp` +0.2, `audio_clipping` |
+| wrong_pixfmt_untagged (yuv444p, no tags) | FAIL | `pix_fmt`, `color_tags` (+ `color_range` warn) |
+| strobe (8 Hz full-frame, t=2-4) | FAIL | `flash_heuristic`=8; every transition timestamp within 2-4 s |
+| odd_res_25fps (1280x720@25) | FAIL | `resolution`, `fps` |
+| letterboxed (140 px bars baked in) | FAIL | `letterbox` crop=1920:800:0:140 |
+| multicut (5 scenes) | PASS + WARN | static scenes flagged `frozen_frames` (expected) |
 
-def run(cmd, timeout=900):
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, p.stdout, p.stderr
+**Parsing facts learned by running it (fixes vs. the untested first draft):**
+- freezedetect logs `lavfi.freezedetect.freeze_start: 2` / `freeze_duration:` / `freeze_end:`; a freeze running to EOF may have no duration - handled.
+- silencedetect needs `n=-50dB:d=0.5`; silence to EOF has a start but no end line - handled.
+- ebur128 `Summary:` block: `I:` (LUFS), `LRA:`, and the **last** `Peak:` is true peak (dBFS) - parse only after the `Summary:` marker.
+- `signalstats` YAVG via `scale=160:-2,signalstats,metadata=mode=print:file=-` is faster and avoids the `movie=` path-escaping trap of the lavfi form.
+- Synthetic low-motion test patterns count as "frozen" at n=-60dB; real footage has noise. Fixture needed `noise=alls=14:allf=t` on moving segments.
+- A SAR != 1:1 appears whenever you scale+pad letterbox in ffmpeg; `qc.py` checks SAR separately (add `setsar=1`).
+- libvmaf is **not** compiled into this ffmpeg build; the VMAF command in 5.2 is untested [K].
 
-def probe(path):
-    rc, out, err = run(["ffprobe","-v","error","-show_format","-show_streams","-of","json",path])
-    if rc: raise RuntimeError(err)
-    return json.loads(out)
+**Flash analysis limits:** `qc.py` implements a *heuristic* approximation of the general-flash rule on whole-frame mean luma (swing >= 10% relative luminance, darker state < 0.8, >3 flashes in any 1 s). It lacks the 25% area test, red-flash test, pattern test and the real cd/m2 display model of BT.1702 (verified thresholds in C-15-013/014). It is a triage gate only. For compliance use Harding FPA (commercial; the standard for UK/broadcast) - PEAT is free but Windows-only, old and expressly not licensed for TV/film/games; EA IRIS (BSD-3, C++; flash+red+pattern; explicitly "not intended to certify") is the open-source option to wrap in CI if a Windows/Linux build is acceptable [E2·V3·2026-12].
 
-def frac(s):
-    n, d = s.split("/"); return float(n)/float(d) if float(d) else 0.0
+### 5.4 Self-test fixtures `[T·V2·ffmpeg6.1.1]`
 
-def chk(name, ok, value, expected, level="fail", detail=""):
-    return {"name":name,"status":"pass" if ok else level,"value":value,"expected":expected,"detail":detail}
-
-def parse_filters(stderr):
-    ev = {"black":[], "freeze":[], "silence":[]}
-    for m in re.finditer(r"black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)", stderr):
-        ev["black"].append({"start":float(m[1]),"end":float(m[2]),"dur":float(m[3])})
-    starts = [float(x) for x in re.findall(r"freeze_start:\s*([\d.]+)", stderr)]
-    durs   = [float(x) for x in re.findall(r"freeze_duration:\s*([\d.]+)", stderr)]
-    for s,d in zip(starts, durs): ev["freeze"].append({"start":s,"dur":d})
-    s = [float(x) for x in re.findall(r"silence_start:\s*(-?[\d.]+)", stderr)]
-    e = re.findall(r"silence_end:\s*([\d.]+)\s*\|\s*silence_duration:\s*([\d.]+)", stderr)
-    for i, st in enumerate(s):
-        ev["silence"].append({"start":st,"dur":float(e[i][1]) if i < len(e) else None})
-    return ev
-
-def ebur128(path):
-    rc, out, err = run(["ffmpeg","-hide_banner","-nostats","-i",path,"-af","ebur128=peak=true","-f","null","-"])
-    tail = err[err.rfind("Summary:"):] if "Summary:" in err else err[-1500:]
-    g = lambda pat: (float(re.search(pat, tail)[1]) if re.search(pat, tail) else None)
-    return {"I": g(r"I:\s+(-?[\d.]+) LUFS"), "LRA": g(r"LRA:\s+([\d.]+) LU"), "TP": g(r"Peak:\s+(-?[\d.]+) dBFS")}
-
-def cropdetect(path):
-    rc, out, err = run(["ffmpeg","-hide_banner","-i",path,"-vf","select='not(mod(n,25))',cropdetect=limit=24:round=2:reset=0","-f","null","-"])
-    m = re.findall(r"crop=(\d+):(\d+):(\d+):(\d+)", err)
-    return tuple(map(int, m[-1])) if m else None
-
-def luma_series(path):
-    rc, out, err = run(["ffprobe","-v","error","-f","lavfi","-i",f"movie={path},signalstats",
-                        "-show_entries","frame=pts_time:frame_tags=lavfi.signalstats.YAVG","-of","csv=p=0"])
-    ys = []
-    for line in out.splitlines():
-        parts = line.split(",")
-        if len(parts) >= 2:
-            try: ys.append((float(parts[0]), float(parts[1])))
-            except ValueError: pass
-    return ys
-
-def flash_events(ys, fps, delta=20.0/255*100):
-    """Heuristic only. ys=(t, YAVG 0-255). Counts opposite-direction luma swings >= ~10% of range."""
-    thr = 0.10*255
-    swings, last_dir, base = [], 0, ys[0][1] if ys else 0
-    for t, y in ys[1:]:
-        d = y - base
-        if abs(d) >= thr:
-            direction = 1 if d > 0 else -1
-            if direction != last_dir: swings.append(t); last_dir = direction
-            base = y
-        elif (y - base) * (last_dir or 1) < 0: base = y
-    worst, j = 0, 0
-    for i in range(len(swings)):
-        while swings[i] - swings[j] > 1.0: j += 1
-        worst = max(worst, (i - j + 1)//2)   # flash = pair of opposite swings
-    return worst, swings
-
-def run_qc(path, profile, spec_duration_s=None):
-    P = PROFILES[profile]; R = []; timeline = []
-    pr = probe(path); v = next((s for s in pr["streams"] if s["codec_type"]=="video"), None)
-    a = next((s for s in pr["streams"] if s["codec_type"]=="audio"), None)
-    if not v: return [chk("video_stream", False, None, "present")], []
-    fps = frac(v["r_frame_rate"]); avg = frac(v["avg_frame_rate"])
-    dur = float(pr["format"].get("duration", 0))
-    R += [chk("resolution", (v["width"], v["height"]) == (P["w"], P["h"]), f'{v["width"]}x{v["height"]}', f'{P["w"]}x{P["h"]}'),
-          chk("fps", abs(fps-P["fps"]) < 0.01, fps, P["fps"]),
-          chk("cfr", abs(fps-avg) < 0.05, f"r={fps} avg={avg}", "constant frame rate"),
-          chk("sar", v.get("sample_aspect_ratio","1:1") in ("1:1","0:1"), v.get("sample_aspect_ratio"), "1:1")]
-    if P.get("vcodec"): R.append(chk("vcodec", v["codec_name"]==P["vcodec"], v["codec_name"], P["vcodec"]))
-    if P.get("pix_fmt"): R.append(chk("pix_fmt", v.get("pix_fmt")==P["pix_fmt"], v.get("pix_fmt"), P["pix_fmt"]))
-    cs = (v.get("color_space"), v.get("color_primaries"), v.get("color_transfer"))
-    R.append(chk("color_tags", all(x == P["colour"] for x in cs), cs, "bt709 x3", "warn", "untagged => players guess; tag at encode"))
-    if spec_duration_s is not None:
-        R.append(chk("duration", abs(dur-spec_duration_s) <= P["dur_tol_s"], round(dur,3), spec_duration_s))
-    if P.get("audio"):
-        if not a: R.append(chk("audio_stream", False, None, "present"))
-        else:
-            R += [chk("channels", a["channels"]==P["channels"], a["channels"], P["channels"]),
-                  chk("sample_rate", int(a["sample_rate"])==P["sr"], a["sample_rate"], P["sr"])]
-            if P.get("acodec"): R.append(chk("acodec", a["codec_name"]==P["acodec"], a["codec_name"], P["acodec"]))
-            L = ebur128(path); tgt, tol = P["lufs"]
-            R += [chk("integrated_lufs", L["I"] is not None and abs(L["I"]-tgt) <= tol, L["I"], f"{tgt}±{tol}"),
-                  chk("true_peak", L["TP"] is not None and L["TP"] <= P["tp_max"], L["TP"], f"<= {P['tp_max']} dBTP"),
-                  chk("lra", L["LRA"] is not None and L["LRA"] <= 20, L["LRA"], "<= 20 LU", "warn")]
-    vf = "blackdetect=d=0.05:pix_th=0.10,freezedetect=n=-60dB:d=0.5"
-    cmd = ["ffmpeg","-hide_banner","-nostats","-i",path,"-vf",vf]
-    if a: cmd += ["-af","silencedetect=n=-50dB:d=1.0"]
-    rc, out, err = run(cmd + ["-f","null","-"])
-    ev = parse_filters(err)
-    bl = [b for b in ev["black"] if b["dur"] > P["black_max_s"]]
-    R.append(chk("black_frames", not bl, bl[:5], f"none > {P['black_max_s']}s", "fail"))
-    fz = [f for f in ev["freeze"] if f["dur"] > P["freeze_max_s"]]
-    R.append(chk("frozen_frames", not fz, fz[:5], f"none > {P['freeze_max_s']}s", "warn"))
-    if a and P.get("silence_max_s"):
-        sl = [s for s in ev["silence"] if (s["dur"] or 0) > P["silence_max_s"]]
-        R.append(chk("silence_gaps", not sl, sl[:5], f"none > {P['silence_max_s']}s", "warn"))
-    timeline += [{"t":b["start"],"type":"black","dur":b["dur"]} for b in bl]
-    timeline += [{"t":f["start"],"type":"freeze","dur":f["dur"]} for f in fz]
-    cd = cropdetect(path)
-    if cd: R.append(chk("letterbox", (cd[0], cd[1]) == (v["width"], v["height"]), cd, "full frame", "warn", "w:h:x:y"))
-    ys = luma_series(path)
-    if len(ys) > 3:
-        worst, sw = flash_events(ys, fps)
-        R.append(chk("flash_heuristic", worst <= 3, worst, "<=3 flashes/s (heuristic; run Harding tool for compliance)", "fail"))
-        diffs = [abs(ys[i][1]-ys[i-1][1]) for i in range(1,len(ys))]
-        mean = sum(diffs)/len(diffs); sd = (sum((d-mean)**2 for d in diffs)/len(diffs))**0.5
-        spikes = [ys[i][0] for i,d in enumerate(diffs, start=1) if d > mean + 6*sd and d > 12]
-        R.append(chk("luma_spikes", len(spikes) <= 2, spikes[:8], "isolated spikes only", "warn", "possible flicker/glitch frames"))
-        timeline += [{"t":t,"type":"luma_spike"} for t in spikes[:20]]
-    return R, sorted(timeline, key=lambda e: e["t"])
-
-def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("file"); ap.add_argument("--profile", default="shot")
-    ap.add_argument("--spec-duration", type=float); ap.add_argument("--out")
-    a = ap.parse_args()
-    if not shutil.which("ffmpeg"): print("ffmpeg missing", file=sys.stderr); sys.exit(2)
-    try: R, tl = run_qc(a.file, a.profile, a.spec_duration)
-    except Exception as e: print(f"QC error: {e}", file=sys.stderr); sys.exit(2)
-    fails = [r["name"] for r in R if r["status"]=="fail"]; warns = [r["name"] for r in R if r["status"]=="warn"]
-    rep = {"file":a.file,"profile":a.profile,"pass":not fails,"fails":fails,"warns":warns,"checks":R,"timeline":tl}
-    out = Path(a.out or (Path(a.file).parent/"qc.json")); out.write_text(json.dumps(rep, indent=2))
-    print(json.dumps({k: rep[k] for k in ("pass","fails","warns")}))
-    sys.exit(0 if not fails else 1)
-
-if __name__ == "__main__": main()
-```
-
-Implementation notes / known limits: (a) `signalstats` over a `movie=` lavfi source needs path escaping for odd characters; keep filenames simple (our naming rules do). (b) `freezedetect` log format differs slightly across ffmpeg versions (`lavfi.freezedetect.freeze_start` in metadata vs. log lines) — pin ffmpeg and test the regexes in CI with a synthetic clip (below). (c) The flash heuristic is a screen-average luma approximation; **it is not a Harding-compliant analyzer**. For anything with strobing, rapid cuts between white and black, saturated red flashes, or regular high-contrast patterns, run a licensed/validated tool (Harding FPA or an Ofcom-accepted equivalent) as an external gate. ITU-R BT.1702 [V] is the guidance document; take numeric thresholds from the live text.
-
-### 5.4 Self-test fixtures (prove the QC works before trusting it)
-
-```bash
-# Known-bad clip: 1s color, 1s black, 2s freeze, 2s silence, loud tone
-ffmpeg -f lavfi -i "testsrc2=s=1920x1080:r=30:d=1" -f lavfi -i "color=black:s=1920x1080:r=30:d=1" \
-  -f lavfi -i "color=gray:s=1920x1080:r=30:d=2" -filter_complex "[0][1][2]concat=n=3:v=1:a=0[v]" -map "[v]" \
-  -f lavfi -i "sine=f=1000:d=1,apad=pad_dur=3" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac bad.mp4
-python3 tools/qc.py bad.mp4 --profile web_16x9   # expect fail: black_frames; warn: frozen_frames, silence_gaps
-```
-
-Keep a `tests/fixtures/` of one known-good and several known-bad clips (black gap, clipped audio, 25 fps, letterboxed, flashing 8 Hz strobe) and run `pytest` in CI whenever `qc.py` or ffmpeg changes.
+`tools/qc/tests/make_fixtures.sh OUTDIR` builds all fixtures above with ffmpeg lavfi sources only (no external assets); `tools/qc/tests/run_tests.py` generates them in a temp dir, runs `qc.py` on each, and asserts the exact fail/warn set plus timecode locations. Gotcha: put **all** `-i` inputs before `-map` options (ffmpeg rejects interleaved `-map`/`-i`). Re-run the suite whenever ffmpeg is upgraded (log formats are not a stable API).
 
 ### 5.5 AI-artifact detection (deterministic proxies)
 
@@ -848,29 +763,7 @@ True AI-artifact detection is a *vision* task (section 6), but deterministic sig
 - **Over-smooth/low-detail:** variance of Laplacian per frame (OpenCV) vs. shot median.
 - **Aspect/edge artifacts:** `cropdetect` finds baked-in black bars/gradients from generators.
 
-```python
-# tools/frames.py — frame extraction used by vision review and artifact triage
-import subprocess, json, re
-from pathlib import Path
-
-def cut_times(path, thr=0.35):
-    err = subprocess.run(["ffmpeg","-hide_banner","-i",path,"-vf",f"select='gt(scene,{thr})',showinfo","-an","-f","null","-"],
-                         capture_output=True, text=True).stderr
-    return [float(x) for x in re.findall(r"pts_time:([\d.]+)", err)]
-
-def extract(path, outdir, times):
-    Path(outdir).mkdir(parents=True, exist_ok=True); out = []
-    for t in times:
-        f = f"{outdir}/t{t:08.3f}.jpg"
-        subprocess.run(["ffmpeg","-y","-v","error","-ss",f"{t:.3f}","-i",path,"-frames:v","1","-q:v","3","-vf","scale=-2:720",f], check=True)
-        out.append((t, f))
-    return out
-
-def sample_times(duration, every=1.0, cuts=(), pad=0.04):
-    ts = {round(i*every,3) for i in range(int(duration/every)+1)}
-    for c in cuts: ts |= {round(max(0,c-pad),3), round(c+pad,3)}   # frame before + after each cut
-    return sorted(t for t in ts if t < duration)
-```
+Frame extraction/scene-cut helpers are implemented and tested in `tools/qc/contact_sheet.py` (`detect_cuts`, `grab`, `plan_times`). The artifact heuristics above (OCR diff, embedding drift, Laplacian variance) are [K] and not implemented yet.
 
 ---
 
@@ -887,17 +780,16 @@ def sample_times(duration, every=1.0, cuts=(), pad=0.04):
 - Extract **frame before and after every cut** (±1–2 frames) to check transitions and continuity, plus **every N seconds** (N=1 for shots < 10 s, 2 for longer cuts), plus **first and last frame of each shot** (hold frames, text legibility, end-state), plus any timecode flagged by `qc.json.timeline`.
 - Build a **contact sheet** (tile) with burned-in timecodes; one sheet per shot for shot review, one per ~12 shots (or per 30 s) for cut review.
 
+**Tested tool** `[T·V2·ffmpeg6.1.1]`: `tools/qc/contact_sheet.py`
+
 ```bash
-# Contact sheet: one frame every 1s, 4 columns, timecode burned in, 2048 px wide
-ffmpeg -y -i clip.mp4 -vf "fps=1,scale=512:-1,drawtext=text='%{pts\:hms}':x=6:y=6:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.6,tile=4x4" \
-  -frames:v 1 -q:v 3 sheet.jpg
-
-# Filmstrip of cut frames only (scene>0.35), 1 row
-ffmpeg -y -i cut.mp4 -vf "select='gt(scene,0.35)',scale=384:-1,tile=8x1" -frames:v 1 -vsync vfr strip.jpg
-
-# Full-resolution crop to zoom on a suspect region at t=2.1s (x=800,y=300,w=640,h=360)
-ffmpeg -y -ss 2.1 -i clip.mp4 -frames:v 1 -vf "crop=640:360:800:300,scale=1280:-1" zoom.png
+python3 contact_sheet.py sheet  cut.mp4 out/ --every 2 --cols 3 --rows 4 --width 1536   # cuts + every 2 s; sheet_01.jpg...; index.json maps cell -> timecode
+python3 contact_sheet.py pairs  cut.mp4 out/                                             # per cut: last frame OUT | first frame IN
+python3 contact_sheet.py shots  cut.mp4 out/ --cuts-json cuts.json                       # per shot: FIRST | MID | LAST (use animatic cuts.json when available)
+python3 contact_sheet.py crop   cut.mp4 out/ --crop-at 2.1 --crop 800:300:640:360        # native-res zoom for hands/text/logos
 ```
+
+Observed on the 5-scene fixture (`--threshold 0.35`): all 4 cuts detected at 02:00/04:00/06:00/08:00 with 0 false positives; the output sheet (1536x576 for 6 cells) shows burned-in `HH:MM:SS:FF` top-left and a `start/CUT/end/t=Ns` tag bottom-right per cell, and the pairs image shows OUT (01:29) and IN (02:00) side by side. Practical notes: scene-score thresholds of 0.3-0.4 suit hard cuts; dissolves/whip-pans need a lower threshold or the editor's `cuts.json` (prefer the EDL - it is exact); at 1536 px / 3 columns each cell is 512 px, enough for composition, colour, large type; small text and hands need the `crop` mode. PySceneDetect was not installed here; ffmpeg's `select=gt(scene,x)` was sufficient.
 
 Token budget heuristic: reviewer gets (1) one contact sheet (<= 16 frames) per call, (2) up to 3 full-res zooms. A 30 s piece = ~2–4 sheets. For a 3-minute film, review per-sequence then run a final "whole film" thumbnail sheet for rhythm/color arc.
 
@@ -954,7 +846,7 @@ OUTPUT: JSON ONLY, matching:
 Rules: cite timecodes from the burned-in stamps, never guess. At most 8 findings, most severe first. Do not suggest changes that contradict SPEC or STYLE.
 ```
 
-### 6.4 Python glue: build the review call and route fixes
+### 6.4 Python glue: build the review call and route fixes [K - code below UNTESTED sketch]
 
 ```python
 # tools/vision_review.py — builds inputs, calls reviewer (via Claude Code subagent or API), routes fixes
@@ -1050,7 +942,7 @@ JSON for machines (`review/notes_rough_v001.json`) with a Markdown render for hu
 
 Conventions: `tc` is `HH:MM:SS:FF` against the *reviewed file's* timeline (record the file + fps so it is unambiguous); `category` in {story, pacing, composition, motion, text, color, continuity, audio, artifact, tech, brand}; `severity` in {blocker, major, minor, nit}; one note = one actionable change. Notes without a fix owner are invalid.
 
-### 6B.3 Notes -> tasks -> versions
+### 6B.3 Notes -> tasks -> versions [K - code below UNTESTED sketch]
 
 ```python
 # tools/notes_to_tasks.py — convert director notes into manifest tasks (orchestrator runs this)
@@ -1116,7 +1008,7 @@ ffmpeg -i picture.mov -i 08_audio/mix_v001.wav -map 0:v -map 1:a \
   -c:a pcm_s24le -ar 48000 -r 30 09_master/master_v001.mov
 ```
 
-### 7.2 Platform presets (starting points; verify against each platform's current docs before shipping **[?]**)
+### 7.2 Platform presets (starting points; verify against each platform's current docs before shipping [K])
 
 | Target | Container/codec | Res / fps | Bitrate guidance | Audio | Notes |
 |---|---|---|---|---|---|
@@ -1124,7 +1016,7 @@ ffmpeg -i picture.mov -i 08_audio/mix_v001.wav -map 0:v -map 1:a \
 | Instagram/TikTok/Shorts 9:16 | MP4 H.264 | 1080x1920, 30 fps | ~6–10 Mbps | AAC 48 kHz, 128–256 kbps | keep text within center safe zone (platform UI overlays top ~12%, bottom ~20%); loudness ~-14 LUFS |
 | LinkedIn/X 1:1 or 16:9 | MP4 H.264 | 1080x1080 / 1920x1080 | 5–8 Mbps | AAC | check max file size/length |
 | Broadcast (EBU) | MXF/ProRes per spec | 1080i/p25 etc. | per spec | -23 LUFS ±0.5, TP <= -1 dBTP (EBU R128) | follow broadcaster spec |
-| Netflix-style archival | ProRes 422 HQ / IMF per title spec | per title | n/a | per sound-mix spec (-27 LKFS dialogue-gated ±2 [V]; TP per doc [?]) | require QC error-glossary compliance |
+| Netflix-style archival | ProRes 422 HQ / IMF per title spec | per title | n/a | per sound-mix spec (-27 LKFS dialogue-gated ±2 [E2·V2·2026-12]; TP per doc [K]) | require QC error-glossary compliance |
 | Web embed | MP4 H.264 + WebM VP9/AV1 | 1080p / 720p ladder | CRF 20–23 | AAC / Opus | HLS ladder if hosting |
 
 ```bash
@@ -1144,7 +1036,7 @@ ffmpeg -i 09_master/master_v001.mov \
 
 Preferred approach: do the loudness normalization once on the **mix** (in the sound stage), so master and every delivery share one audio; deliveries then copy or just re-encode the AAC. Re-run `qc.py` per platform file.
 
-### 7.3 Captions (SRT/VTT), thumbnails, metadata
+### 7.3 Captions (SRT/VTT), thumbnails, metadata [K - code below UNTESTED sketch]
 
 - Generate captions from the *approved VO script with known timings* (not ASR guesses) when VO is synthetic; for recorded/third-party audio, use ASR then diff-correct against the script.
 - Lint rules: <= 2 lines, <= 42 chars/line, min duration 1.0 s, max 7 s, CPS <= 17–20, gap >= 2 frames, no overlaps, UTF-8, `WEBVTT` header for VTT; italics only for off-screen speakers/sounds; sound cues `[music]` if accessibility is required.
@@ -1174,7 +1066,7 @@ def build(vo_lines, out_stem):   # vo_lines: [{"start":0.5,"end":3.2,"text":"...
 ```
 
 - **Thumbnails:** pick 3 candidates automatically (highest sharpness + face/subject + text-safe), vision LLM chooses; export 1280x720 JPG (<2 MB) and 1080x1920 for vertical. Never use the first or last frame blindly. `ffmpeg -ss <t> -i master.mov -frames:v 1 -q:v 2 thumb.jpg`.
-- **Metadata (`10_delivery/metadata.json`):** title, description, tags, language, caption files, rights/licence statements for AI-generated and stock assets, AI-disclosure flag (some platforms require labelling synthetic media **[?]**), music licence, credits, version, checksum, QC report path.
+- **Metadata (`10_delivery/metadata.json`):** title, description, tags, language, caption files, rights/licence statements for AI-generated and stock assets, AI-disclosure flag (some platforms require labelling synthetic media [K]), music licence, credits, version, checksum, QC report path.
 - **Embedded:** `-metadata title=... -metadata comment=...`, `-movflags +faststart` for web.
 
 ### 7.4 Archiving
@@ -1191,7 +1083,7 @@ Archive what is hard to regenerate: approved shot clips (AI outputs are *not* re
 
 ## 8. Budgeting and Time Estimates
 
-**Caution:** AI video pricing changes monthly; the figures below are planning ranges as of late 2026 from my knowledge, not verified quotes **[?]**. Put actual rates in `tools/rates.json` and compute estimates from the manifest.
+**Caution:** AI video pricing changes monthly; the figures below are planning ranges as of late 2026 from my knowledge, not verified quotes [K]. Put actual rates in `tools/rates.json` and compute estimates from the manifest.
 
 ### 8.1 Cost per finished minute by approach (production cost, excluding human time)
 
@@ -1203,7 +1095,7 @@ Archive what is hard to regenerate: approved shot clips (AI outputs are *not* re
 | **Blender (headless)** | modeled/animated 3D, Cycles/EEVEE | ~$5–60 compute (GPU hours) + asset time; EEVEE ~real-time-ish, Cycles 1–30 min/frame at 1080p | 2–10 h | full control, consistent, reproducible | modeling/rigging effort, setup complexity |
 | **Hybrid** (AI for BG plates, code for text/UI, 3D for hero objects) | | $20–100 | 1–4 h | best quality/cost | integration/color matching |
 
-Add: TTS VO ($0.1–1 per minute depending on provider), music generation/licensing ($0–10), SFX library ($0–5), LLM tokens for the studio itself (a multi-agent run often burns **~15x** a single chat [V]; budget $5–40 per finished minute in tokens for a 20–40 shot piece with reviews).
+Add: TTS VO ($0.1–1 per minute depending on provider), music generation/licensing ($0–10), SFX library ($0–5), LLM tokens for the studio itself (a multi-agent run often burns **~15x** a single chat [E2·V2·2026-12]; budget $5–40 per finished minute in tokens for a 20–40 shot piece with reviews).
 
 ### 8.2 Budget formula (put in `tools/estimate.py`)
 
@@ -1243,9 +1135,9 @@ You are the director/producer. You plan, delegate, judge, and decide. You do not
 4. Use cheap models for mechanical subagents; top model for writer, art director, qa-reviewer, and you. Set `model:` explicitly.
 5. Parallelize shots only after references are frozen. Fan-out <= 8 concurrent. Never parallelize manifest writes.
 6. Every AI generation goes through tools/gencache.py (cache + ledger + budget cap). Never call a provider directly.
-7. Every media version passes `tools/qc.py` BEFORE any vision review. Vision review is performed by qa-reviewer in a fresh context using the rubric. A critical flag or failed technical gate = not approved.
+7. Every media version passes `tools/qc/qc.py` (tested) BEFORE any vision review. Vision review is performed by qa-reviewer in a fresh context using the rubric. A critical flag or failed technical gate = not approved.
 8. Max 3 attempts per shot-task. After that, change the approach or the spec, or ask the human. Do not re-roll text errors: remove text from generation and set it in Remotion.
-9. Never view raw frames in the main context. Use contact sheets (tools/frames.py, vision_review.build_sheet). Zoom only on flagged timecodes.
+9. Never view raw frames in the main context. Use contact sheets (tools/qc/contact_sheet.py). Zoom only on flagged timecodes.
 10. Notes are timecoded JSON (HH:MM:SS:FF), one actionable change each, with owner. Convert to tasks with notes_to_tasks.py. Fixes create new versions. Close notes only after seeing the new version.
 11. After picture lock, durations are frozen. Changes need a recorded change order.
 12. Final master must pass: master profile QC, flash check (external Harding-class tool if any strobing/flash content), OCR text proof, caption lint, loudness/TP, and checksum. Then derive platform files and QC each.
@@ -1269,37 +1161,48 @@ You are the director/producer. You plan, delegate, judge, and decide. You do not
 
 ## 10. Sources
 
-Fetched/searched this session (title -> URL). Items marked (S) were seen only as search results/snippets, not fully fetched.
+Fetched this session (full or partial text read; (P) = page truncated at ~100k chars, first part read):
 
-1. Anthropic Engineering, "How we built our multi-agent research system" (S) — https://www.anthropic.com/engineering/multi-agent-research-system
-2. ByteByteGo summary of the Anthropic system (secondary, S) — https://blog.bytebytego.com/p/how-anthropic-built-a-multi-agent
-3. Claude Code docs, Subagents (S) — https://code.claude.com/docs/en/sub-agents
-4. Claude Code docs, Subagents (alt index) (S) — https://code.claude.com/docs/en/subagents
-5. Third-party Claude Code subagent configuration guide (S) — https://stevekinney.com/courses/agentic-engineering-playbook/subagent-configuration
-6. FilmAgent, arXiv 2501.12909 (S) — https://arxiv.org/abs/2501.12909 ; project: https://filmagent.github.io ; code: https://github.com/HITsz-TMG/FilmAgent
-7. ViMax: Agentic Video Generation, arXiv 2606.07649 (S) — https://arxiv.org/abs/2606.07649 ; code: https://github.com/HKUDS/ViMax
-8. MovieAgent, Automated Movie Generation via Multi-Agent CoT Planning, arXiv 2503.07314 (S) — https://arxiv.org/abs/2503.07314
-9. MAViS: Multi-Agent Framework for Long-Sequence Video Storytelling, arXiv 2508.08487 (S) — https://arxiv.org/abs/2508.08487
-10. Netflix Sound Mix Specifications & Best Practices v1.5 (S) — https://backlothelp.netflix.com/hc/en-us/articles/360001794307-Netflix-Sound-Mix-Specifications-Best-Practices-v1-5
-11. Netflix, Loudness and True Peaks: How to Measure and When to Flag (S) — https://backlothelp.netflix.com/hc/en-us/articles/360050414014-Loudness-and-True-Peaks-How-to-Measure-and-When-to-Flag
-12. Netflix, Branded Content QC Error Code Glossary (S) — https://backlothelp.netflix.com/hc/en-us/articles/360050414074-Netflix-Branded-Content-QC-Error-Code-Glossary
-13. Netflix, Near Field 2.0 Stereo Delivery Specifications (S) — https://backlothelp.netflix.com/hc/en-us/articles/23506749090323-Near-Field-2-0-Stereo-Delivery-Specifications-and-Guidelines-for-Titles-Mixed-Natively-in-2-0
-14. ITU-R BT.1702-3 (2023), Guidance for the reduction of photosensitive epileptic seizures caused by television (S) — https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf
-15. Harding test overview (S) — https://en.wikipedia.org/wiki/Harding_test
+1. Claude Code subagents (P) - https://code.claude.com/docs/en/sub-agents
+2. Claude Code hooks reference (P) - https://code.claude.com/docs/en/hooks
+3. Claude Code skills (P) - https://code.claude.com/docs/en/skills
+4. Anthropic, multi-agent research system - https://www.anthropic.com/engineering/multi-agent-research-system
+5. Anthropic, Building effective agents - https://www.anthropic.com/engineering/building-effective-agents
+6. EBU R 128 (PDF, read via pdftotext) - https://tech.ebu.ch/docs/r/r128.pdf
+7. EBU R 128 s1 short-form (PDF) - https://tech.ebu.ch/docs/r/r128s1.pdf
+8. EBU Tech 3341 landing page (summary only) - https://tech.ebu.ch/publications/tech3341
+9. ITU-R BT.1702-3 (PDF, read via pdftotext) - https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf
+10. PEAT (TRACE, Univ. of Maryland) - https://trace.umd.edu/peat/
+11. Harding FPA (Cambridge Research Systems) - https://www.hardingfpa.com/
+12. EA IRIS (open-source PSE detection) - https://github.com/electronicarts/IRIS
+13. FlashGuard preprint, arXiv 2507.19692 (abstract) - https://arxiv.org/abs/2507.19692
+14. ShotGrid Python API reference (P) - https://developers.shotgridsoftware.com/python-api/reference.html
+15. Kitsu API docs index - https://api-docs.kitsu.cloud/
+16. Zou/Kitsu intro (docs flagged unmaintained) - https://zou.cg-wire.com/
+17. FilmAgent, arXiv 2501.12909 (abstract) - https://arxiv.org/abs/2501.12909
+18. ViMax README - https://github.com/HKUDS/ViMax
+19. Remotion CLI render options - https://www.remotion.dev/docs/cli/render
+20. FFmpeg filters doc (page truncated; the target filters were not reached - parameters instead verified empirically with `ffmpeg -h`/runs) - https://ffmpeg.org/ffmpeg-filters.html
 
-From prior knowledge, not re-fetched (verify before relying) **[K]**:
-16. FFmpeg filter docs: blackdetect, freezedetect, silencedetect, ebur128, loudnorm, signalstats, cropdetect, libvmaf, select/scene — https://ffmpeg.org/ffmpeg-filters.html
-17. EBU R128 / Tech 3341 / Tech 3342 loudness — https://tech.ebu.ch/loudness
-18. Netflix libvmaf/VMAF — https://github.com/Netflix/vmaf
-19. Blender Studio pipeline / dev docs — https://studio.blender.org ; Blender CLI — https://docs.blender.org/manual/en/latest/advanced/command_line/
-20. CGWire Kitsu (open-source production tracker) — https://www.cg-wire.com/kitsu
-21. Autodesk Flow Production Tracking (ShotGrid) — https://help.autodesk.com/view/SGSUB/ENU/
-22. ftrack — https://www.ftrack.com
-23. Remotion docs (rendering, concurrency) — https://www.remotion.dev/docs
-24. Anthropic, "Building effective agents" (orchestrator-worker, evaluator-optimizer patterns) — https://www.anthropic.com/engineering/building-effective-agents
-25. Claude Code hooks reference — https://code.claude.com/docs/en/hooks
-26. YouTube recommended upload encoding settings — https://support.google.com/youtube/answer/1722171
-27. Pixar in a Box (pipeline/story stages) — https://www.khanacademy.org/computing/pixar
-28. Community: r/editors, r/vfx, r/ClaudeAI, r/LocalLLaMA — NOT searched this session (web search tool returned no Reddit results; no claim in this document depends on them).
+Search-only (titles/snippets, not read in full): ViMax paper https://arxiv.org/abs/2606.07649; MovieAgent https://arxiv.org/abs/2503.07314; MAViS https://arxiv.org/abs/2508.08487; Netflix Sound Mix Spec v1.5 / Loudness & True Peaks / Branded QC glossary (old backlothelp.netflix.com URLs; now redirect to partnerhelp.netflixstudios.com then studiopartner.netflix.net, content not retrievable); Harding test overview https://en.wikipedia.org/wiki/Harding_test; open-source PSE tools EpiScan (https://github.com/KaliPhobos/EpiScan), iris-pse-detection (PyPI), FlashDetect, epi-lens.
 
-**Verification gaps (do before hard-coding):** exact Netflix true-peak figure for the target title; Harding/Ofcom numeric limits and a validated analyzer; current Claude Code subagent frontmatter defaults and hook event names; current platform encoding recommendations and AI-disclosure rules; real per-second prices of chosen AI video APIs; ffmpeg log-format regexes against the pinned ffmpeg build.
+Failed/blocked fetches: Blender CLI docs (HTTP 403), Netflix help center (JS shell / 404), FFmpeg filters page truncated, EBU Tech 3341 PDF body not read.
+
+[K] background (not fetched): Pixar/Blender Studio pipeline talks, ftrack, platform encoding guides (YouTube/Instagram), VMAF docs.
+
+---
+
+## 11. Gaps & Unverified
+
+1. **Netflix delivery/loudness numbers** (-27 LKFS dialogue-gated +/-2; TP -2 vs -1 dBTP; QC error glossary) - pages moved to studiopartner.netflix.net and could not be rendered. [K]. Treat EBU R128 / -14 LUFS web as the verified defaults.
+2. **Flash compliance:** `qc.py` is a heuristic (no area, red, pattern, cd/m2 model). No validated analyzer was run (Harding FPA is commercial; PEAT is Windows-only and not licensed for TV/film; IRIS is C++/CMake and was not built here). Next step: build IRIS in CI and compare its verdict against `qc.py` on the strobe fixture and on real footage.
+3. **Red-flash and pattern detection** not implemented anywhere in our tooling.
+4. **Dialogue-gated loudness** not implemented (`ebur128` measures whole program).
+5. **VMAF:** this ffmpeg build lacks libvmaf; the command in 5.2 is untested.
+6. **Vision-LLM QC:** rubric (6.3) is designed but not yet calibrated against known-bad frames; judge leniency/recall unmeasured. No vision model call was run in this pass beyond a human-visible check of contact sheet output.
+7. **Untested code:** `manifest.py`, `gencache.py`, `notes_to_tasks.py`, `vision_review.py`, `captions.py`, hook scripts, `estimate.py` (all marked in-line). Only `qc.py`, `contact_sheet.py`, fixtures are [T].
+8. **Costs/prices** in section 8 and platform bitrates in 7.2 are [K] and V3-volatile; re-verify every 90 days.
+9. **Multi-agent film papers:** FilmAgent/MovieAgent/MAViS/Anim-Director/AesopAgent/DreamFactory were read only at abstract/README level; "what failed" evidence is thin and mostly preprint self-reports [E5].
+10. **Reddit/practitioner forums** not searched; no E4 triangulation for review-round counts, shot-length minima, etc.
+11. **Claude Code docs** pages were truncated at ~100k chars; version-specific details (e.g. v2.1.x flags) may differ in your installed version; verify with `claude --version` and `/agents`.
+12. **Hook scripts** use documented semantics but were not executed inside Claude Code in this container.

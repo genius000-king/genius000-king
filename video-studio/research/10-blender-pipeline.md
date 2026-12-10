@@ -4,6 +4,39 @@ Research date: December 2026. Target: Claude Code as director, driving Blender h
 
 **Evidence tags (per `00-methodology/RESEARCH-METHOD.md` §2):** `[T·V2·bpy5.3.1]` = executed in this repo on bpy 5.3.1 (pip module, CPU); `[E2·Vn·2026-12]` = official docs/primary page seen this cycle; `[E1]` = peer-reviewed/arXiv; `[E5]` = vendor claim or single opinion; `[K·Vn]` = background knowledge, **unverified this cycle — probe before relying** (all `[K·V3]` items are 4.x→5.x API-drift risks and are written with runtime guards). Numeric render-time figures are engineering estimates `[E5·V3]`, not benchmarks.
 
+## Key claims (decision-relevant, tagged per RESEARCH-METHOD §2)
+
+| id | claim | value | tag | source |
+|---|---|---|---|---|
+| C-10-001 | Current Blender line, Dec 2026 | 5.0 (Nov 2025), 5.2 LTS (Jul 2026), 5.3 in dev; pip `bpy` 5.3.1 used here | `[T·V3·bpy5.3.1]` / `[E2·V3·2026-12]` | https://developer.blender.org/docs/release_notes/5.2/python_api/ |
+| C-10-002 | pip `bpy` 5.0.0 targets CPython 3.11; old versions at download.blender.org/pypi/bpy | 3.11 (5.3.1 venv here = Python 3.13) | `[E2·V2·2026-12]` | https://pypi.org/project/bpy/ |
+| C-10-003 | Engine id for EEVEE in 5.x | `BLENDER_EEVEE` (4.2-4.5: `BLENDER_EEVEE_NEXT`) | `[T·V2·bpy5.3.1]` | https://developer.blender.org/docs/release_notes/5.0/eevee/ |
+| C-10-004 | EEVEE render without GL/EGL in container | process abort, exit 134 | `[T·V2·bpy5.3.1]` | local test (run13) |
+| C-10-005 | Compositor GPU device default aborts headless w/o EGL; fix | `render.compositor_device='CPU'` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-006 | Cycles CPU+OIDN tiny-scene preview time | ~1.2 s at 320x180, 12 spp | `[T·V3·bpy5.3.1]` | local test |
+| C-10-007 | Sky Texture types in 5.3.1 | SINGLE_SCATTERING, MULTIPLE_SCATTERING (default), PREETHAM, HOSEK_WILKIE; no NISHITA | `[T·V2·bpy5.3.1]` | local test |
+| C-10-008 | Sky dust parameter rename | `dust_density` -> `aerosol_density` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-009 | AgX look names need prefix | `AgX - Punchy`, `AgX - Medium High Contrast` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-010 | Action API in 5.x | `action.fcurves` removed; use layers/strips/channelbags | `[E2·V2·2026-12]` + `[T]` | https://docs.blender.org/api/5.0/change_log.html |
+| C-10-011 | Compositor API in 5.3 | `scene.node_tree` gone; `compositing_node_group` (deprecated for 6.0); no `CompositorNodeComposite` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-012 | GN modifier input access in 5.3 | `mod.properties.inputs[id]=v`; `mod[id]` fails | `[T·V2·bpy5.3.1]` | local test; https://developer.blender.org/docs/release_notes/5.2/python_api/ |
+| C-10-013 | Collection passed via GN modifier input + populated collection | depsgraph eval hang (bug/limitation) | `[T·V3·bpy5.3.1]` | local test (run9/12) |
+| C-10-014 | Cycles 5.0 volume algorithm | null-scattering, unbiased, default | `[E2·V2·2026-12]` | https://developer.blender.org/docs/release_notes/5.0/cycles/ |
+| C-10-015 | 5.2 LTS headline features | node-based physics, online asset libraries, EEVEE raytracing overhaul | `[E2·V3·2026-12]` | https://digitalproduction.com/2026/07/21/blender-5-2-lts-lands-with-node-physics/ |
+| C-10-016 | Poly Haven assets licence & API credit | CC0; "Powered by Poly Haven" asked for live-API products | `[E2·V2·2026-12]` | https://github.com/Poly-Haven/Public-API |
+| C-10-017 | Poly Haven API host/spec | api.polyhaven.com; `/assets`, `/files/{id}`, swagger.json | `[E2·V2·2026-12]` | https://api.polyhaven.com/api-docs/swagger.json |
+| C-10-018 | blender-mcp integrations | Poly Haven, Sketchfab, Hyper3D Rodin, Hunyuan3D; needs running Blender + add-on | `[E2·V3·2026-12]` | https://github.com/ahujasid/blender-mcp |
+| C-10-019 | Principled 4.x+ socket names | `Subsurface Weight`, `Specular IOR Level`, `Coat Weight`, `Sheen Weight`, `Transmission Weight`, `Emission Color` | `[T·V2·bpy5.3.1]` (pbr_material/wear build OK) + `[K]` for full list | https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html |
+| C-10-020 | Hunyuan3D vs TRELLIS shape accuracy (CAD image-to-mesh) | IoU 0.692 vs 0.202 (Easy split) | `[E1·V3·2026-12]` (narrow task) | https://arxiv.org/pdf/2605.01171 |
+| C-10-021 | Meshy-6 "63.8% preferred" | vendor benchmark | `[E5·V3·2026-12]` | https://www.meshy.ai/compare |
+| C-10-022 | Tripo 2.5 variants removal date in one catalog | Dec 1, 2026 | `[E5·V3·2026-12]` | https://help.scenario.com/en/articles/comparing-generative-3d-models/ |
+| C-10-023 | Draco/MeshOpt glTF extensions in pip bpy 5.3.1 | libs missing -> compressed GLBs won't import | `[T·V3·bpy5.3.1]` | local test (exporter log) |
+| C-10-024 | Sun lamp starting strength (golden hour/noon) | 3-6 W/m2 under AgX | `[E4·V2]` practitioner default | https://www.blenderguru.com |
+| C-10-025 | Fog density ranges (haze 0.0005-0.002 ... dense 0.1-0.2 /m) | table in §6.4 | `[K·V2]` (engineering estimates, tune by eye) | n/a |
+| C-10-026 | Handheld noise (rot strength 0.004-0.012 rad, period 20-40 f) | default, overridable | `[E5·V2]`; mechanism `[T]` (noise modifiers attach on 5.3.1) | n/a |
+| C-10-027 | Dielectric albedo range / skin SSS values | 0.02-0.9; SSS 0.1-0.3 | `[K·V1]` | https://docs.blender.org/manual/en/latest/ |
+| C-10-028 | Fab/Megascans & Mixamo have no official automation API | no public API | `[K·V3]` | https://www.mixamo.com |
+
 ---
 
 ## 1. TL;DR — Operating Rules
@@ -71,7 +104,7 @@ print(bpy.app.version_string)
 | Cycles CPU in Docker | Yes, always | Safe default. Use all cores. OIDN denoiser works on CPU. |
 | Cycles OptiX/CUDA in Docker | Yes with NVIDIA Container Toolkit (`--gpus all`, `NVIDIA_DRIVER_CAPABILITIES=compute,utility`) | OptiX needs driver ≥ ~535 and `utility` capability; fall back to CUDA. Typically 5–20× faster than a many-core CPU for the same samples. |
 | Cycles HIP (AMD), oneAPI (Intel), Metal | Possible | Out of scope for most cloud; code below handles generically. |
-| EEVEE in headless container | **Fragile** | EEVEE needs an OpenGL (or Vulkan in newer builds) context. Without GPU: Mesa llvmpipe via EGL/Xvfb (`xvfb-run -a blender -b ...`) works but is slow and sometimes crashes with raytracing/volumetrics. With NVIDIA GPU + EGL it works well. Probe early: render a 64×64 EEVEE frame; if it fails, use Cycles. |
+| EEVEE in headless container | **Hard-crashes without GL** `[T·V2·bpy5.3.1]`: in this GPU-less container `render.engine='BLENDER_EEVEE'` + `bpy.ops.render.render` aborts the process (exit 134, "Couldn't open libEGL.so.1", Vulkan init fails). Otherwise fragile: | EEVEE needs an OpenGL (or Vulkan in newer builds) context. Without GPU: Mesa llvmpipe via EGL/Xvfb (`xvfb-run -a blender -b ...`) works but is slow and sometimes crashes with raytracing/volumetrics. With NVIDIA GPU + EGL it works well. Probe early: render a 64×64 EEVEE frame; if it fails, use Cycles. |
 | Workbench engine | Same GL requirement as EEVEE | Cheap depth/line-art style previews. |
 
 Practical advice for a cloud agent with **no GPU** (like this research container): use **Cycles CPU** with low samples + OIDN for previews (e.g. 640×360, 16–32 samples ≈ 5–30 s for a medium scene on 4–8 cores), and render finals on a GPU worker if the pipeline has one.
@@ -186,6 +219,20 @@ ffmpeg -y -framerate 24 -i out/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf
 Blender can encode itself (`render.image_settings.file_format='FFMPEG'`, `render.ffmpeg.format='MPEG4'`, `codec='H264'`), but **PNG/EXR sequences are safer** (resume after crash, re-encode freely). Note 5.x video-output API tweaks possible `[K·V3]`.
 
 ---
+
+### 2.8 Headless gotchas found by running code on bpy 5.3.1 (GPU-less container) `[T·V2·bpy5.3.1]`
+
+1. **Cycles must be enabled for the pip module:** `addon_utils.enable("cycles")` before touching `scene.cycles` (not needed for the `blender` binary).
+2. **EEVEE aborts the interpreter** (SIGABRT, exit 134) when no EGL/GL: plan for Cycles CPU as the only guaranteed engine; probe EEVEE in a *subprocess*, never in the main agent process.
+3. **The 5.x compositor defaults to GPU execution** and also aborts without EGL; set `scene.render.compositor_device = 'CPU'` whenever a compositing node group is present.
+4. **Compositor API in 5.3:** `scene.node_tree` is gone; use `scene.compositing_node_group` (deprecated, "expected to be removed in 6.0"); `CompositorNodeComposite` no longer exists — terminate with `NodeGroupOutput` + interface socket `Image`.
+5. **Sky Texture:** `NISHITA` removed (enum = `SINGLE_SCATTERING, MULTIPLE_SCATTERING, PREETHAM, HOSEK_WILKIE`); `dust_density` -> `aerosol_density`.
+6. **Dynamic enums** (`view_settings.look`, `view_transform`) report only `NONE` via `bl_rna` — assign directly (`"AgX - Punchy"`).
+7. **Geometry Nodes modifier inputs:** `mod[identifier]` raises "doesn't support IDProperties"; use `mod.properties.inputs[identifier] = value`. **Passing a populated Collection through a modifier input hung depsgraph evaluation** (reproducible, 5.3.1 pip) — bake the collection into the Collection Info node (`inputs["Collection"].default_value = coll`), one group per scatter job.
+8. `bmesh.ops.spin` has no `use_merge/merge_dist`; weld with `remove_doubles`. `mathutils.noise` has no `types`; `noise.fractal(pos, H, lacunarity, octaves)`. `ParticleSettings` has no `seed` (use `particle_system.seed`).
+9. Random Value node has one `Min`/`Max` socket **per data_type** — `inputs["Max"]` hits a disabled one; select the enabled socket (`_sock()` in §4.7).
+10. Render time sanity (this container, CPU, 320x180, 12 spp, tiny scene, OIDN on): ~1.2 s `[T]`.
+11. Tested helper library of the repo: `video-studio/tools/blender/studio_bpy.py` (verified on 5.3.1) — prefer importing it for sky/lights/materials/camera; this file's §12 code is the portable superset.
 
 ## 3. Asset Acquisition
 
@@ -547,50 +594,51 @@ Then a **height/slope-based material** (Geometry node "Position/Normal" → Colo
 Geometry Nodes API: create a node group, define interface sockets with `ng.interface.new_socket(...)` (4.0+), add nodes, link, attach via `GeometryNodes` modifier. In 5.2 modifier property access changed `[E2·V2·2026-12]` — set inputs through `mod["Socket_2"]` keys discovered at runtime from `ng.interface.items_tree`.
 
 ```python
-def make_scatter_group(name="Scatter"):
+def _sock(node, name, kind="inputs"):
+    """First ENABLED socket called `name` (Random Value has several 'Min'/'Max' sockets, one per data_type)."""
+    return next(s for s in getattr(node, kind) if s.name == name and s.enabled)
+
+def make_scatter_group(name, instances_collection, realize=False):
+    """One node group per scatter job. The Collection is baked into the Collection Info node: passing a Collection
+    through the modifier input made depsgraph evaluation hang in bpy 5.3.1 (pip, background) [T]."""
     ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
     I = ng.interface
     I.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-    I.new_socket("Instances", in_out="INPUT", socket_type="NodeSocketCollection")
-    s_den = I.new_socket("Density", in_out="INPUT", socket_type="NodeSocketFloat"); s_den.default_value = 1.0
-    s_min = I.new_socket("ScaleMin", in_out="INPUT", socket_type="NodeSocketFloat"); s_min.default_value = 0.7
-    s_max = I.new_socket("ScaleMax", in_out="INPUT", socket_type="NodeSocketFloat"); s_max.default_value = 1.3
-    s_seed = I.new_socket("Seed", in_out="INPUT", socket_type="NodeSocketInt")
+    I.new_socket("Density", in_out="INPUT", socket_type="NodeSocketFloat").default_value = 1.0
+    I.new_socket("ScaleMin", in_out="INPUT", socket_type="NodeSocketFloat").default_value = 0.7
+    I.new_socket("ScaleMax", in_out="INPUT", socket_type="NodeSocketFloat").default_value = 1.3
+    I.new_socket("Seed", in_out="INPUT", socket_type="NodeSocketInt")
     I.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-
-    N = ng.nodes; L = ng.links
-    gin = N.new("NodeGroupInput"); gout = N.new("NodeGroupOutput")
+    N, L = ng.nodes, ng.links
+    first = lambda n: next(o for o in n.outputs if o.enabled)
+    gin, gout = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
     dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "RANDOM"
     coll = N.new("GeometryNodeCollectionInfo"); coll.transform_space = "RELATIVE"
     coll.inputs["Separate Children"].default_value = True
     coll.inputs["Reset Children"].default_value = True
-    inst = N.new("GeometryNodeInstanceOnPoints")
-    inst.inputs["Pick Instance"].default_value = True
-    rnd_idx = N.new("FunctionNodeRandomValue"); rnd_idx.data_type = "INT"
-    rnd_idx.inputs["Max"].default_value = 100          # int max; wraps via modulo on instances count
-    rnd_sc = N.new("FunctionNodeRandomValue"); rnd_sc.data_type = "FLOAT"
-    rnd_rot = N.new("FunctionNodeRandomValue"); rnd_rot.data_type = "FLOAT"
-    rnd_rot.inputs["Max"].default_value = math.tau
-    comb = N.new("ShaderNodeCombineXYZ")
+    inst = N.new("GeometryNodeInstanceOnPoints"); inst.inputs["Pick Instance"].default_value = True
+    r_idx = N.new("FunctionNodeRandomValue"); r_idx.data_type = "INT"
+    r_sc = N.new("FunctionNodeRandomValue"); r_sc.data_type = "FLOAT"
+    r_rot = N.new("FunctionNodeRandomValue"); r_rot.data_type = "FLOAT"
+    _sock(r_rot, "Max").default_value = math.tau
+    sc3 = N.new("ShaderNodeCombineXYZ"); rot3 = N.new("ShaderNodeCombineXYZ")
     join = N.new("GeometryNodeJoinGeometry")
-    out_of = lambda n: [o for o in n.outputs if o.enabled][0]
-    # random scale -> uniform vec
-    vcomb = N.new("ShaderNodeCombineXYZ")
     L.new(gin.outputs["Geometry"], dist.inputs["Mesh"])
-    L.new(gin.outputs["Density"], dist.inputs["Density"] if "Density" in dist.inputs else dist.inputs[3])
+    L.new(gin.outputs["Density"], dist.inputs["Density"])
     L.new(gin.outputs["Seed"], dist.inputs["Seed"])
-    L.new(gin.outputs["Instances"], coll.inputs["Collection"])
+    coll.inputs["Collection"].default_value = instances_collection
     L.new(dist.outputs["Points"], inst.inputs["Points"])
-    L.new(dist.outputs["Rotation"], inst.inputs["Rotation"]) if False else None
     L.new(coll.outputs["Instances"], inst.inputs["Instance"])
-    L.new(out_of(rnd_idx), inst.inputs["Instance Index"])
-    L.new(gin.outputs["ScaleMin"], rnd_sc.inputs["Min"]); L.new(gin.outputs["ScaleMax"], rnd_sc.inputs["Max"])
-    L.new(out_of(rnd_sc), vcomb.inputs[0]); L.new(out_of(rnd_sc), vcomb.inputs[1]); L.new(out_of(rnd_sc), vcomb.inputs[2])
-    L.new(vcomb.outputs[0], inst.inputs["Scale"])
-    L.new(out_of(rnd_rot), comb.inputs["Z"]); L.new(comb.outputs[0], inst.inputs["Rotation"])
-    L.new(inst.outputs["Instances"], join.inputs[0])
-    L.new(gin.outputs["Geometry"], join.inputs[0])      # keep the ground too
-    L.new(join.outputs[0], gout.inputs["Geometry"])
+    L.new(first(r_idx), inst.inputs["Instance Index"])
+    L.new(gin.outputs["ScaleMin"], _sock(r_sc, "Min")); L.new(gin.outputs["ScaleMax"], _sock(r_sc, "Max"))
+    for k in range(3): L.new(first(r_sc), sc3.inputs[k])
+    L.new(sc3.outputs[0], inst.inputs["Scale"])
+    L.new(first(r_rot), rot3.inputs["Z"]); L.new(rot3.outputs[0], inst.inputs["Rotation"])
+    L.new(inst.outputs["Instances"], join.inputs[0]); L.new(gin.outputs["Geometry"], join.inputs[0])
+    last = join.outputs[0]
+    if realize:                      # realize only if you need real mesh (e.g. to apply); costs memory
+        rz = N.new("GeometryNodeRealizeInstances"); L.new(last, rz.inputs[0]); last = rz.outputs[0]
+    L.new(last, gout.inputs["Geometry"])
     return ng
 
 def set_gn_input(mod, identifier, value):
@@ -601,10 +649,10 @@ def set_gn_input(mod, identifier, value):
     else:
         mod[identifier] = value
 
-def scatter_on(ground, instances_collection, density=2.0, seed=1, name="Scatter"):
-    ng = bpy.data.node_groups.get(name) or make_scatter_group(name)
+def scatter_on(ground, instances_collection, density=2.0, seed=1, name="Scatter", scale=(0.7, 1.3)):
+    ng = make_scatter_group(f"{name}_{instances_collection.name}", instances_collection)
     mod = ground.modifiers.new(name, "NODES"); mod.node_group = ng
-    vals = {"Instances": instances_collection, "Density": density, "Seed": seed}
+    vals = {"Density": density, "Seed": seed, "ScaleMin": scale[0], "ScaleMax": scale[1]}
     for it in ng.interface.items_tree:
         if it.item_type == "SOCKET" and it.in_out == "INPUT" and it.name in vals:
             set_gn_input(mod, it.identifier, vals[it.name])
@@ -1302,6 +1350,7 @@ def configure_final(scene, res=(1920,1080), samples=192, fps=24, frames=(1,240),
     r.use_motion_blur = motion_blur; r.motion_blur_shutter = 0.5
     r.film_transparent = film_transparent
     r.use_persistent_data = True
+    if hasattr(r, "compositor_device"): r.compositor_device = "CPU"   # 5.x default GPU compositor aborts the process headless w/o EGL [T]
     r.image_settings.file_format = "OPEN_EXR_MULTILAYER" if exr else "PNG"
     r.image_settings.color_depth = "16"
     if not exr: r.image_settings.color_mode = "RGBA" if film_transparent else "RGB"
@@ -1334,6 +1383,8 @@ Strategy: 240 frames × 20 s = 80 min on one GPU. Prefer EEVEE for bulk animatio
 ---
 
 ## 12. Code Library (reusable functions)
+
+> Test status: every function listed in §19 "Tested-code inventory" was executed on bpy 5.3.1 and fixed where it failed `[T·V2·bpy5.3.1]`; network downloaders, Rhubarb, GPU enable, physics, EEVEE and rigging snippets are **untested**. A second, independently tested library lives at `video-studio/tools/blender/studio_bpy.py`.
 
 > Put these in one module `studio_lib.py` imported by stage scripts (`sys.path.insert(0, dir)`), keep each function pure-data-API.
 
@@ -1624,6 +1675,7 @@ The same outline for a **cozy room at night:** interior shell from boolean-cut b
 
 ## 17. Agent Instructions (operational rules to distil into skills)
 
+0. **5.3.1 headless musts `[T]`:** `addon_utils.enable('cycles')` (pip module); Cycles CPU is the only engine guaranteed in GPU-less containers (EEVEE aborts); `scene.render.compositor_device='CPU'`; GN modifier inputs via `mod.properties.inputs[id]`; bake collections into the Collection Info node; sky `MULTIPLE_SCATTERING`/`aerosol_density`; AgX looks `"AgX - Punchy"`.
 1. **Probe first:** run `blender -b --python-expr` to print version, engine enum, available devices, `openimagedenoise`, importers available (gltf/fbx/usd), and whether network is reachable (HEAD to api.polyhaven.com). Choose code paths accordingly; never assume 4.2 vs 5.x names (`BLENDER_EEVEE` vs `_NEXT`, `compositing_node_group`, slotted actions, sky type).
 2. **Write scene scripts as stages** with a shared `studio_lib.py`; each stage loads the prior `.blend` and saves a new one; after each stage render a preview and inspect it.
 3. **Source order for any asset:** local library cache → Poly Haven → ambientCG → Sketchfab (CC0/BY only; needs token) → procedural → AI generation. Log licence. Download with User-Agent, verify hashes, limit concurrency (≤ 4), cache forever.
@@ -1650,7 +1702,24 @@ The same outline for a **cozy room at night:** interior shell from boolean-cut b
 
 ---
 
-## 19. Sources
+## 19. Tested-code inventory and Gaps & unverified
+
+**Executed on bpy 5.3.1 (pip, CPU container) after fixes — `[T·V2·bpy5.3.1]`:** set_engine, set_color_management, lathe, rounded_box, finish, rock, apply_boolean, terrain (numpy), make_scatter_group/scatter_on (393 instances on 20 m patch; 10k on 100 m), scatter_particles, pbr_material (Color/Rough/Normal/AO/Displacement), add_wear_layer, set_hdri, set_sky, set_world_fog, add_light, three_point, make_camera, orbit_camera, camera_on_path, iter_fcurves, set_interpolation, add_handheld (6 noise modifiers attached), sway, flicker, get_comp_tree/add_post (CPU compositor), configure_final, render_preview (Cycles CPU), scene_report/check_or_raise, import_model (glb round-trip), place, ground_raycast, poisson_points, dress_set, record_asset, key. Bugs found and fixed by the test pass: `bmesh.ops.spin` kwargs, `mathutils.noise.types`, GN modifier input API, Collection-input hang, `ParticleSettings.seed`, Composite node removal, dust->aerosol, look enum.
+
+**Not executed (marked untested):** ph_*/acg_*/sf_* downloaders (network/proxy not exercised; shapes of API JSON from docs/knowledge), rhubarb_cues/apply_visemes (no binary), contact_sheet/image_stats (PIL not in venv; trivial), EEVEE paths (no GL here), GPU enable (`enable_cycles_gpu` — no GPU; falls back to CPU), physics/fluid/cloth bake snippets, Freestyle/Grease Pencil line-art, rigging/Rigify/retarget, orbit/path animation *rendered output* (objects created, motion not visually checked), Infinigen, Mixamo automation, AI-3D vendor APIs, fog/sky/time-of-day numbers (visual tuning not validated by renders).
+
+**Gaps & unverified:**
+1. Poly Haven/ambientCG/Sketchfab JSON field names — verify with one live call before relying (`[K·V2]`).
+2. Time-of-day preset numbers (§6.2), fog densities (§6.4), light energies — starting points, not measured; validate with preview renders and `image_stats`.
+3. Cycles/EEVEE render-time table (§11.5) — estimates `[E5·V3]` except the single tiny-scene CPU measurement.
+4. 5.2 node-based physics API, online asset library scripting, GN modifier "properties" semantics for other socket types (object/material/vector) — only float/int tested.
+5. Rigify headless generate, Mixamo retarget, shape-key/lip-sync flow — untested; treat as outline.
+6. Whether the collection-input hang (C-10-013) reproduces in the official `blender` binary or with the UI-built scene — only pip bpy 5.3.1 tested.
+7. AI-3D generator comparative topology quality — no independent benchmark found (only vendor claims and one narrow arXiv paper).
+8. EEVEE 5.2 raytracing visual changes vs 5.0/5.1 — release notes only partially read.
+9. Licensing summaries (§3.8) are summaries, not legal advice; re-read each licence for commercial release.
+
+## 20. Sources
 
 Fetched/searched in this pass (`[S]` = search result seen; others are authoritative references recalled from knowledge and should be re-checked when implementing):
 

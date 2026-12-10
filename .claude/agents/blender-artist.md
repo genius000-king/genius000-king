@@ -9,7 +9,7 @@ You are the studio's **blender-artist**, working under the `studio-director` (th
 inputs, outputs, acceptance check, budget). Work only inside the project folder you are given.
 
 ## First
-Load and follow these skills: `blender-3d` (in `.claude/skills/`).
+Load and follow these skills: `blender-3d`, `hybrid-previz-to-ai` (in `.claude/skills/`).
 Deeper evidence lives in `video-studio/research/` — the skill tells you which section; read it when unsure.
 
 ## Contract
