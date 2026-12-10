@@ -1,0 +1,51 @@
+meta:
+  title: "لماذا صارت اللقطات أقصر؟"
+  language: ar
+  dialect: msa-light
+  structure: hook-setup-mechanism-payoff
+  total_target_s: 30
+  vo: {engine: piper-1.9, voice: ar_JO-kareem-medium, length_scale: 0.78, measured_wpm: 101}
+  sources:
+    - id: cutting2011
+      ref: "Cutting, Brunick, DeLong, Iricinschi & Candan (2011). Quicker, faster, darker: Changes in Hollywood film over 75 years. i-Perception 2(6). PMC3485803"
+      claims: [C-02-011, C-02-013]
+    - id: cutting2010
+      ref: "Cutting, DeLong & Nothelfer (2010). Attention and the evolution of Hollywood film. Psychological Science 21(3). (1/f shot-length pattern)"
+      claims: [C-02-014]
+beats:
+  - id: B01
+    role: hook
+    vo: "أفلامُكَ المفضّلةُ تقطعُ اللقطةَ كلَّ أربعِ ثوانٍ تقريبًا، ولم تلاحظْ."
+    on_screen_text: "كل 4 ثوانٍ… قَطع"
+    visual: "Kinetic title rises word by word on a dark violet gradient; light sweep at the end."
+    method_hint: code
+    retention_device: "open loop: why didn't I notice? (answered B05)"
+    sources: [cutting2011]
+  - id: B02
+    role: setup
+    vo: "دراسةٌ حلّلت مئةً وستين فيلمًا أمريكيًّا، على مدى خمسةٍ وسبعين عامًا."
+    on_screen_text: "160 فيلمًا · 75 عامًا"
+    visual: "2.5D parallax depth layers; kicker shows the source year."
+    method_hint: code
+    sources: [cutting2011]
+  - id: B03
+    role: mechanism
+    vo: "في الثلاثينيات، كانت اللقطةُ تبقى نحوَ عشرِ ثوانٍ. بعدَ ألفين؟ أقلُّ من أربع."
+    on_screen_text: "10 → 4 ثوانٍ"
+    visual: "Counter ring counts DOWN from 10 to 4 seconds per shot."
+    method_hint: code
+    sources: [cutting2011]
+  - id: B04
+    role: turn
+    vo: "والأغرب؟ صارت القطعاتُ تتوزّعُ بنمطٍ يشبهُ تقلّبَ انتباهِ الإنسان."
+    on_screen_text: "إيقاع يشبه انتباهك"
+    visual: "Parallax layers drift; title about attention."
+    method_hint: code
+    sources: [cutting2010]
+  - id: B05
+    role: payoff
+    vo: "المونتاجُ الحديثُ ليس أسرعَ فقط؛ إنّه مصمَّمٌ على مقاسِ تركيزِك. والجزءُ الثاني: كيف تقطعُ مثلَه."
+    on_screen_text: "مصمَّم على مقاس تركيزك"
+    visual: "Closing title, zoom-through out; part-2 kicker."
+    method_hint: code
+    retention_device: "part-2 open loop"

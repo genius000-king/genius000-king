@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Usage: ailint.py script.yaml|beats.txt [en|ar]  -> prints (beat, rule, detail) + word count / est. seconds @155 WPM"""
+"""Usage: ailint.py script.yaml|beats.txt [en|ar] [wpm]  (wpm default: en 155, ar 100 = measured Piper ar_JO; calibrate with tools/audio/vo_check.py)
+     -> prints (beat, rule, detail) + word count / est. seconds @155 WPM"""
 import re, sys, statistics
 BAN = [r"\bdelve\w*", r"\btapestry\b", r"\btestament\b", r"\bin today'?s (fast[- ]paced|digital) world\b",
  r"\blet'?s (dive|unpack)\b", r"\bit'?s (important|worth) to note\b", r"\bin conclusion\b", r"\bat the end of the day\b",
@@ -28,6 +29,7 @@ if __name__=="__main__":
     if f.endswith((".yaml",".yml")):
         import yaml; d=yaml.safe_load(open(f,encoding="utf-8")); beats=[b["vo"] for b in d["beats"]]
     else: beats=[l.strip() for l in open(f,encoding="utf-8") if l.strip()]
-    issues,n,sec=lint(beats,lang)
+    wpm=float(sys.argv[3]) if len(sys.argv)>3 else (100 if lang=="ar" else 155)
+    issues,n,sec=lint(beats,lang,wpm)
     for i in issues: print(i)
-    print(f"words={n} est_seconds@155wpm={sec}")
+    print(f"words={n} est_seconds@{wpm:g}wpm={sec}")

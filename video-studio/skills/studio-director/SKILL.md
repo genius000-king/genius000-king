@@ -68,6 +68,7 @@ in front of the user. Everything else you decide and log.
 
 ## Rules (MUST)
 - Never skip a gate. User approval at G1 (angle), G2 (style frames), G4 (animatic). (→ 15§2)
+- **Never ship a kit's default look.** G2 must produce ≥ 2 identity directions derived from the idea (palette 60-30-10, typeface, texture, motion character) as real style frames, and the user picks one. The first POC skipped G2 and shipped the kit's generic violet/cyan gradients; the user rejected it. (→ projects/poc-shot-length/log.md) [T]
 - Never let AI generate on-screen text, numbers, logos or maps; composite them in code. (→ 07§1, 08§1, 04§6)
 - Route the method per shot, never one method for the whole video by habit.
 - Look at real outputs (frames, contact sheets, measurements) before passing any gate from G4 on.

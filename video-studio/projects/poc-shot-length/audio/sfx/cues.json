@@ -1,0 +1,39 @@
+{
+ "fps": 30,
+ "cues": [
+  {
+   "file": "/home/user/genius000-king/video-studio/projects/poc-shot-length/audio/sfx/hit.wav",
+   "time_s": 0.3,
+   "anchor": "onset",
+   "gain_db": -12
+  },
+  {
+   "file": "/home/user/genius000-king/video-studio/projects/poc-shot-length/audio/sfx/whoosh.wav",
+   "time_s": 7.567,
+   "anchor": "peak",
+   "peak_ms": 260,
+   "gain_db": -14
+  },
+  {
+   "file": "/home/user/genius000-king/video-studio/projects/poc-shot-length/audio/sfx/whoosh.wav",
+   "time_s": 15.4,
+   "anchor": "peak",
+   "peak_ms": 260,
+   "gain_db": -14
+  },
+  {
+   "file": "/home/user/genius000-king/video-studio/projects/poc-shot-length/audio/sfx/whoosh.wav",
+   "time_s": 23.567,
+   "anchor": "peak",
+   "peak_ms": 260,
+   "gain_db": -14
+  },
+  {
+   "file": "/home/user/genius000-king/video-studio/projects/poc-shot-length/audio/sfx/whoosh.wav",
+   "time_s": 30.967,
+   "anchor": "peak",
+   "peak_ms": 260,
+   "gain_db": -14
+  }
+ ]
+}

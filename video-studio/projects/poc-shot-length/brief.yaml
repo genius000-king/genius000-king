@@ -1,0 +1,19 @@
+# G0 — proof-of-concept brief (director-filled; inferences logged in log.md)
+project: poc-shot-length
+goal: "The viewer leaves knowing that film shots got ~2.5x shorter in 75 years, and that the rhythm of cuts tracks human attention — and wants to watch part 2."
+audience:
+  who: "Arabic-speaking creators and film-curious viewers, 16–30, Gulf + wider Arab region"
+  knows: "watches films and shorts daily; never measured shot length"
+platforms: [tiktok, reels, youtube_shorts]
+duration_s: 30
+aspect: "9:16"
+language: ar
+dialect: msa-light          # TTS voice is MSA; Gulf phrasing would sound wrong in this voice (logged)
+tone: [curious, sharp, confident]
+format_hint: kinetic-typography-explainer
+must_include: ["160 films", "1935–2010", "~10 s → <4 s", "source on screen"]
+must_avoid: ["unsourced numbers", "AI-rendered text"]
+music_policy: normal
+cta: "part 2 tease (no begging for follows)"
+budget: { cash_usd: 0, method: "local only: Piper TTS + Remotion + ffmpeg" }
+approval_gates: []           # POC run: director self-approves and logs reasons

@@ -64,6 +64,9 @@ description: Voice-over (TTS or human), VO processing, music choice/editing unde
 - Gemini TTS: only ar-EG Arabic is documented, with no Gulf locale. Azure ar-SA voices speak Saudi-accented MSA. (→ 06§14, §8.1) [E2·V3]
 - SFX land on the event frame, or 1–2 frames **before** it for whooshes and risers. Never late. (→ 06§1 r6) [E5]
 
+- **TTS gate:** run `tools/audio/vo_check.py` on every TTS beat. CER ≤ 0.05 passes; a beat with digits in the transcript needs a listen. If a word is misread consistently, **reword it**; re-rolling the same word won't fix it. (→ C-06-004, C-06-005) [T]
+- **Calibrate WPM on the first real TTS beats** before you lock scene durations. Piper ar_JO runs at about 96 WPM, not 150; a 155-WPM estimate came out 24 % short on the voice and 43 % short on the cut. (→ C-06-001, C-06-007) [T]
+
 ## Defaults (tunable; E5 unless tagged)
 | Element | Default |
 |---|---|
@@ -159,6 +162,7 @@ Beat math: at 120 BPM, 1 beat = 0.5 s = 15 frames @30 (12 @24) and one 4/4 bar =
 | Gulf VO sounds MSA | Azure ar-SA or MSA spelling | dialect orthography plus a dialect voice |
 
 ## Tools & commands
+- `python -I tools/audio/vo_check.py --script script/script.yaml --vo-dir audio/vo --model-dir <whisper cache> --out qc/vo_check.json` (back-transcription CER and measured WPM per beat) [T]
 - `python3 tools/audio/mix.py --vo vo.wav --music music.wav --sfx-cues cues.json --out master.wav [--target-lufs -14] [--tp -1] [--vo-lufs -17] [--music-lufs -26] [--duck-ms 600] [--report report.json] [--mp4-video in.mp4]` (exit 1 if QC fails)
 - `python3 -I tools/audio/tts_local.py ...` (Piper; `--tashkeel`, `--strip-diacritics` for A/B tests; voices are untrusted downloads)
 - Measure: `ffmpeg -nostats -i f.wav -filter_complex ebur128=peak=true:framelog=quiet -f null - 2>&1 | tail -20`

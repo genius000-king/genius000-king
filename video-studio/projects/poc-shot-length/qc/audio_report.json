@@ -1,0 +1,24 @@
+{
+  "integrated_lufs": -14.0,
+  "true_peak_dbtp": -1.0,
+  "lra": 2.4,
+  "sample_peak_db": -0.999981,
+  "silence_gaps_ge_1.5s": [],
+  "pass": true,
+  "premaster_measure": {
+    "input_i": "-17.37",
+    "input_tp": "-3.87",
+    "input_lra": "3.10",
+    "input_thresh": "-27.67",
+    "output_i": "-14.07",
+    "output_tp": "-1.00",
+    "output_lra": "2.40",
+    "output_thresh": "-24.29",
+    "normalization_type": "dynamic",
+    "target_offset": "0.07"
+  },
+  "vo_gain_db": 1.2,
+  "duration_s": 42.13,
+  "sfx_cues": 5,
+  "tmpdir": "/tmp/mix_vrh8qhg5"
+}

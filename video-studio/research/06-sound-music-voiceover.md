@@ -707,3 +707,21 @@ Standards and background (from established knowledge; not re-fetched this sessio
 - Stable Audio: https://stability.ai/stable-audio
 - Freesound: https://freesound.org ; Sonniss GameAudioGDC: https://sonniss.com/gameaudiogdc
 - Communities consulted for practitioner norms (general knowledge): r/audioengineering, r/sounddesign, r/VideoEditing, r/ElevenLabs, r/SunoAI.
+
+---
+
+## 16. Production test log: POC `poc-shot-length` (2026-12-10)
+
+First end-to-end run of the framework (projects/poc-shot-length). Every row is measured in this container.
+
+| ID | Claim | Value | Tag | Source |
+|---|---|---|---|---|
+| C-06-001 | Piper 1.9 `ar_JO-kareem-medium` speaking rate on diacritized MSA | 91–106 WPM per beat, 96 WPM over 71 words at `length_scale` 0.78; ~85 WPM at 1.0 | [T·V2·2026-12] | qc/vo_check.json of the POC |
+| C-06-002 | `length_scale` is not linear in duration for this voice | 0.85 → 38.3 s, 0.78 → 36.4 s for the same 5 lines (−5 % for −8 % scale) | [T·V2·2026-12] | POC A/B in scratch |
+| C-06-003 | Stripping harakat barely changes Piper ar_JO duration | 6.56 s vs 6.42 s (−2 %) on the hook line | [T·V2·2026-12] | POC A/B |
+| C-06-004 | Piper ar_JO mispronounces «فيلم/فيلمك» and «هوليوود» | Whisper-small hears «في المك», «منه اليوت»; line CER 0.098 vs 0.020 after rewording to «أفلامُكَ … أمريكيًّا» | [T·V2·2026-12] | POC; tools/audio/vo_check.py |
+| C-06-005 | Back-transcription CER is a usable automatic VO-intelligibility gate | clean beats CER 0.000–0.015; mispronounced beats 0.04–0.10; numbers trigger false alarms because Whisper writes digits | [T·V2·2026-12] | POC |
+| C-06-006 | Music bed at −26 LUFS under −17 LUFS VO with sidechain duck does not mask speech | ASR CER on the final −14 LUFS mix 0.015 vs dry VO equivalent | [T·V2·2026-12] | qc of master_v001 |
+| C-06-007 | A 155-WPM estimate under-predicts Arabic TTS duration | ailint estimated 29.4 s; real VO 36.4 s (+24 %), final cut 42.1 s (+43 %) | [T·V2·2026-12] | POC log.md |
+
+Rules derived (now in `skills/sound-design`): calibrate WPM on the first real TTS beats before locking durations; run `tools/audio/vo_check.py` on every TTS beat (gate CER ≤ 0.05; digits → listen); reword, never re-roll, when a word is consistently misread.

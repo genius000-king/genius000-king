@@ -3,11 +3,20 @@
 // ("ERR_CERT_AUTHORITY_INVALID") and frames time out on delayRender. Local files are also deterministic.
 import {getInfo as arabic} from '@remotion/google-fonts/IBMPlexSansArabic';
 import {getInfo as inter} from '@remotion/google-fonts/Inter';
+import {getInfo as reemKufi} from '@remotion/google-fonts/ReemKufi';
+import {getInfo as amiri} from '@remotion/google-fonts/Amiri';
+import {getInfo as mono} from '@remotion/google-fonts/JetBrainsMono';
+import {getInfo as alexandria} from '@remotion/google-fonts/Alexandria';
 import fs from 'node:fs';
 
 const jobs = [
   [arabic(), 'IBMPlexSansArabic', ['500', '700'], ['arabic', 'latin']],
   [inter(), 'Inter', ['400', '500', '800'], ['latin']],
+  // identity fonts (all OFL-1.1): cinematic Kufi, editorial Naskh, timecode mono, modern display
+  [reemKufi(), 'ReemKufi', ['500', '700'], ['arabic', 'latin']],
+  [amiri(), 'Amiri', ['400', '700'], ['arabic', 'latin']],
+  [mono(), 'JetBrainsMono', ['500', '700'], ['latin']],
+  [alexandria(), 'Alexandria', ['400', '800'], ['arabic', 'latin']],
 ];
 const manifest = [];
 for (const [info, name, weights, subsets] of jobs) {

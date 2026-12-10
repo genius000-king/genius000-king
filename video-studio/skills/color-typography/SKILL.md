@@ -53,6 +53,7 @@ description: Palette, color script, grading/LUTs, color-managed export, motion t
 - Never let an image or video model render text that must be correct, Arabic above all. Composite it in code. (→ 14§8 r3, research/07) [T]
 - No italics or synthetic oblique on Arabic. No all-caps-style emphasis. Emphasize with weight, color, size, or a marker box. (→ 14§5.12) [E4]
 - Masks and reveals around Arabic need 0.25 em of vertical padding, or dots and harakat get clipped. (→ 14§5.4) [E4]
+- Write comparisons in Arabic words («نحو 10 ثوانٍ», «أقل من 4»), not symbols. Inside an RTL run, `<` mirrors and `≈ 10` reads backwards to an Arabic reader, even in an LTR `<bdi>`. (→ POC poc-shot-length style frame B) [T]
 
 **Color pipeline (tested)**
 - `-colorspace/-color_trc/-color_primaries` only **tag**. The RGB→YUV conversion needs `scale=...:out_color_matrix=bt709`; the swscale default is bt601, which shifts hues. (→ C-14-024) [T]

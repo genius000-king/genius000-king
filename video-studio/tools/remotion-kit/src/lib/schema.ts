@@ -8,7 +8,7 @@ export const SceneSchema = z.object({
   title: z.string().optional(),
   subtitle: z.string().optional(),
   kicker: z.string().optional(),
-  counter: z.object({to: z.number(), label: z.string(), suffix: z.string().default('')}).optional(),
+  counter: z.object({to: z.number(), from: z.number().default(0), label: z.string(), suffix: z.string().default('')}).optional(),
   lowerThird: z.object({name: z.string(), role: z.string()}).optional(),
 });
 

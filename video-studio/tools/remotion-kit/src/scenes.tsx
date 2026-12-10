@@ -1,7 +1,7 @@
 import {useMemo} from 'react';
 import {AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {noise2D} from '@remotion/noise';
-import {Backdrop, CameraRig, CounterNumber, KineticTitle, Layer, LightSweep, LowerThird, MotionBlur} from './components';
+import {Backdrop, CameraRig, CounterNumber, KineticTitle, hasArabic, Layer, LightSweep, LowerThird, MotionBlur} from './components';
 import {color, dur, ease, font, spr} from './lib/tokens';
 import {useUnit} from './lib/useUnit';
 import type {SceneSpec} from './lib/schema';
@@ -10,10 +10,12 @@ const Kicker: React.FC<{text: string; start?: number}> = ({text, start = 0}) => 
   const f = useCurrentFrame() - start;
   const {u} = useUnit();
   const p = interpolate(f, [0, 22], [0, 1], {easing: ease.outExpo, extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  // Arabic kicker: Arabic face, NO tracking (letter-spacing breaks joins, 14§5.5), RTL, line mirrored.
+  const ar = hasArabic(text);
   return (
-    <div style={{display: 'flex', alignItems: 'center', gap: 18 * u, opacity: p, transform: `translateY(${(1 - p) * 14 * u}px)`,
-      fontFamily: font.latin, fontWeight: 500, fontSize: 24 * u, letterSpacing: '0.32em', color: color.cyan}}>
-      <span style={{width: 56 * u * p, height: 2 * u, background: `linear-gradient(90deg, ${color.cyan}, transparent)`}} />
+    <div dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} style={{display: 'flex', alignItems: 'center', gap: 18 * u, opacity: p, transform: `translateY(${(1 - p) * 14 * u}px)`,
+      fontFamily: ar ? font.arabic : font.latin, fontWeight: ar ? 600 : 500, fontSize: (ar ? 30 : 24) * u, letterSpacing: ar ? 0 : '0.32em', color: color.cyan}}>
+      <span style={{width: 56 * u * p, height: 2 * u, background: `linear-gradient(${ar ? 270 : 90}deg, ${color.cyan}, transparent)`}} />
       {text}
     </div>
   );
@@ -149,7 +151,7 @@ export const CounterScene: React.FC<{scene: SceneSpec; rtl: boolean}> = ({scene,
               </svg>
               <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 * u}}>
                 {scene.kicker && <Kicker text={scene.kicker} start={4} />}
-                <CounterNumber to={c.to} start={6} duration={70} suffix={c.suffix}
+                <CounterNumber to={c.to} from={c.from} start={6} duration={70} suffix={c.suffix}
                   style={{fontFamily: font.latin, fontWeight: 800, fontSize: (portrait ? 128 : 150) * u, letterSpacing: '-0.04em', color: color.ink,
                     textShadow: `0 ${6 * u}px ${50 * u}px rgba(124,92,255,.55)`, transform: `scale(${1 + pulse * 0 + Math.sin(pulse * Math.PI) * 0.035})`}} />
                 <KineticTitle text={c.label} rtl={rtl} size={52 * u} weight={500} start={14} gradient={false} />

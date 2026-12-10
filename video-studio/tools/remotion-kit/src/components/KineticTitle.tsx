@@ -8,17 +8,23 @@ import {dur, font, color, spr, scaleFrames} from '../lib/tokens';
  *  - dir/lang set on the element; flex row + dir=rtl lays the first word at the right edge.
  *  - overflow:hidden line mask with padding so Arabic ascenders/diacritics and Latin descenders are not clipped.
  */
+export const hasArabic = (s: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s);
+
 export const KineticTitle: React.FC<{
   text: string; rtl?: boolean; size: number; weight?: number; start?: number;
   gap?: number; accentWords?: number[]; align?: 'start' | 'center'; maxWidth?: number;
   fontFamily?: string; lineHeight?: number; gradient?: boolean;
-}> = ({text, rtl = false, size, weight = 700, start = 0, gap = dur.wordStagger, accentWords = [],
-  align = 'center', maxWidth, fontFamily = rtl ? font.arabic : font.latin, lineHeight = rtl ? 1.45 : 1.08, gradient = true}) => {
+}> = ({text, rtl: rtlProp, size, weight = 700, start = 0, gap = dur.wordStagger, accentWords = [],
+  align = 'center', maxWidth, fontFamily: fontProp, lineHeight: lhProp, gradient = true}) => {
+  // Direction follows the text unless forced: an Arabic string must never render LTR in a Latin face.
+  const rtl = rtlProp ?? hasArabic(text);
+  const fontFamily = fontProp ?? (rtl ? font.arabic : font.latin);
+  const lineHeight = lhProp ?? (rtl ? 1.45 : 1.08);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const words = text.split(/\s+/).filter(Boolean);
   const g = scaleFrames(gap, fps);
-  const pad = size * 0.22;
+  const pad = size * (rtl ? 0.28 : 0.22); // Arabic dots/harakat need >= 0.25 em inside the mask (14§5.4)
   return (
     <div dir={rtl ? 'rtl' : 'ltr'} lang={rtl ? 'ar' : 'en'} style={{
       display: 'flex', flexWrap: 'wrap', columnGap: size * 0.28, rowGap: 0,

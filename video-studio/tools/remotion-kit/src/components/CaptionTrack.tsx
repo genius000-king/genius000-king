@@ -36,7 +36,7 @@ const Page: React.FC<{page: ReturnType<typeof createTikTokStyleCaptions>['pages'
   const nowMs = page.startMs + (frame / fps) * 1000;
   const pop = spring({frame, fps, config: spr.pop});
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: (portrait ? 330 : 78) * u, pointerEvents: 'none'}}>
+    <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: (portrait ? 490 : 78) * u /* 9:16 text box ends at y=1440 (14§4.5, C-14-018); Reels UI covers the bottom 420 px */, pointerEvents: 'none'}}>
       <div dir={rtl ? 'rtl' : 'ltr'} lang={rtl ? 'ar' : 'en'} style={{
         transform: `translateY(${(1 - pop) * 18 * u}px) scale(${interpolate(pop, [0, 1], [0.94, 1])})`,
         opacity: interpolate(frame, [0, 4], [0, 1], {extrapolateRight: 'clamp'}),

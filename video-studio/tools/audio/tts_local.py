@@ -53,7 +53,7 @@ def main():
         words = text.split(); tot = sum(len(w) for w in words) or 1; t = 0.0; out = []
         for w in words:
             d = dur * len(w) / tot; out.append({"w": w, "start": round(t, 3), "end": round(t + d, 3)}); t += d
-        json.dump(out, open(a.words_json, "w", ensure_ascii=False), ensure_ascii=False, indent=1)
+        json.dump(out, open(a.words_json, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 if __name__ == "__main__":
     main()

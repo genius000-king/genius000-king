@@ -4,3 +4,7 @@ node_modules/
 renders/
 *.blend1
 .venv/
+# project media: regenerable from scripts (keep specs, logs, QC reports, style frames)
+projects/*/audio/**/*.wav
+projects/*/qc/stills/f*.png
+projects/*/qc/stills/g*.png

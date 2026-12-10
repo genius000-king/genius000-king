@@ -1254,3 +1254,15 @@ From established knowledge (not re-fetched this session; verify exact signatures
 - Manim Community https://docs.manim.community ; 3b1b manim https://github.com/3b1b/manim ; Motion Canvas https://motioncanvas.io ; Revideo https://github.com/redotvideo/revideo ; GSAP https://gsap.com (free incl. plugins) ; Theatre.js https://www.theatrejs.com ; R3F https://r3f.docs.pmnd.rs ; Poly Haven HDRIs https://polyhaven.com ; Inigo Quilez palettes/shaders https://iquilezles.org ; Depth Anything V2 https://github.com/DepthAnything/Depth-Anything-V2 ; BiRefNet https://github.com/ZhengPeng7/BiRefNet ; SAM 2 https://github.com/facebookresearch/sam2
 
 Honesty note: this session did not reach 25 distinct fetched sources (about 14 fetched/searched). Items tagged [K] are well-established but unverified against the Dec 2026 docs; sections on Lambda commands, custom transition presentation prop names, `@remotion/noise` signatures, and dotLottie support should be confirmed through `/remotion-docs` before being encoded into a skill.
+
+---
+
+## Production test log: POC `poc-shot-length` (2026-12-10)
+
+| ID | Claim | Value | Tag | Source |
+|---|---|---|---|---|
+| C-09-001 | remotion-kit `Kicker` used Latin face + `letter-spacing: 0.32em` for any text, breaking Arabic joins | fixed: Arabic detected → Arabic face, spacing 0, `dir=rtl`, line mirrored | [T·V1·2026-12] | src/scenes.tsx, canary stills in projects/poc-shot-length/qc/stills |
+| C-09-002 | `KineticTitle` defaulted to LTR + Latin face when `rtl` was not passed (TitleScene subtitle) | fixed: direction auto-detected from text; mask padding 0.28 em for Arabic | [T·V1·2026-12] | src/components/KineticTitle.tsx |
+| C-09-003 | Caption box bottom in 9:16 sat at y≈1590, outside the 9:16 text box (y ≤ 1440) and Reels' 420 px UI band | fixed: portrait paddingBottom 330u → 490u | [T·V1·2026-12] | src/components/CaptionTrack.tsx; skills/color-typography defaults |
+| C-09-004 | Full 9:16 render of a 42 s, 1264-frame episode with HtmlInCanvasMotionBlur on title scenes, CPU swangle, concurrency 50 % | see render.log in the POC (wall time) | [T·V2·2026-12] | projects/poc-shot-length/edit/renders/render.log |
+| C-09-005 | `createTikTokStyleCaptions` grouping by time alone can merge the end of one sentence with the start of the next on one page | observed «عشر ثوان. بعد» | [T·V1·2026-12] | POC still f590 (open issue) |

@@ -1,0 +1,463 @@
+{
+ "spec": {
+  "rtl": true,
+  "transitionFrames": 12,
+  "scenes": [
+   {
+    "id": "B01",
+    "seconds": 7.766666666666667,
+    "type": "title",
+    "transitionOut": "zoomThrough",
+    "kicker": "حقيقة في المونتاج",
+    "title": "كل 4 ثوانٍ… قَطع",
+    "subtitle": "ولم تلاحظ"
+   },
+   {
+    "id": "B02",
+    "seconds": 8.233333333333333,
+    "type": "parallax",
+    "transitionOut": "pushBlur",
+    "kicker": "Cutting et al. · 2011",
+    "title": "160 فيلمًا من هوليوود · 75 عامًا"
+   },
+   {
+    "id": "B03",
+    "seconds": 8.566666666666666,
+    "type": "counter",
+    "transitionOut": "zoomThrough",
+    "kicker": "الثلاثينيات ← بعد 2000",
+    "counter": {
+     "from": 10,
+     "to": 4,
+     "label": "ثوانٍ لكل لقطة",
+     "suffix": ""
+    }
+   },
+   {
+    "id": "B04",
+    "seconds": 7.8,
+    "type": "parallax",
+    "transitionOut": "pushBlur",
+    "kicker": "Cutting et al. · 2010",
+    "title": "إيقاع القطع يشبه تقلّب انتباهك"
+   },
+   {
+    "id": "B05",
+    "seconds": 11.366666666666667,
+    "type": "title",
+    "transitionOut": "cut",
+    "kicker": "الجزء الثاني قريبًا",
+    "title": "مصمَّم على مقاس تركيزك",
+    "subtitle": "Cutting et al. 2010 · 2011"
+   }
+  ],
+  "captions": [
+   {
+    "text": "أفلامك",
+    "startMs": 450,
+    "endMs": 1310,
+    "timestampMs": 880,
+    "confidence": 1
+   },
+   {
+    "text": " المفضلة",
+    "startMs": 1310,
+    "endMs": 2110,
+    "timestampMs": 1710,
+    "confidence": 1
+   },
+   {
+    "text": " تقطع",
+    "startMs": 2110,
+    "endMs": 2670,
+    "timestampMs": 2390,
+    "confidence": 1
+   },
+   {
+    "text": " اللقطة",
+    "startMs": 2670,
+    "endMs": 3270,
+    "timestampMs": 2970,
+    "confidence": 1
+   },
+   {
+    "text": " كل",
+    "startMs": 3270,
+    "endMs": 3550,
+    "timestampMs": 3410,
+    "confidence": 1
+   },
+   {
+    "text": " أربع",
+    "startMs": 3550,
+    "endMs": 4130,
+    "timestampMs": 3840,
+    "confidence": 1
+   },
+   {
+    "text": " ثوان",
+    "startMs": 4130,
+    "endMs": 4670,
+    "timestampMs": 4400,
+    "confidence": 1
+   },
+   {
+    "text": " تقريبا،",
+    "startMs": 4670,
+    "endMs": 5470,
+    "timestampMs": 5070,
+    "confidence": 1
+   },
+   {
+    "text": " ولم",
+    "startMs": 5470,
+    "endMs": 6310,
+    "timestampMs": 5890,
+    "confidence": 1
+   },
+   {
+    "text": " تلاحظ.",
+    "startMs": 6310,
+    "endMs": 6930,
+    "timestampMs": 6620,
+    "confidence": 1
+   },
+   {
+    "text": "دراسة",
+    "startMs": 7917,
+    "endMs": 8608,
+    "timestampMs": 8262,
+    "confidence": 1
+   },
+   {
+    "text": " حللت",
+    "startMs": 8608,
+    "endMs": 9184,
+    "timestampMs": 8896,
+    "confidence": 1
+   },
+   {
+    "text": " مئة",
+    "startMs": 9184,
+    "endMs": 9645,
+    "timestampMs": 9415,
+    "confidence": 1
+   },
+   {
+    "text": " وستين",
+    "startMs": 9645,
+    "endMs": 10222,
+    "timestampMs": 9934,
+    "confidence": 1
+   },
+   {
+    "text": " فيلما",
+    "startMs": 10222,
+    "endMs": 10913,
+    "timestampMs": 10568,
+    "confidence": 1
+   },
+   {
+    "text": " أمريكيا،",
+    "startMs": 10913,
+    "endMs": 12066,
+    "timestampMs": 11490,
+    "confidence": 1
+   },
+   {
+    "text": " على",
+    "startMs": 12066,
+    "endMs": 12412,
+    "timestampMs": 12239,
+    "confidence": 1
+   },
+   {
+    "text": " مدى",
+    "startMs": 12412,
+    "endMs": 12757,
+    "timestampMs": 12584,
+    "confidence": 1
+   },
+   {
+    "text": " خمسة",
+    "startMs": 12757,
+    "endMs": 13334,
+    "timestampMs": 13045,
+    "confidence": 1
+   },
+   {
+    "text": " وسبعين",
+    "startMs": 13334,
+    "endMs": 14025,
+    "timestampMs": 13679,
+    "confidence": 1
+   },
+   {
+    "text": " عاما.",
+    "startMs": 14025,
+    "endMs": 14717,
+    "timestampMs": 14371,
+    "confidence": 1
+   },
+   {
+    "text": "في",
+    "startMs": 15750,
+    "endMs": 16030,
+    "timestampMs": 15890,
+    "confidence": 1
+   },
+   {
+    "text": " الثلاثينيات،",
+    "startMs": 16030,
+    "endMs": 17150,
+    "timestampMs": 16590,
+    "confidence": 1
+   },
+   {
+    "text": " كانت",
+    "startMs": 17150,
+    "endMs": 17810,
+    "timestampMs": 17480,
+    "confidence": 1
+   },
+   {
+    "text": " اللقطة",
+    "startMs": 17810,
+    "endMs": 18390,
+    "timestampMs": 18100,
+    "confidence": 1
+   },
+   {
+    "text": " تبقى",
+    "startMs": 18390,
+    "endMs": 18890,
+    "timestampMs": 18640,
+    "confidence": 1
+   },
+   {
+    "text": " نحو",
+    "startMs": 18890,
+    "endMs": 19270,
+    "timestampMs": 19080,
+    "confidence": 1
+   },
+   {
+    "text": " عشر",
+    "startMs": 19270,
+    "endMs": 19610,
+    "timestampMs": 19440,
+    "confidence": 1
+   },
+   {
+    "text": " ثوان.",
+    "startMs": 19610,
+    "endMs": 20130,
+    "timestampMs": 19870,
+    "confidence": 1
+   },
+   {
+    "text": " بعد",
+    "startMs": 20130,
+    "endMs": 20730,
+    "timestampMs": 20430,
+    "confidence": 1
+   },
+   {
+    "text": " ألفين؟",
+    "startMs": 20730,
+    "endMs": 21330,
+    "timestampMs": 21030,
+    "confidence": 1
+   },
+   {
+    "text": " أقل",
+    "startMs": 21330,
+    "endMs": 22190,
+    "timestampMs": 21760,
+    "confidence": 1
+   },
+   {
+    "text": " من",
+    "startMs": 22190,
+    "endMs": 22430,
+    "timestampMs": 22310,
+    "confidence": 1
+   },
+   {
+    "text": " أربع.",
+    "startMs": 22430,
+    "endMs": 22890,
+    "timestampMs": 22660,
+    "confidence": 1
+   },
+   {
+    "text": "والأغرب؟",
+    "startMs": 23917,
+    "endMs": 24757,
+    "timestampMs": 24337,
+    "confidence": 1
+   },
+   {
+    "text": " صارت",
+    "startMs": 24757,
+    "endMs": 25657,
+    "timestampMs": 25207,
+    "confidence": 1
+   },
+   {
+    "text": " القطعات",
+    "startMs": 25657,
+    "endMs": 26357,
+    "timestampMs": 26007,
+    "confidence": 1
+   },
+   {
+    "text": " تتوزع",
+    "startMs": 26357,
+    "endMs": 27097,
+    "timestampMs": 26727,
+    "confidence": 1
+   },
+   {
+    "text": " بنمط",
+    "startMs": 27097,
+    "endMs": 27597,
+    "timestampMs": 27347,
+    "confidence": 1
+   },
+   {
+    "text": " يشبه",
+    "startMs": 27597,
+    "endMs": 28197,
+    "timestampMs": 27897,
+    "confidence": 1
+   },
+   {
+    "text": " تقلب",
+    "startMs": 28197,
+    "endMs": 28857,
+    "timestampMs": 28527,
+    "confidence": 1
+   },
+   {
+    "text": " انتباه",
+    "startMs": 28857,
+    "endMs": 29437,
+    "timestampMs": 29147,
+    "confidence": 1
+   },
+   {
+    "text": " الإنسان.",
+    "startMs": 29437,
+    "endMs": 30217,
+    "timestampMs": 29827,
+    "confidence": 1
+   },
+   {
+    "text": "المونتاج",
+    "startMs": 31317,
+    "endMs": 32257,
+    "timestampMs": 31787,
+    "confidence": 1
+   },
+   {
+    "text": " الحديث",
+    "startMs": 32257,
+    "endMs": 32837,
+    "timestampMs": 32547,
+    "confidence": 1
+   },
+   {
+    "text": " ليس",
+    "startMs": 32837,
+    "endMs": 33277,
+    "timestampMs": 33057,
+    "confidence": 1
+   },
+   {
+    "text": " أسرع",
+    "startMs": 33277,
+    "endMs": 33697,
+    "timestampMs": 33487,
+    "confidence": 1
+   },
+   {
+    "text": " فقط؛",
+    "startMs": 33697,
+    "endMs": 34157,
+    "timestampMs": 33927,
+    "confidence": 1
+   },
+   {
+    "text": " إنه",
+    "startMs": 34157,
+    "endMs": 34857,
+    "timestampMs": 34507,
+    "confidence": 1
+   },
+   {
+    "text": " مصمم",
+    "startMs": 34857,
+    "endMs": 35597,
+    "timestampMs": 35227,
+    "confidence": 1
+   },
+   {
+    "text": " على",
+    "startMs": 35597,
+    "endMs": 35837,
+    "timestampMs": 35717,
+    "confidence": 1
+   },
+   {
+    "text": " مقاس",
+    "startMs": 35837,
+    "endMs": 36457,
+    "timestampMs": 36147,
+    "confidence": 1
+   },
+   {
+    "text": " تركيزك.",
+    "startMs": 36457,
+    "endMs": 37277,
+    "timestampMs": 36867,
+    "confidence": 1
+   },
+   {
+    "text": " والجزء",
+    "startMs": 37277,
+    "endMs": 38097,
+    "timestampMs": 37687,
+    "confidence": 1
+   },
+   {
+    "text": " الثاني:",
+    "startMs": 38097,
+    "endMs": 38737,
+    "timestampMs": 38417,
+    "confidence": 1
+   },
+   {
+    "text": " كيف",
+    "startMs": 38737,
+    "endMs": 39097,
+    "timestampMs": 38917,
+    "confidence": 1
+   },
+   {
+    "text": " تقطع",
+    "startMs": 39097,
+    "endMs": 39597,
+    "timestampMs": 39347,
+    "confidence": 1
+   },
+   {
+    "text": " مثله.",
+    "startMs": 39597,
+    "endMs": 40037,
+    "timestampMs": 39817,
+    "confidence": 1
+   }
+  ]
+ }
+}
