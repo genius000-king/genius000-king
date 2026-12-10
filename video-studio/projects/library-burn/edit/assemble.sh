@@ -14,9 +14,9 @@ n=$(ls "$FR"/f_*.png | wc -l)
 echo "frames: $n"
 [ "$n" -eq 720 ] || { echo "expected 720 frames"; exit 1; }
 
-# 1. picture: 960x540 render -> 1920x1080 (lanczos + light unsharp), fade to black over the last 0.75 s of S7
+# 1. picture: desk shots S2/S5 desaturated to 0.8 (lamp-lit wood read pink), 960x540 render -> 1920x1080 (lanczos + light unsharp), fade to black over the last 0.75 s of S7
 ffmpeg -v error -y -framerate 24 -i "$FR/f_%04d.png" \
-  -vf "scale=1920:1080:flags=lanczos,unsharp=5:5:0.35:5:5:0,fade=t=out:st=29.25:d=0.75" \
+  -vf "hue=s='if(between(t\,4\,7)+between(t\,15\,18)\,0.8\,1)',scale=1920:1080:flags=lanczos,unsharp=5:5:0.35:5:5:0,fade=t=out:st=29.25:d=0.75" \
   -c:v ffv1 -level 3 "$W/picture_up.mkv"
 # 2. finishing (framework tool): neutral look, halation on the fire, vignette, fine grain (masks denoise smear)
 python3 -I "$FW/tools/color/grade.py" "$W/picture_up.mkv" "$W/picture_graded.mp4" --look none --halation 0.2 --vignette 1 --grain 6
