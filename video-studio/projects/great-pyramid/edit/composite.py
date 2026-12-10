@@ -269,7 +269,7 @@ def draw_cue(canvas, f, kind, f0, f1, P):
         im = cartouche((236, 214, 170), 0.42, painted=False)
         im = wipe(im, clamp01(t / 16.0))
         ti = timg(("title", 1236), [("وما زال يُخفي أسراره", "ReadexPro-700", 78, IVORY)], align="center")
-        xr = W / 2 + ti.size[0] / 2 - 10                                   # a seal at the start (right) of the line
+        xr = W / 2 + ti.size[0] / 2 + 14                                   # a seal at the start (right) of the line
         paste(canvas, im, int(xr), int(H * 0.78 - im.size[1] / 2), vis * 0.95)
 
 
