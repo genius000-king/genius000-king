@@ -1,0 +1,14 @@
+{
+  "name": "genius000-studio",
+  "description": "Video production frameworks for AI agents: director + expert team skills, research base and tools.",
+  "owner": {
+    "name": "genius000-king"
+  },
+  "plugins": [
+    {
+      "name": "video-studio",
+      "source": "./video-studio",
+      "description": "AI-orchestrated video production studio (director + 13 experts + evidence-graded research + tools)."
+    }
+  ]
+}

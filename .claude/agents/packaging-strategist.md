@@ -1,0 +1,1 @@
+../../video-studio/agents/packaging-strategist.md
