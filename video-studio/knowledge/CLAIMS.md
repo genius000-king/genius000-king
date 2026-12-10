@@ -3,7 +3,7 @@
 > مولَّد آلياً بواسطة `tools/kb/build_claims.py` من جداول "Key claims" في `research/`. لا تحرره يدوياً — حرّر التقرير وأعد التوليد.
 > الوسوم حسب `00-methodology/RESEARCH-METHOD.md`: T مختبر · E1 بحث محكم · E2 مصدر رسمي · E3 بيانات واسعة · E4 إجماع خبراء · E5 رأي مفرد · K غير متحقق. V3 = يُعاد التحقق كل 90 يوماً.
 
-**إجمالي الادعاءات المسجلة: 137**
+**إجمالي الادعاءات المسجلة: 327**
 
 ## 01 — Scriptwriting (27)
 
@@ -37,9 +37,53 @@
 | C-01-026 | Dan Harmon Story Circle: You, Need, Go, Search, Find, Take, Return, Change; bottom half starts at Go | 8 steps | [E4·V1] | https://studiobinder.com/blog/dan-harmon-story-circle |
 | C-01-027 | Lint script `ailint.py` (banned phrases, long sentences, em-dash density, uniform rhythm) runs and flags planted tells | works on sample | [T·V2·python3.x/PyYAML6.0.3] | Section 16 (this file) |
 
-## 02 — Directing & cinematography (0)
+## 02 — Directing & cinematography (43)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-02-001 | Horizontal FOV, 36 mm sensor, 24 mm lens | 73.7 deg (computed 2*atan(36/(2f))) | [T·V1·python3] | computed, scratchpad fov.py; formula standard |
+| C-02-002 | Horizontal FOV, 36 mm sensor, 35 mm lens | 54.4 deg | [T·V1·python3] | computed |
+| C-02-003 | Horizontal FOV, 36 mm sensor, 50 mm lens | 39.6 deg | [T·V1·python3] | computed |
+| C-02-004 | Horizontal FOV, 36 mm sensor, 85 mm lens | 23.9 deg (135 mm = 15.2 deg, 14 mm = 104.3 deg) | [T·V1·python3] | computed |
+| C-02-005 | Vertical FOV on 16:9 crop of 36 mm sensor (24/35/50/85 mm) | 45.7 / 32.3 / 22.9 / 13.6 deg | [T·V1·python3] | computed |
+| C-02-006 | Blender camera `sensor_width` default | 36 mm; `sensor_fit` AUTO/HORIZONTAL/VERTICAL; `dof_distance` = focus distance | [E2·V2·2026-12] | https://docs.blender.org/api/5.3/bpy.types.Camera.html |
+| C-02-007 | Blender f-stop property path used in this repo | `camera.data.dof.aperture_fstop` (not executed; bpy not installed in this container) | [E5·V2] | /home/user/genius000-king/video-studio/tools/blender/studio_bpy.py:451 |
+| C-02-008 | 180 deg shutter exposure at 24 fps | 1/48 s (=1/(2*fps)) | [T·V1·python3] | https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide |
+| C-02-009 | Lighting ratio to stops (fill = 1) | 1 stop = 2:1, 2 = 4:1, 3 = 8:1; 1:1 flat; 4:1 dramatic; 8:1 noir/horror | [E4·V1·2026-12] | https://www.studiobinder.com/blog/lighting-ratios/ https://nofilmschool.com/2017/05/understanding-lighting-ratios-what-are-they-and-why-do-they-matter https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80022816 |
+| C-02-010 | ASC ratio formula is (key+fill):fill with fill = 1 | e.g. key f/8, fill f/4 = 4:1 | [E5·V1] | https://www.studiobinder.com/blog/lighting-ratios/ |
+| C-02-011 | Hollywood mean shot length trend, 160 films 1935-2010 | ~10 s in 1930s-40s to under 4 s after 2000; linear r = -.75 | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-012 | Extreme ASL values in that sample | longest 26.2 s (The Seven Year Itch 1955), shortest 2.2 s (Rocky IV 1985) | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-013 | Decline in shot length reliable in all five genres (action, adventure, animation, comedy, drama), r < -.55; PMC text gives no genre means | no per-genre ASL available from this source | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC3485803 |
+| C-02-014 | Shot-duration series approaches 1/f (fractal) pattern after ~1960; action closest to 1/f, then adventure, animation, comedy, drama | qualitative | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC5849648 https://www.psychologicalscience.org/observer/the-science-of-hollywood-blockbusters-2 |
+| C-02-015 | Extreme-fast example: Quantum of Solace ASL | 1.7 s | [E5·V1] | https://cinemetrics.uchicago.edu/article/616e7ecc-7915-4768-b84d-7dec79aa77c2 |
+| C-02-016 | Salt caveat: ASL hides spread (same mean, different distribution); ASL = runtime / shots; Ace Ventura ASL 4.7 s, median 2.7 s | use median + distribution | [E5·V1] | https://cinemetrics.uchicago.edu/article/5dcb488e-0f5c-4a5c-824b-a052518861ba |
+| C-02-017 | Murch rule of six weights | emotion 51, story 23, rhythm 10, eye-trace 7, 2D plane 5, 3D space 4 (%) | [E4·V1] | https://studiobinder.com/blog/walter-murch-rule-of-six https://nofilmschool.com/2016/11/6-rules-good-cutting-according-oscar-winning-editor-walter-murch https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80022510/Murch+s+Rule+of+Six |
+| C-02-018 | Shot size body cutoffs | MWS knees up, cowboy mid-thigh, MS waist, MCU chest, CU face | [E4·V1] | https://www.studiobinder.com/blog/ultimate-guide-to-camera-shots/ https://runway.com/resources/ai-camera-prompts |
+| C-02-019 | Focal-length category boundaries disagree between StudioBinder pages | wide 23-35 (also 14-35), standard 35-55 (also 35-70), telephoto >70 | [E5·V1] | https://www.studiobinder.com/blog/focal-length-camera-lenses-explained/ |
+| C-02-020 | Long lens compresses space and flattens faces; wide lens exaggerates approach speed and reduces perceived shake | qualitative | [E4·V1] | https://www.studiobinder.com/blog/focal-length-camera-lenses-explained/ https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide |
+| C-02-021 | Camera-move meanings (push-in tension/intimacy; pull-out isolation/reveal; tilt scale/awe; whip pan energy; arc dynamism; handheld raw) | qualitative | [E4·V1] | https://www.studiobinder.com/blog/different-types-of-camera-movements-in-film/ |
+| C-02-022 | Sora 2 API durations and sizes | seconds "4","8","12","16","20" (default 4); sora-2: 720x1280/1280x720; sora-2-pro adds 1792x1024, 1080x1920, 1920x1080 | [E2·V3·2026-12] | https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide |
+| C-02-023 | Sora 2: one clear camera move per shot; one camera setup + one action + one lighting recipe per shot block; shorter clips followed more reliably; timecoded shots allowed | rule | [E2·V3·2026-12] | same |
+| C-02-024 | Veo 3.1 clip lengths and formula | 4/6/8 s; 720p/1080p; 16:9 or 9:16; [Cinematography]+[Subject]+[Action]+[Context]+[Style&Ambiance]; audio via `SFX:` and `Ambient noise:`; dialogue in quotes; timestamp prompts `[00:00-00:02]` | [E2·V3·2026-12] | https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1 |
+| C-02-025 | Veo/Vertex: audio in separate sentences; avoid "no X", describe wanted instead / use negative-prompt field | rule | [E2·V3·2026-12] | https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide |
+| C-02-026 | Kling official formula and limits | Subject + Subject Movement + Scene + (Camera Language + Lighting + Atmosphere); 5 or 10 s; 16:9, 9:16, 1:1; keep visuals simple; numbers handled poorly | [E2·V3·2026-12] | https://kling.ai/quickstart/text-to-video-prompt-guide |
+| C-02-027 | Kling 3.0 (third-party doc): up to 6 shots per output, up to 15 s, label shots, consistent character labels, I2V prompt describes only change | rule | [E5·V3·2026-12] | https://blog.fal.ai/kling-3-0-prompting-guide |
+| C-02-028 | Seedance 2.0 grammar (third-party): 8 ordered elements; Shot 1/2/3 labels; one movement type per shot; constraints last; 15 s max (2.5: 30 s); 21:9 to 9:16; 480-1080p | rule | [E5·V3·2026-12] | https://runway.com/resources/seedance-2-0-prompt-guide |
+| C-02-029 | Luma Ray-2 API | models ray-2 / ray-flash-2; 540p-4k; "5s" examples; camera via language ("camera orbit left"); keyframes frame0/frame1; camera_motion list endpoint | [E2·V3·2026-12] | https://docs.lumalabs.ai/docs/video-generation |
+| C-02-030 | Runway: pair every move with speed word or timing ("slow dolly push-in over 4 seconds"); no default speed; order = size, angle, move, subject, lens, light | rule | [E2·V3·2026-12] | https://runway.com/resources/ai-camera-prompts |
+| C-02-031 | TikTok 9:16 safe margins (1080x1920) | top 108, bottom 320, left 60, right 120 px | [E5·V3·2026-12] | https://www.ignitesocialmedia.com/content-creation/what-are-the-safe-zones-for-tiktoks-and-instagram-reels/ |
+| C-02-032 | Reels safe area | 1010x1280 px; top 220, bottom 420 px; cross-platform "universal" ~900x1400 | [E5·V3·2026-12] | same; WebSearch results (Syllaby, Tella, bundle.social) |
+| C-02-033 | Vertical microdrama practice | 9:16 1080x1920; ep 60-120 s (Film Threat says 1-3 min; DCN 60-90 s); 60-100 eps/season; 3-5 setups per scene; CU/MCU/two-shot dominant; shoot 60-80 eps in 5-10 days; crew 3-7 | [E5·V3·2026-12] | https://www.studiobinder.com/blog/how-to-film-short-drama-clips/ https://filmthreat.com/features/what-are-the-characteristics-of-vertical-micro-dramas-key-insights-on-length-and-format/ |
+| C-02-034 | Blade Runner 2049 lighting facts | Alexa XT Studio + Master Primes; 100 SkyPanels in library set; 256 x 300 W Fresnels in two rings for Wallace room; ~1,400 gel rolls; motivated light | [E2·V1·2026-12] | https://arri.com/news-en/lighting-blade-runner-2049- |
+| C-02-035 | Deakins 1917 camera | Alexa Mini LF + 40 mm Signature Prime on a gimbal stabilizer (TRINITY) | [E5·V1] | https://www.arri.com/news-en/the-immersive-camera-movement-of-1917- |
+| C-02-036 | Dune Part Two (Fraser) | Alexa 65 main + LF; spherical lenses incl. Soviet-era; day exteriors with no artificial light, backlight separates actors from sand, bounce fill; conventional camera (no showy moves) | [E5·V1] | https://blog.frame.io/2024/04/15/the-cinematography-of-dune-2-part-two-greig-fraser/ https://www.tvbeurope.com/?p=115613 |
+| C-02-037 | Oppenheimer (Hoyte van Hoytema) | 80 mm typical close-up lens in normal practice; IMAX workhorse 40 mm; Panavision built close-focus wide optics; many handheld close-ups | [E5·V1] | https://petapixel.com/2024/02/23/wide-lenses-were-created-especially-to-film-close-ups-in-oppenheimer |
+| C-02-038 | Grand Budapest Hotel aspect ratios | 1.37:1 for the 1932 scenes, 1.85:1 for the modern-era scenes, 2.40:1 anamorphic for the 1968 scenes; other sources give 1.33 and 2.35 | [E5·V1] | https://www.nofilmschool.com/grand-budapest-hotel-aspect-ratios |
+| C-02-039 | Anderson/Yeoman method | animatics (stick figures) for every shot; one camera, rarely extra coverage; props adjusted to frame; lights each position before actors arrive | [E5·V1] | https://www.motionpictures.org/2014/12/2014-in-review-dp-robert-yeoman-on-the-grand-budapest-hotel/ |
+| C-02-040 | Film light color temperature | film lights generally 3,200-3,400 K; CTB converts tungsten to daylight, CTO the reverse | [E5·V1] | https://www.britannica.com/technology/motion-picture-technology/Lighting |
+| C-02-041 | Push-in math: 15 % apparent size growth from 3.0 m | camera travels 0.39 m; over 5 s = 0.078 m/s | [T·V1·python3] | computed |
+| C-02-042 | Mascelli's Five C's | camera angles, continuity, cutting, close-ups, composition; five close-up sizes; objective/subjective/POV angle classes | [E5·V1] | https://www.robertcmorton.com/the-5-cs-of-cinematography/ https://nofilmschool.com/what-close-ups-are-for |
+| C-02-043 | Block: contrast raises, affinity lowers visual intensity; seven components (space, line, shape, tone, color, movement, rhythm) | rule | [E4·V1] | https://cloud.wikis.utexas.edu/wiki/spaces/rtf318/pages/80021989/Graphing+Visual+Structure https://www.oreilly.com/library/view/the-visual-story/9780240807799/009_9780080551692_chapter2.html |
 
 ## 03 — Editing & montage (0)
 
@@ -91,17 +135,81 @@ _لا يوجد جدول Key claims بعد في هذا التقرير._
 | C-07-028 | Real-world yield ~3 generations/keeper (1.2-10 by shot type) | planning | [E5·V3·2026-12] | https://dev.to/watchingyourback1/i-audited-1283-ai-video-pricing-rates-across-53-platforms-heres-the-real-cost-per-usable-clip-e4f |
 | C-07-029 | No independent Arabic text-in-frame or Arabic lip-sync test found (EN + AR searches) | gap | [E5·V3·2026-12] | searches 9-10 Dec 2026 |
 
-## 08 — AI image generation (0)
+## 08 — AI image generation (34)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-08-001 | OpenAI current image model ids | `gpt-image-2.5-sunburst` (editing precision), `gpt-image-2.5-flare` (fast), GPT-Image-2.6 Sunburst/Flare; `gpt-image-2` still listed | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-002 | OpenAI `gpt-image-1` status | shut down 2026-10-23 | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-003 | OpenAI max resolution / sizes | custom WxH: both edges multiple of 16, ratio <=3:1, max edge 3840, 655,360-8,294,400 px (4K); >2560x1440 "experimental" on 2.5 | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-004 | OpenAI transparency | `background="transparent"` with `output_format` png or webp is documented (per-model support not tabulated; smoke-test) | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-005 | OpenAI vector/animated output | `output_format="svg"` (n=1, edits need raster input) and `"gif"` (`frame_count` 2-16, `frame_duration_ms` 20-2000) | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-006 | OpenAI price | GPT-Image-2.5: $8/M image-in, $2/M cached, $30/M image-out; gpt-image-2 1024x1024 est. $0.006 low / $0.053 medium / $0.211 high | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-007 | OpenAI reference images | `images.edit(image=[...])` takes a list (docs example: 4); no max stated; mask edits: first image is edited, rest are references; quality low..max | [E2·V3·2026-12] | https://developers.openai.com/api/docs/guides/image-generation |
+| C-08-008 | Google image model ids | `gemini-nano-banana-3` (latest), `gemini-nano-banana-2.1`, `gemini-3.1-flash-image` (NB2), `gemini-3.1-flash-lite-image`, `gemini-3-pro-image` (NB Pro); `gemini-2.5-flash-image` deprecated, shuts down 2027-03-15 | [E2·V3·2026-12] | https://aistudio.google.com/docs/image-generation https://aistudio.google.com/docs/pricing |
+| C-08-009 | Google price per image (std/batch) | NB3 & 2.1: 1K $0.0336/$0.0168, 2K $0.0504/$0.0252, 4K $0.113/$0.0567, 8K $0.3402/$0.1701 (NB3); 3.1 Flash: 0.5K $0.045, 1K $0.067, 2K $0.101, 4K $0.151; Pro: 1K-2K $0.134, 4K $0.24 | [E2·V3·2026-12] | https://aistudio.google.com/docs/pricing |
+| C-08-010 | Google max resolution | 4K all; 8K NB3 only; 0.5K 3.1 Flash only | [E2·V3·2026-12] | https://aistudio.google.com/docs/image-generation |
+| C-08-011 | Google reference images | 14 total; NB3/2.1/3.1 Flash: <=10 object + <=4 character; Gemini 3 Pro Image: <=6 object + <=5 character + <=3 style | [E2·V3·2026-12] | https://aistudio.google.com/docs/image-generation |
+| C-08-012 | Google transparency + layering + upscaling | `response_format.background="transparent"` (NB3; not with jpeg); `image_config.task="svg_layering"` (3-6 layers, SVG + PNG preview, >=300 s timeout); `task="upscale"` (to 2K/4K/8K, no prompt) | [E2·V3·2026-12] | https://aistudio.google.com/docs/image-generation |
+| C-08-013 | Google character-consistency guidance | feed previously generated images into later prompts; add a pose reference for complex poses | [E2·V3·2026-12] | https://aistudio.google.com/docs/image-generation |
+| C-08-014 | Midjourney reference params | `--oref` works on V7 only; V8.x uses the Edit Model (up to 4 reference images); `--cref` only V6/Niji 6; `--sref` V6+ . Official docs returned 403 to fetcher, so secondary | [E5·V3·2026-12] | https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference |
+| C-08-015 | Midjourney API | no official public API found | [E5·V3·2026-12] | https://wink.ai/blog/midjourney-v8 |
+| C-08-016 | FLUX.2 variants and refs | pro/max/flex up to 8 refs via API (10 in playground); klein up to 4; dev recommended <=6; output up to 4 MP; hex colour + JSON prompts | [E2·V3·2026-12] | https://docs.bfl.ml/flux_2/flux2_overview.md |
+| C-08-017 | FLUX.2 licences | klein 4B Apache-2.0; klein 9B and dev non-commercial | [E2·V3·2026-12] | https://docs.bfl.ml/flux_2/flux2_overview.md |
+| C-08-018 | FLUX.2 pro on Replicate | up to 8 reference images, total input cap 9 MP, edit up to 4 MP; structured JSON prompt keys scene/subjects/style/lighting/camera/color_palette | [E2·V3·2026-12] | https://replicate.com/black-forest-labs/flux-2-pro |
+| C-08-019 | FLUX 3 Image exists | up to 10 reference images; bounding-box layout `[top,left,bottom,right]` on 0-1000 grid; `grounding` (web) on by default; FLUX.2 still supported; Kontext docs recommend FLUX.2 for new work | [E2·V3·2026-12] | https://docs.bfl.ml/flux_3/flux3_image_overview.md https://docs.bfl.ml/llms.txt |
+| C-08-020 | FLUX 3 Image price | ~$0.048 per 1K image, $0.10 2K, $0.607 4K; FLUX 3.1 (2026-12-03) $0.030/MP quality, $0.015/MP fast | [E5·V3·2026-12] | https://kingy.ai/blog/flux-3-image-specs-benchmarks-comparison/ https://dev.to/yeekal/flux-31-image-whats-new-what-it-can-do-and-where-it-still-breaks-4bkl |
+| C-08-021 | fal FLUX.2 edit schema | `fal-ai/flux-2-pro/edit`: `prompt`, `image_urls`, `image_size` (default auto), `output_format` jpeg\ | [E2·V3·2026-12] | https://fal.ai/models/fal-ai/flux-2-pro/edit/api |
+| C-08-022 | Seedream refs on fal | `fal-ai/bytedance/seedream/v4/edit`: <=10 `image_urls`; inputs+outputs <=15; `image_size` incl. auto_2K/auto_4K | [E2·V3·2026-12] | https://fal.ai/models/fal-ai/bytedance/seedream/v4/edit/api |
+| C-08-023 | Seedream 5.0 Pro price | ~$0.045/image up to ~1.5-2.4 MP, $0.09 above; extra refs ~$0.003-0.005; endpoints `bytedance/seedream/v5/pro/{text-to-image,edit}` | [E5·V3·2026-12] | https://www.getmaxim.ai/bifrost/llm-cost-calculator/model/seedream-5-0-pro |
+| C-08-024 | Ideogram price | 4.0 Turbo $0.03 / Default $0.06 / Quality $0.10; 3.0 Quality $0.09; Character Reference (3.0 only) $0.10/$0.15/$0.20 | [E2·V3·2026-12] | https://ideogram.ai/features/api-pricing |
+| C-08-025 | Ideogram references | `style_reference_images` (+ `style_codes`, `style_preset`); `character_reference_images` supports ONE image (+ optional mask); `style_type` AUTO/GENERAL/REALISTIC/DESIGN/FICTION | [E2·V3·2026-12] | https://developer.ideogram.ai/api-reference/api-reference/generate-v3 |
+| C-08-026 | Recraft V4 | `recraftv4` $0.04 (1K), `recraftv4_vector` $0.08 SVG, `recraftv4_pro` $0.25 (2K), `recraftv4_pro_vector` $0.30; `style_reference_urls` up to 10; custom style creation $0.005 | [E2·V3·2026-12] | https://www.recraft.ai/docs/api-reference/models/recraft-v4.md |
+| C-08-027 | Qwen-Image-Edit-2511 | Apache-2.0; improved character consistency/multi-person fusion; fal `fal-ai/qwen-image-edit-plus` (`image_urls`, `guidance_scale` 4, 50 steps); no max images stated | [E2·V3·2026-12] | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 https://fal.ai/models/fal-ai/qwen-image-edit-plus/api |
+| C-08-028 | BiRefNet | MIT licence; ~3.5 GB VRAM fp16 at 1024^2; fal `fal-ai/birefnet/v2` | [E2·V3·2026-12] | https://raw.githubusercontent.com/ZhengPeng7/BiRefNet/main/README.md https://fal.ai/models/fal-ai/birefnet/v2/api |
+| C-08-029 | LoRA trainers | fal `fal-ai/flux-2-trainer` (default 1000 steps, lr 5e-5, >=10 images suggested); `fal-ai/flux-lora-fast-training` (>=4 images, `trigger_word`, `is_style`); ai-toolkit supports FLUX.2 dev/klein-base, Qwen-Image (2512/2.1), Z-Image, SDXL, Kontext-dev, Qwen-Image-Edit, video LoRAs | [E2·V3·2026-12] | https://fal.ai/models/fal-ai/flux-2-trainer/api https://raw.githubusercontent.com/ostris/ai-toolkit/main/README.md |
+| C-08-030 | Face-adapter papers | InstantID: single face image, SD1.5/SDXL plug-in (IdentityNet); PuLID: tuning-free, Lightning T2I branch; IP-Adapter: 22M params, decoupled cross-attention | [E1·V2·2026-12] | https://arxiv.org/abs/2401.07519 https://arxiv.org/abs/2404.16022 https://arxiv.org/abs/2308.06721 |
+| C-08-031 | Runway i2v input rules | `promptImage` position first/last; Veo 3.1 ratios 1280:720, 720:1280, 1080:1920, 1920:1080 (4/6/8 s); Kling 3.0 Pro 1920:1080, 1080:1920, 1440:1440; Kling 3.0 4K 3840:2160; gen4.5 1280:720, 720:1280, 1104:832, 960:960, 832:1104, 1584:672 | [E2·V3·2026-12] | https://docs.dev.runwayml.com/api/ |
+| C-08-032 | Gemini API Veo | Veo 3.1 preview ids on Gemini API shut down 2026-10-22; migrate to Gemini Omni Flash (`gemini-omni-1.2-flash`, 3-15 s) | [E2·V3·2026-12] | https://aistudio.google.com/docs/video |
+| C-08-033 | Arabic text support | Google lists Arabic (ar-EG) among best-performing languages; community tests: GPT Image 2 best but long text still errs; no independent benchmark and no first-hand test possible (no keys) | [E5·V3·2026-12] | https://aistudio.google.com/docs/image-generation https://www.the-aicity.com/2026/04/chatgpt-images-2-arabic-image-generation.html |
+| C-08-034 | Numeric consistency scorer | ArcFace (InsightFace buffalo_l) + CLIP ViT-B/32 + Lab palette script runs on CPU; selftest PASS (same-face crop: ArcFace 0.95, CLIP 0.93; different content: no face, CLIP 0.34) | [T·V2·insightface2.1·torch2.15] | /home/user/genius000-king/video-studio/tools/image/consistency_score.py |
 
 ## 09 — Code-driven video (0)
 
 _لا يوجد جدول Key claims بعد في هذا التقرير._
 
-## 10 — Blender pipeline (0)
+## 10 — Blender pipeline (28)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-10-001 | Current Blender line, Dec 2026 | 5.0 (Nov 2025), 5.2 LTS (Jul 2026), 5.3 in dev; pip `bpy` 5.3.1 used here | `[T·V3·bpy5.3.1]` / `[E2·V3·2026-12]` | https://developer.blender.org/docs/release_notes/5.2/python_api/ |
+| C-10-002 | pip `bpy` 5.0.0 targets CPython 3.11; old versions at download.blender.org/pypi/bpy | 3.11 (5.3.1 venv here = Python 3.13) | `[E2·V2·2026-12]` | https://pypi.org/project/bpy/ |
+| C-10-003 | Engine id for EEVEE in 5.x | `BLENDER_EEVEE` (4.2-4.5: `BLENDER_EEVEE_NEXT`) | `[T·V2·bpy5.3.1]` | https://developer.blender.org/docs/release_notes/5.0/eevee/ |
+| C-10-004 | EEVEE render without GL/EGL in container | process abort, exit 134 | `[T·V2·bpy5.3.1]` | local test (run13) |
+| C-10-005 | Compositor GPU device default aborts headless w/o EGL; fix | `render.compositor_device='CPU'` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-006 | Cycles CPU+OIDN tiny-scene preview time | ~1.2 s at 320x180, 12 spp | `[T·V3·bpy5.3.1]` | local test |
+| C-10-007 | Sky Texture types in 5.3.1 | SINGLE_SCATTERING, MULTIPLE_SCATTERING (default), PREETHAM, HOSEK_WILKIE; no NISHITA | `[T·V2·bpy5.3.1]` | local test |
+| C-10-008 | Sky dust parameter rename | `dust_density` -> `aerosol_density` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-009 | AgX look names need prefix | `AgX - Punchy`, `AgX - Medium High Contrast` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-010 | Action API in 5.x | `action.fcurves` removed; use layers/strips/channelbags | `[E2·V2·2026-12]` + `[T]` | https://docs.blender.org/api/5.0/change_log.html |
+| C-10-011 | Compositor API in 5.3 | `scene.node_tree` gone; `compositing_node_group` (deprecated for 6.0); no `CompositorNodeComposite` | `[T·V2·bpy5.3.1]` | local test |
+| C-10-012 | GN modifier input access in 5.3 | `mod.properties.inputs[id]=v`; `mod[id]` fails | `[T·V2·bpy5.3.1]` | https://developer.blender.org/docs/release_notes/5.2/python_api/ |
+| C-10-013 | Collection passed via GN modifier input + populated collection | depsgraph eval hang (bug/limitation) | `[T·V3·bpy5.3.1]` | local test (run9/12) |
+| C-10-014 | Cycles 5.0 volume algorithm | null-scattering, unbiased, default | `[E2·V2·2026-12]` | https://developer.blender.org/docs/release_notes/5.0/cycles/ |
+| C-10-015 | 5.2 LTS headline features | node-based physics, online asset libraries, EEVEE raytracing overhaul | `[E2·V3·2026-12]` | https://digitalproduction.com/2026/07/21/blender-5-2-lts-lands-with-node-physics/ |
+| C-10-016 | Poly Haven assets licence & API credit | CC0; "Powered by Poly Haven" asked for live-API products | `[E2·V2·2026-12]` | https://github.com/Poly-Haven/Public-API |
+| C-10-017 | Poly Haven API host/spec | api.polyhaven.com; `/assets`, `/files/{id}`, swagger.json | `[E2·V2·2026-12]` | https://api.polyhaven.com/api-docs/swagger.json |
+| C-10-018 | blender-mcp integrations | Poly Haven, Sketchfab, Hyper3D Rodin, Hunyuan3D; needs running Blender + add-on | `[E2·V3·2026-12]` | https://github.com/ahujasid/blender-mcp |
+| C-10-019 | Principled 4.x+ socket names | `Subsurface Weight`, `Specular IOR Level`, `Coat Weight`, `Sheen Weight`, `Transmission Weight`, `Emission Color` | `[T·V2·bpy5.3.1]` (pbr_material/wear build OK) + `[K]` for full list | https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html |
+| C-10-020 | Hunyuan3D vs TRELLIS shape accuracy (CAD image-to-mesh) | IoU 0.692 vs 0.202 (Easy split) | `[E1·V3·2026-12]` (narrow task) | https://arxiv.org/pdf/2605.01171 |
+| C-10-021 | Meshy-6 "63.8% preferred" | vendor benchmark | `[E5·V3·2026-12]` | https://www.meshy.ai/compare |
+| C-10-022 | Tripo 2.5 variants removal date in one catalog | Dec 1, 2026 | `[E5·V3·2026-12]` | https://help.scenario.com/en/articles/comparing-generative-3d-models/ |
+| C-10-023 | Draco/MeshOpt glTF extensions in pip bpy 5.3.1 | libs missing -> compressed GLBs won't import | `[T·V3·bpy5.3.1]` | local test (exporter log) |
+| C-10-024 | Sun lamp starting strength (golden hour/noon) | 3-6 W/m2 under AgX | `[E4·V2]` practitioner default | https://www.blenderguru.com |
+| C-10-025 | Fog density ranges (haze 0.0005-0.002 ... dense 0.1-0.2 /m) | table in §6.4 | `[K·V2]` (engineering estimates, tune by eye) | n/a |
+| C-10-026 | Handheld noise (rot strength 0.004-0.012 rad, period 20-40 f) | default, overridable | `[E5·V2]`; mechanism `[T]` (noise modifiers attach on 5.3.1) | n/a |
+| C-10-027 | Dielectric albedo range / skin SSS values | 0.02-0.9; SSS 0.1-0.3 | `[K·V1]` | https://docs.blender.org/manual/en/latest/ |
+| C-10-028 | Fab/Megascans & Mixamo have no official automation API | no public API | `[K·V3]` | https://www.mixamo.com |
 
 ## 11 — Hybrid 3D→AI (28)
 
@@ -169,17 +277,105 @@ _لا يوجد جدول Key claims بعد في هذا التقرير._
 | C-12-027 | Guilty Gear Xrd: hand-controlled cel shading, keyframe-only sprite-like animation, 400–600 bones/char | Japanese trade reports | [E5·V2] | https://game.watch.impress.co.jp/docs/news/20150307_691725.html |
 | C-12-028 | Reference-edit + part-separation + code rig is the lowest-risk path for on-model dialogue animation | design conclusion | [E5·V3] (inference) | this document |
 
-## 13 — Attention, retention, platforms (0)
+## 13 — Attention, retention, platforms (30)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-13-001 | Max YouTube Short length | 3 minutes; uploads max 1080p; title <=100 chars | [E2·V3·2026-12] | https://support.google.com/youtube/answer/10059070 |
+| C-13-002 | Shorts view counting change | Start/replay counts since 2025-03-31, no minimum watch; old metric = engaged views | [E2·V3·2026-12] | https://support.google.com/youtube/answer/10059070 |
+| C-13-003 | View definition for all formats | First-frame view from 2026-08-24; CTR/AVD/retention/YPP still on engaged views | [E2·V3·2026-12] | https://blog.youtube/inside-youtube/engaged-views-youtube-explained/ |
+| C-13-004 | YouTube 1080p SDR upload bitrate | 8 Mbps (24-30 fps), 12 Mbps (48-60 fps); 4K 35-45 / 53-68 | [E2·V3·2026-12] | https://support.google.com/youtube/answer/1722171 |
+| C-13-005 | YouTube upload codec/audio | MP4 faststart, H.264 High, closed GOP = fps/2, 2 B-frames, 4:2:0; AAC-LC 48 kHz, stereo 384 kbps | [E2·V3·2026-12] | https://support.google.com/youtube/answer/1722171 |
+| C-13-006 | "Intro" metric definition | % still watching at 30 s; Typical = your last 10 similar-length videos; key moments need video >=60 s and >=100 views | [E2·V3·2026-12] | https://support.google.com/youtube/answer/9314415 |
+| C-13-007 | 30-s retention floor (contradiction resolved) | 50% alarm (YouTube "above typical"), 60% target, 70% stretch | [E5·V3·2026-12] | https://support.google.com/youtube/answer/9314415 https://vidiq.com/blog/post/increase-audience-retention-youtube/ |
+| C-13-008 | Typical CTR range | Half of channels/videos sit at 2-10%; Home impressions lower CTR | [E2·V3·2026-12] | https://support.google.com/youtube/answer/7628154 |
+| C-13-009 | Clickbait penalty mechanism | High CTR + low AVD can reduce recommendations/impressions | [E2·V3·2026-12] | https://support.google.com/youtube/answer/7628154 |
+| C-13-010 | Test and Compare | Up to 3 titles/thumbnails; winner by watch-time share, not CTR; desktop only | [E2·V3·2026-12] | https://support.google.com/youtube/answer/16391400 |
+| C-13-011 | TikTok ad specs | 9:16 >=540x960, <=10 min (non-Spark), <=500 MB, >=516 kbps; separate Arabic RTL safe-zone file | [E2·V3·2026-12] | https://ads.tiktok.com/help/article/video-ads-specifications |
+| C-13-012 | Reels length vs reach (2.73M Reels) | 90-179 s +7.4% reach vs baseline; >=180 s -49.3% (not recommended to new audiences) | [E3·V3·2026-12] | https://buffer.com/library/instagram-reels-length |
+| C-13-013 | Safe box default | Keep text/faces in centered 900x1400 of 1080x1920; verify per app | [E5·V3] | https://adaptlypost.com/blog/social-media-safe-zones-2026-complete-guide |
+| C-13-014 | Shorts vs long-form shares 2026 | Shorts ~61% of measured views; long-form views +76% YoY (799,718 videos) | [E3·V3·2026-12] | https://www.tubefilter.com/2026/08/03/youtube-shorts-long-form-study-metricool/amp/ |
+| C-13-015 | Coherence / signaling / redundancy effects | d = 0.86 / 0.70 / 0.10 (Mayer 2021 medians) | [E1·V1] | https://www.cambridge.org/core/product/identifier/CBO9780511811678A008/type/BOOK_PART |
+| C-13-016 | Spatial contiguity and segmenting effects | d=0.72 (Ginns), g=0.63; segmenting d=0.35 transfer, 0.42 retention | [E1·V1] | https://pmc.ncbi.nlm.nih.gov/articles/PMC7940870 |
+| C-13-017 | Cuts elicit orienting response; unrelated rapid cuts not encoded | Lang et al. 1993 / LC4MP; edit-rate threshold unknown | [E1·V1] (secondary view) | https://www.wikipedia.org/wiki/LC4MP |
+| C-13-018 | Information-gap theory | Curiosity = perceived gap between known and wanted; Psych Bull 116(1):75-98 | [E1·V1] | https://stafforini.com/works/loewenstein-1994-psychology-curiosity-review/ |
+| C-13-019 | LLM Arabic subtitles cost more reading | +48% fixations, +56% fixation duration, +81.5% reading time vs professional (n=82) | [E1·V3·2026-12] | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12286245/ |
+| C-13-020 | Faces in thumbnails | 300k viral videos: with/without face perform similarly overall; multi-face best | [E3·V3] | https://www.searchenginejournal.com/do-faces-help-youtube-thumbnails-heres-what-the-data-says/563944/ |
+| C-13-021 | Thumbnail text length | 500 breakouts: median overlay 5 words, most <=3, 28% no text; faces 69% | [E5·V3] | https://vidiq.com/research/youtube-thumbnail-study/ |
+| C-13-022 | Instagram top Reels signals | Watch time (seconds), sends per reach, likes per reach (Mosseri, Jan 2025) | [E5·V3] | https://www.searchenginejournal.com/instagram-algorithm-shift-why-sends-matter-more-than-ever/521389/ |
+| C-13-023 | YouTube ranks on satisfaction too | CTR + watch time + survey satisfaction, per-viewer ranking (Beaupre) | [E5·V3] | https://www.searchenginejournal.com/how-youtubes-recommendation-system-works-in-2025/538379/ |
+| C-13-024 | Meta hook/hold benchmarks | Hook rate 25% floor, >30% good; hold 40-50% (ThruPlays/3-s plays) | [E5·V3] | https://billo.app/blog/hook-rate/ |
+| C-13-025 | Subtitle/sound-off usage | 69% watch sound-off in public (n=5,616, 2019); Kapwing exports with subtitles 38%->51% (2024->2026) | [E5·V3] | https://www.kapwing.com/resources/how-many-people-use-subtitles-in-2026-2/ |
+| C-13-026 | Saudi platform reach (ad reach, Oct 2025) | YouTube 27.5M (79.2%), TikTok 38.6M 18+, Snapchat 25.3M, Instagram 18.2M | [E3·V3·2026-12] | https://datareportal.com/reports/digital-2026-saudi-arabia |
+| C-13-027 | Ramadan timing in MENA | Most browsing/decisions 8 PM-2 AM; 38% of engagement after Taraweeh, 24% before suhoor | [E5·V3·2026-12] | https://business.google.com/en-all/think/consumer-insights/ramadan-2026-marketing-viewing-trends-ctv/ |
+| C-13-028 | Biggest Arabic podcast episode | Fnjan 110.8M views (Aug 2024); 74% outside Saudi; 21% English subtitles | [E2·V3·2026-12] | https://www.guinnessworldrecords.com/news/2024/8/saudi-podcast-episode-tops-global-youtube-charts-with-over-100-million-views |
+| C-13-029 | MrBeast first-minute rule | First minute = most important; sample lost 21M of 60M in minute 1 (leaked handbook) | [E5·V3] | https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/ |
+| C-13-030 | Saudi YouTube RPM planning range | ~$1.4-6 (vendor estimates conflict) | [E5·V3] | https://fluxnote.io/guides/youtube-middle-east-rpm-2026 |
 
-## 14 — Color, typography, Arabic (0)
+## 14 — Color, typography, Arabic (28)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-14-001 | ffmpeg drawtext joins Arabic correctly only with text_shaping=1; shaping off gives isolated forms + reversed order | text_shaping=1 mandatory | [T·V2·ffmpeg6.1.1] | tools tests, section 10 |
+| C-14-002 | libass (`ass=` filter) shapes pure Arabic but lays out mixed AR+Latin lines with LTR base; RLM/RLE prefixes did not fix it | split events or use Chromium for mixed lines | [T·V2·ffmpeg6.1.1] | section 10 |
+| C-14-003 | Chromium: per-letter spans break joining (isolated forms); per-word spans and clip-path reveals keep joining | animate by word/line/clip | [T·V3·playwright-chromium] | tools/type/arabic_text_test.mjs |
+| C-14-004 | Chromium keeps Arabic letters joined under letter-spacing (only word gaps grow); spec says UA must not space cursive letters | still set letter-spacing:0 | [T·V3] + [E2·V2·2026-12] | https://www.w3.org/TR/css-text-3/#cursive-tracking |
+| C-14-005 | Remotion @remotion/google-fonts: v4 loadFont() without args loads all subsets/weights; v5 requires non-empty weights+subsets | pass weights:[...], subsets:['arabic','latin'] | [E2·V3·2026-12] | https://www.remotion.dev/docs/google-fonts/load-font |
+| C-14-006 | Remotion waits for CSS fonts automatically (v2.2+); manual FontFace needs delayRender/continueRender | — | [E2·V3·2026-12] | https://www.remotion.dev/docs/fonts |
+| C-14-007 | Netflix Arabic: max 42 chars/line, 2 lines, adult 20 cps, children 17 cps, SDH 23/20; no italics; % spelled out; Western digits in examples | use as caption ceiling | [E2·V3·2026-12] | https://partnerhelp.netflixstudios.com/hc/en-us/articles/215517947 |
+| C-14-008 | Netflix general: min 5/6 s, max 7 s per subtitle event, 2 lines max | — | [E2·V3·2026-12] | https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617 |
+| C-14-009 | WCAG 2.3.1: <=3 general or red flashes per second; flash = opposing luminance change >=10% of max with darker state <0.80; area threshold 341x256 CSS px at 1024x768 (25% of 10 degree field) | 3 flashes/s | [E2·V2·2026-12] | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html |
+| C-14-010 | WCAG 1.4.3: 4.5:1 text, 3:1 large (>=18pt or >=14pt bold = 24px / ~18.5px); no rounding | 4.5 / 3 | [E2·V2·2026-12] | https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html |
+| C-14-011 | All recommended Google Arabic families (Cairo, Tajawal, IBM Plex Sans Arabic, Noto Sans/Kufi/Naskh Arabic, Almarai, Readex Pro, Alexandria, Lalezar, Reem Kufi, Amiri, Aref Ruqaa, Marhey, El Messiri, Changa) are OFL-1.1 | free commercial/video use | [E2·V3·2026-12] | https://api.fontsource.org/v1/fonts/cairo |
+| C-14-012 | Variable: Cairo, Noto Sans/Kufi/Naskh, Readex Pro, Alexandria, Reem Kufi, Marhey, El Messiri, Changa. Static only: Tajawal, IBM Plex Sans Arabic, Almarai, Amiri, Aref Ruqaa, Lalezar | weight animation only on variable | [E2·V3·2026-12] | Fontsource API |
+| C-14-013 | Thmanyah typeface is free to download for commercial use, no redistribution of files | check licence text | [E5·V3·2026-12] | https://ask.thmanyah.com/hc/en-001/articles/45993930027281-Thmanyah-Font-for-Everyone |
+| C-14-014 | 29LT families (Bukra/Zarid/Azal) are commercial; desktop EULA limits installs; broadcast/embedding terms not confirmed | buy appropriate licence | [E5·V3·2026-12] | https://www.29lt.com https://v-fonts.com/publishers/29lt |
+| C-14-015 | Dubai Font: free under Dubai Executive Council EULA v1.00 with embedding conditions | read EULA | [E5·V2·2026-12] | https://www.fontsquirrel.com/license/dubai |
+| C-14-016 | After Effects removed the Text Engine preference (Dec 2021); universal engine; RTL via Paragraph panel / Essential Graphics | — | [E4·V2·2026-12] | Adobe community threads (section 9) |
+| C-14-017 | Resolve Text+/Fusion Arabic: only conflicting forum reports (R15 broken, R18 beta working); no vendor doc | render Arabic in Chromium, import as alpha | [E5·V3·2026-12] | https://forum.blackmagicdesign.com/viewtopic.php?p=579761 |
+| C-14-018 | Vertical safe zones: no official spec; vendor guides agree ~900x1400 common center of 1080x1920; TikTok ~108/320/120 (top/bottom/right), Reels ~210/310/84, Shorts ~120/300/96 | use 250 top / 480 bottom conservative | [E5·V3·2026-12] | https://adaptlypost.com/en/blog/social-media-safe-zones-2026-complete-guide |
+| C-14-019 | Rec.709 BT.1886 = gamma 2.4 dim room; sRGB ~2.2 bright; colorists split on which to grade for web; platforms inconsistent | test on target device | [E4·V2·2026-12] | https://lowepost.com/forums/topic/1144-resolve-gamma-24-vs-rec709-scene/ |
+| C-14-020 | Resolve: DaVinci Wide Gamut Intermediate in RCM is the recommended default over ACES unless ACES pipeline required (Cullen Kelly, Frame.io) | RCM+DWG | [E4·V2·2026-12] | https://blog.frame.io/2024/02/12/davinci-resolve-color-management-vs-aces-which-should-you-choose/ |
+| C-14-021 | Identity .cube written with red-fastest ordering round-trips through ffmpeg lut3d with max error 1/255 | ordering correct | [T·V2·ffmpeg6.1.1] | tools/color/lut.py verify |
+| C-14-022 | In ffmpeg chains, lutrgb/split after eq/colorbalance needs `format=gbrp` first; without it halation went magenta | insert format=gbrp | [T·V2·ffmpeg6.1.1] | tools/color/grade.py |
+| C-14-023 | blend filter: first input is the TOP layer; opacity weights the first input, so LUT-strength blend needs [graded][orig] order | — | [T·V2·ffmpeg6.1.1] | tools/color/grade.py |
+| C-14-024 | -colorspace/-color_trc/-color_primaries only tag; RGB->YUV conversion needs scale out_color_matrix=bt709; tags verified with ffprobe | — | [T·V2·ffmpeg6.1.1] (tag output) + [K] (swscale default bt601, docs fetch failed) | ffprobe test, section 10 |
+| C-14-025 | Teal-orange via colorbalance at strong values (rs -0.10/bs +0.15/rh +0.12) oversaturates skin to orange; halved values usable | rs -0.05 bs 0.08 rh 0.06 | [T·V2·ffmpeg6.1.1] | test chart, section 10 |
+| C-14-026 | Fontsource Arabic-subset files exclude Latin and some punctuation (em dash) | use full font or latin+arabic subsets | [T·V3·fontsource5.3.1] | section 10 |
+| C-14-027 | Type scale: caption 4.0–5.0% frame height, title-safe 90% | defaults | [E4·V2] | EBU R95, practitioner consensus (not re-fetched) |
+| C-14-028 | Arabic size +10–15% vs Latin and line-height 1.5–1.8 | defaults | [E5·V1] | design practice; not independently measured |
 
-## 15 — Pipeline, QA, agents (0)
+## 15 — Pipeline, QA, agents (27)
 
-_لا يوجد جدول Key claims بعد في هذا التقرير._
+| ID | Claim | Value | Evidence | Source |
+|---|---|---|---|---|
+| C-15-001 | Multi-agent (Opus lead + Sonnet workers) beat single-agent Opus on Anthropic's internal research eval | +90.2% | [E2·V2·2026-12] (vendor self-report, treat as E5 for transfer) | https://www.anthropic.com/engineering/multi-agent-research-system |
+| C-15-002 | Token cost of multi-agent vs chat | ~15x (agents ~4x) | [E2·V2·2026-12] | same |
+| C-15-003 | Delegation must include objective, output format, tool guidance, task boundaries | 4 elements | [E2·V2·2026-12] | same |
+| C-15-004 | Multi-agent is a poor fit when agents share one context / many dependencies / low-value tasks | rule | [E2·V2·2026-12] | same |
+| C-15-005 | Anthropic LLM-judge: single call, 0.0-1.0 score + pass/fail was most consistent/human-aligned | single-call judge | [E2·V2·2026-12] | same |
+| C-15-006 | Evaluator-optimizer fits when criteria are clear and iteration adds measurable value | rule | [E2·V2·2026-12] | https://www.anthropic.com/engineering/building-effective-agents |
+| C-15-007 | Subagent `model` omitted => same model as the parent conversation; precedence: per-call param > definition `model` > `CLAUDE_CODE_SUBAGENT_MODEL` > parent | precedence | [E2·V3·2026-12] | https://code.claude.com/docs/en/sub-agents |
+| C-15-008 | Subagents start with fresh context; only the final message returns; >=20 concurrent by default; nesting depth 3 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`) | limits | [E2·V3·2026-12] | same |
+| C-15-009 | Hook exit code 2 blocks PreToolUse and feeds stderr to Claude; on PostToolUse it cannot undo; SubagentStop exit 2 prevents the subagent stopping | semantics | [E2·V3·2026-12] | https://code.claude.com/docs/en/hooks |
+| C-15-010 | SKILL.md: progressive disclosure; body < 500 lines; description+when_to_use capped at 1,536 chars | limits | [E2·V3·2026-12] | https://code.claude.com/docs/en/skills |
+| C-15-011 | EBU R128: programme loudness -23.0 LUFS, +/-0.5 LU (live +/-1.0), True Peak <= -1 dBTP | -23 / -1 | [E2·V2·2026-12] | https://tech.ebu.ch/docs/r/r128.pdf |
+| C-15-012 | EBU R128 s1 (short-form <1 min): LRA not meaningful; max short-term loudness <= -18 LUFS; same -23 LUFS / -1 dBTP | -18 LUFS ST | [E2·V2·2026-12] | https://tech.ebu.ch/docs/r/r128s1.pdf |
+| C-15-013 | ITU-R BT.1702-3: harmful flash = opposing luminance changes >= 20 cd/m2 (darker image < 160 cd/m2); sequence harmful if >3 flashes (6 changes) in 1 s AND flashing area > 25% of screen; saturated-red transitions harmful; >5 s of compliant flashing may still be a risk | thresholds | [E2·V2·2026-12] | https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf |
+| C-15-014 | BT.1702 pattern rule: >5 light/dark stripe pairs; stationary > 40% of screen, or moving/flashing > 25% | thresholds | [E2·V2·2026-12] | same |
+| C-15-015 | PEAT is free, Windows-only, old (v1.6), WCAG 2.3.1-based, NOT licensed for TV/film/games (points to Harding FPA) | restriction | [E2·V2·2026-12] | https://trace.umd.edu/peat/ |
+| C-15-016 | Harding FPA = commercial suite (Cambridge Research Systems): flash, red-flash, pattern; frame-by-frame heat-map output | commercial | [E2·V2·2026-12] | https://www.hardingfpa.com/ |
+| C-15-017 | EA IRIS (BSD-3): >3 flashes/s fail; 2-3/s over 5 s = extended fail; pattern >=0.5 s; luminance trigger +/-0.1; states it does not certify compliance | open-source option | [E2·V3·2026-12] | https://github.com/electronicarts/IRIS |
+| C-15-018 | Our `qc.py` flash check (whole-frame mean luma, 10% rel. luminance, >3 flashes/1 s) detects an 8 Hz full-frame strobe (8 flashes, all transitions in 2-4 s) and passes clean footage | heuristic works on synthetic strobe only | [T·V2·ffmpeg6.1.1] | tools/qc/tests/run_tests.py |
+| C-15-019 | ffmpeg 6.1.1 log formats: `lavfi.freezedetect.freeze_start: 2`; `silence_start: 1.99998`; `black_start:2 black_end:3 black_duration:1`; ebur128 Summary has `I:`, `LRA:`, `Peak:` | parsers | [T·V2·ffmpeg6.1.1] | tools/qc/qc.py |
+| C-15-020 | Synthetic low-motion graphics register as `freezedetect` hits at n=-60dB (testsrc2 needed temporal noise to be "moving"); allow-list intentional holds | false-positive source | [T·V2·ffmpeg6.1.1] | tests/make_fixtures.sh |
+| C-15-021 | `ebur128`-measured fixture at -14.6 LUFS / -14.0 dBTP passes web profile; +30 dB clipped fixture reads -0.5 LUFS / +0.2 dBFS and fails 3 checks | detection works | [T·V2·ffmpeg6.1.1] | tools/qc/tests/run_tests.py |
+| C-15-022 | ViMax: shots render in parallel; 2 candidate keyframes per shot, vision-capable model selects (`num_candidates=1` disables); Claude Code can drive it via plugin/MCP | design | [E5·V3·2026-12] | https://github.com/HKUDS/ViMax |
+| C-15-023 | FilmAgent: 15 ideas x 4 aspects, human eval avg 3.98/5; small, human-rated, work-in-progress | small eval | [E5·V3·2026-12] (arXiv preprint) | https://arxiv.org/abs/2501.12909 |
+| C-15-024 | ShotGrid entity pattern: Shot->`sg_sequence`, Task->`entity` (Shot/Asset) + `step`, Version->`sg_task`, status field `sg_status_list` (short codes ip/rev/fin/na), delete = retire | data model | [E2·V2·2026-12] | https://developers.shotgridsoftware.com/python-api/reference.html |
+| C-15-025 | Kitsu API: project owns task types/statuses/asset types; Episode>Sequence>Shot; Task = entity x task type, carries status/assignees/comments/previews; Playlists for review | data model | [E2·V2·2026-12] | https://api-docs.kitsu.cloud/ |
+| C-15-026 | Remotion CLI: `--codec prores`, `--prores-profile` default hq, `--color-space` default becomes bt709 from v5, `--concurrency` capped at CPU threads or %, `--frames` ranges | render flags | [E2·V3·2026-12] | https://www.remotion.dev/docs/cli/render |
+| C-15-027 | Netflix loudness numbers (-27 LKFS dialogue-gated +/-2; TP -2 vs -1 dBTP) come from search snippets of pages that have moved to studiopartner.netflix.net; the live pages could not be retrieved | UNVERIFIED | [K] | see Gaps |
 
 ## 16 — Genres & formats (0)
 
