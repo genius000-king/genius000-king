@@ -3,494 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>استبيان بناء منصة الفيزياء</title>
-<meta name="claude:search" content="استبيان تفاعلي من ثماني خطوات يجمع متطلبات بناء منصة تعليمية للفيزياء: الاسم والجمهور والهوية البصرية والمحتوى والمحاكاة ثلاثية الأبعاد والتكلفة. يجيب العميل عن قرابة أربعين سؤالاً مع شروح مبسطة ورسوم توضيحية، ثم يحصل على ملخص وحجم المشروع وتنبيهات صريحة يرسلها عبر واتساب. Client intake questionnaire and requirements brief for a physics e-learning platform, on graph-paper ground with a projectile-arc progress bar.">
+<title>استبيان منصة الفيزياء</title>
+<meta name="claude:search" content="استبيان بسيط يعرض سؤالاً واحداً في كل مرة لجمع متطلبات بناء منصة تعليمية للفيزياء: الاسم والجمهور والهوية والمحتوى والتجارب التفاعلية والتشغيل. صفحة بيضاء نظيفة بشريط تقدم رفيع، وفي النهاية قائمة بكل الإجابات مع زر نسخ. Step-by-step one-question-at-a-time requirements questionnaire.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: صديق خبير يشرح بهدوء لعميل بلا خبرة تقنية — واضح، صريح، بلا مصطلحات معلّقة.
-   IDEA: ورقة عمل في مختبر فيزياء: ورق مربّعات، رسوم تخطيطية، وتقدّم يسير كمسار مقذوف.
-   PICTURE: مدار ذرّي يشرح هيكل المنصة (ستة أجزاء حول قلب واحد) + قوس مقذوف للتقدّم.
-   COLOUR and TYPE: أبيض ورق المربعات، أزرق كوبالت مهيمن، برتقالي-أحمر للإشارة. Alexandria للعناوين، IBM Plex Sans Arabic للنص.
-   LAYOUT: شريط عنوان أزرق بعرض الشاشة، ثم عمود هادئ واحد للأسئلة، خطوة في كل مرة. */
-:root{color-scheme:light dark;--bg:light-dark(#fbfcff,#0a1020);--grid:light-dark(#e9eefb,#131c35);--ink:light-dark(#0f1a33,#e7ecfa);--mute:light-dark(#56617c,#9ba7c6);--blue:light-dark(#1f4fd8,#7097ff);--band:light-dark(#1f4fd8,#132a6b);--acc:#ff5a36;--card:light-dark(#ffffff,#10192f);--soft:light-dark(#eef2ff,#17233f);--line:light-dark(#d5ddef,#27344f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: هادئ ومباشر، بلا كلام زائد.
+   IDEA: ورقة استبيان بيضاء، سؤال واحد في كل مرة.
+   PICTURE: السؤال نفسه هو الصورة.
+   COLOUR and TYPE: أبيض مسيطر، نص أسود، أزرق واحد للاختيار. IBM Plex Sans Arabic.
+   LAYOUT: عمود واحد في المنتصف، شريط تقدم رفيع في الأعلى. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6f76;--line:#e6e7ea;--blue:#1f4fd8;--soft:#f3f6ff}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:110px}
-body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16.5px/1.75 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Alexandria,'IBM Plex Sans Arabic',sans-serif;line-height:1.3;text-wrap:balance}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.wrap{max-width:880px;margin-inline:auto}
-/* hero */
-.hero{background:var(--band);color:#fff}
-.hero .in{max-width:1240px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(32px,4.4vw,50px);margin:0 0 14px}
-.hero p{margin:0 0 18px;max-width:60ch;color:#dfe7ff}
-.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
-.meta span{border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:3px 13px;font-size:14px}
-.orbit figure{margin:0}.orbit svg{width:100%;height:auto;display:block}
-.orbit figcaption{font-size:14px;color:#cfdbff;margin-top:6px;text-align:center}
-/* glossary */
-.gl h2{font-size:24px;margin:0 0 4px}.gl>.wrap>p{color:var(--mute);margin:0 0 16px}
-.gl dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin:0}
-.gl dl div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.gl dt{font-weight:600;color:var(--blue)}.gl dd{margin:2px 0 0;font-size:15px;color:var(--mute)}
-/* track */
-.track{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px max(5vw,16px) 4px}
-.track .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:14px}
-.track .row b{color:var(--blue)}.track .row span{color:var(--mute)}
-.track svg{width:100%;height:auto;display:block;max-height:76px}
-.dot{cursor:pointer;fill:var(--card);stroke:var(--line);stroke-width:3}.dot.done{fill:var(--blue);stroke:var(--blue)}.dot.now{fill:var(--card);stroke:var(--blue);stroke-width:5}
-.dot:focus-visible{outline:none;stroke:var(--acc)}
-/* form */
-.sec .kick{color:var(--blue);font-weight:600;margin:0}
-.sec h2{font-size:clamp(28px,3.6vw,38px);margin:2px 0 6px}
-.sec .lead{color:var(--mute);margin:0 0 18px}
-.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px clamp(16px,3vw,24px);margin-block:14px}
-.q h3{font-size:19px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
-.q h3 .n{color:var(--blue);flex:none;min-width:2.2ch}
-.q h3 small{color:var(--mute);font:500 14px 'IBM Plex Sans Arabic'}
-.rq{color:var(--acc);font-style:normal;margin-inline-start:4px}
-.help{color:var(--mute);font-size:15px;margin:0 0 14px}.help b{color:var(--ink)}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
-.opts.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
-.opt{position:relative;display:flex;flex-direction:column;gap:2px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;min-height:48px;background:var(--card);transition:border-color .15s,background-color .15s}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+.bar{position:fixed;inset:0 0 auto;height:4px;background:var(--line);z-index:2}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.top{max-width:680px;margin:0 auto;padding:22px 20px 0;display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
+main{max-width:680px;margin:0 auto;padding:clamp(28px,8vh,80px) 20px 60px;min-height:80vh}
+.sec{color:var(--blue);font-size:14px;font-weight:600;margin:0 0 6px}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.4;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.help{color:var(--mute);margin:0 0 22px;font-size:15.5px}
+.card{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.bar i{transition:none}}
+.opts{display:grid;gap:10px;margin-top:22px}
+.opt{display:flex;align-items:center;gap:12px;min-height:54px;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;font-weight:500;transition:border-color .15s,background-color .15s}
+.opt:hover{border-color:#b9c6f2}
 .opt input{position:absolute;opacity:0;pointer-events:none}
-.opt:hover{border-color:var(--blue)}
-.opt:has(input:checked){border-color:var(--blue);background:var(--soft);box-shadow:inset 0 0 0 1px var(--blue)}
-.opt:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
-.opt .l{font-weight:600;display:flex;gap:9px;align-items:flex-start}
-.opt .l::before{content:'';width:18px;height:18px;margin-top:5px;border:2px solid var(--line);border-radius:50%;flex:none}
-.multi .opt .l::before{border-radius:5px}
-.opt:has(input:checked) .l::before{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px var(--card)}
-.opt .d{font-size:14px;color:var(--mute);padding-inline-start:27px}
-.opt svg{width:100%;height:auto;border-radius:9px;margin-bottom:8px;display:block}
-.opt.idk{border-style:dashed}
-input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-textarea{min-height:104px;resize:vertical}
-input[type=text]:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--blue) 30%,transparent);border-color:var(--blue)}
-.more{margin-top:10px}
-.alt{display:inline-flex;gap:9px;align-items:center;margin-top:8px;font-size:15px;min-height:44px;cursor:pointer}
-.alt input{width:20px;height:20px;accent-color:var(--blue)}
-.colors{display:flex;flex-wrap:wrap;gap:14px}
-.sw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:var(--mute)}
-.sw input{width:72px;height:52px;border:1.5px solid var(--line);border-radius:12px;padding:4px;background:var(--card);cursor:pointer}
-.pic{margin:0 0 14px;background:var(--soft);border-radius:12px;padding:10px}.pic svg{width:100%;height:auto;display:block}
-.err{color:var(--acc);font-size:14px;margin:8px 0 0}
-.q.bad{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.nav{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 70px}
-.btn{font:600 16px 'IBM Plex Sans Arabic',sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.btn:hover{border-color:var(--blue)}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;margin-inline-start:auto}
-.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.lite{background:#fff;color:#1f4fd8;border-color:#fff}
-/* svg tones */
-.f-s{fill:var(--soft)}.f-b{fill:var(--blue)}.f-a{fill:var(--acc)}.f-c{fill:var(--card)}.f-l{fill:var(--line)}
-.t-b{stroke:var(--blue);fill:none;stroke-width:2.5}.t-l{stroke:var(--line);fill:none;stroke-width:2}.t-a{stroke:var(--acc);fill:none;stroke-width:2.5;stroke-dasharray:5 5}.t-m{stroke:var(--mute);fill:none;stroke-width:2}
-.tx{fill:var(--ink);font-family:'IBM Plex Sans Arabic',sans-serif}.tm{fill:var(--mute);font-family:'IBM Plex Sans Arabic',sans-serif}
-/* summary */
-#sum h2{font-size:clamp(28px,3.6vw,40px);margin:0 0 6px}
-#sum h3{font-size:21px;margin:28px 0 10px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
-.kpi,.ph{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
-.kpi .lab{color:var(--mute);font-size:14px}
-.kpi .big{font:700 32px/1.3 Alexandria,sans-serif;color:var(--blue);display:block}
-.kpi p{margin:4px 0 0;font-size:15px;color:var(--mute)}
-.meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.ph h4{margin:0 0 8px;font:600 17px Alexandria,sans-serif;color:var(--blue)}
-.ph ul,.warn ul{margin:0;padding-inline-start:20px}.ph li,.warn li{margin-block:4px}
-.warn{background:light-dark(#fff2ed,#26140f);border:1px solid light-dark(#ffcdbd,#5a2a1c);border-radius:16px;padding:18px 20px}
-.warn h4{margin:0 0 8px;font:600 17px Alexandria,sans-serif;color:light-dark(#c2361a,#ff8a6e)}
-.ans{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 20px 14px;margin-bottom:12px}
-.ans h4{font:600 17px Alexandria,sans-serif;color:var(--blue);margin:12px 0 4px}
-.ans dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);margin:0}
-.ans dt,.ans dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.ans dt{color:var(--mute);font-size:15px;padding-inline-end:14px}
-.swd{display:inline-block;width:22px;height:22px;border-radius:6px;vertical-align:middle;border:1px solid var(--line);margin-inline-end:6px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
-.note{font-size:14px;color:var(--mute)}
-details.raw{margin:12px 0 70px}details.raw summary{cursor:pointer;color:var(--blue);min-height:44px;display:flex;align-items:center}
-details.raw textarea{min-height:240px;font-size:14px}
-@media(max-width:860px){.hero .in{grid-template-columns:1fr}}
-@media(max-width:600px){.ans dl{grid-template-columns:1fr}.ans dt{border-bottom:0;padding-bottom:0}.btn{flex:1 1 auto}.nav .btn.pri{margin-inline-start:0}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.opt::before{content:'';width:18px;height:18px;border:2px solid #c9ccd2;border-radius:50%;flex:none}
+.multi .opt::before{border-radius:5px}
+.opt:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.opt:has(input:checked)::before{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px #fff}
+.opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.opt small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+input[type=text],textarea{width:100%;margin-top:22px;font:inherit;font-size:17px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:130px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.nav{display:flex;gap:10px;margin-top:28px;align-items:center;flex-wrap:wrap}
+.btn{font:600 16px 'IBM Plex Sans Arabic',sans-serif;min-height:48px;padding:0 24px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.skip{margin-inline-start:auto;background:none;border:0;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.hint{color:var(--mute);font-size:14px;margin-top:10px}
+.list{margin:24px 0 0;padding:0;list-style:none}
+.list li{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:hover b{color:var(--blue)}
+.list b{display:block;font-weight:600;font-size:15.5px}
+.list span{color:var(--mute);white-space:pre-wrap}
 </style>
 </head>
 <body>
-
-<header class="hero band">
-  <div class="in">
-    <div>
-      <h1>لنبنِ منصة الفيزياء التي في رأسك</h1>
-      <p>هذا الاستبيان يحوّل فكرتك إلى مخطط واضح نبني عليه: الاسم، والجمهور، والشكل، والمحتوى، والتجارب التفاعلية، والتكلفة. لا تحتاج أي خبرة تقنية: كل سؤال معه شرح بسيط، وإن لم تعرف الجواب فاختر «لا أعرف — اقترحوا عليّ».</p>
-      <div class="meta"><span>8 خطوات</span><span>قرابة 40 سؤالاً</span><span>15 دقيقة تقريباً</span><span>إجاباتك تُحفظ في جهازك تلقائياً</span></div>
-      <a class="btn lite" href="#start">ابدأ الآن</a>
-    </div>
-    <div class="orbit">
-      <figure>
-        <svg viewBox="0 0 560 400" role="img" aria-label="هيكل المنصة: ستة أجزاء حول قلب المنصة">
-          <g stroke="#fff" fill="none">
-            <ellipse cx="280" cy="200" rx="200" ry="140" stroke-opacity=".55" stroke-dasharray="6 7" stroke-width="2"/>
-            <ellipse cx="280" cy="200" rx="120" ry="84" stroke-opacity=".25" stroke-width="2"/>
-            <g stroke-opacity=".3" stroke-width="1.5"><line x1="280" y1="200" x2="280" y2="60"/><line x1="280" y1="200" x2="453" y2="130"/><line x1="280" y1="200" x2="453" y2="270"/><line x1="280" y1="200" x2="280" y2="340"/><line x1="280" y1="200" x2="107" y2="270"/><line x1="280" y1="200" x2="107" y2="130"/></g>
-          </g>
-          <circle cx="480" cy="200" r="7" fill="#ff5a36"/><circle cx="80" cy="200" r="7" fill="#ff5a36"/><circle cx="340" cy="127" r="5" fill="#ff5a36"/>
-          <circle cx="280" cy="200" r="84" fill="#fff" fill-opacity=".12"/>
-          <circle cx="280" cy="200" r="64" fill="#fff"/>
-          <text x="280" y="198" text-anchor="middle" font-family="Alexandria,sans-serif" font-size="26" font-weight="700" fill="#1f4fd8">منصتك</text>
-          <text x="280" y="226" text-anchor="middle" font-size="14" fill="#56617c">للفيزياء</text>
-          <g font-size="15" font-weight="600" fill="#1f4fd8" text-anchor="middle">
-            <rect x="212" y="42" width="136" height="36" rx="18" fill="#fff"/><text x="280" y="66">الدروس</text>
-            <rect x="385" y="112" width="136" height="36" rx="18" fill="#fff"/><text x="453" y="136">مكتبة القوانين</text>
-            <rect x="385" y="252" width="136" height="36" rx="18" fill="#fff"/><text x="453" y="276">المختبر التفاعلي</text>
-            <rect x="212" y="322" width="136" height="36" rx="18" fill="#fff"/><text x="280" y="346">الاختبارات</text>
-            <rect x="39" y="252" width="136" height="36" rx="18" fill="#fff"/><text x="107" y="276">لوحة الطالب</text>
-            <rect x="39" y="112" width="136" height="36" rx="18" fill="#fff"/><text x="107" y="136">لوحة المعلّم</text>
-          </g>
-          <g fill="#fff" fill-opacity=".75" font-size="15" font-style="italic" font-family="Georgia,serif" direction="ltr">
-            <text x="40" y="44">F = ma</text><text x="452" y="384">E = mc²</text><text x="40" y="384">v = λf</text>
-          </g>
-        </svg>
-        <figcaption>هيكل أي منصة تعليمية: ستة أجزاء حول قلب واحد. إجاباتك تحدّد حجم كل جزء، ومن أيّها نبدأ.</figcaption>
-      </figure>
-    </div>
-  </div>
-</header>
-
-<section class="gl band">
-  <div class="wrap">
-    <h2>قاموس سريع قبل أن تبدأ</h2>
-    <p>سبع كلمات ستمرّ عليك في الأسئلة، بلغة بسيطة.</p>
-    <dl>
-      <div><dt>الدومين</dt><dd>عنوان منصتك على الإنترنت، مثل <span dir="ltr" style="white-space:nowrap">physics-sa.com</span>، ويُجدَّد سنوياً.</dd></div>
-      <div><dt>الاستضافة (السيرفر)</dt><dd>الجهاز الذي «تسكن» فيه المنصة ويخدم الطلاب. كلما زاد الطلاب احتجت سيرفراً أقوى.</dd></div>
-      <div><dt>المحاكاة</dt><dd>تجربة فيزيائية على الشاشة، يغيّر الطالب أرقامها ويرى النتيجة فوراً.</dd></div>
-      <div><dt>لوحة التحكم</dt><dd>صفحة خاصة بك تضيف منها الدروس والأسئلة وترى إحصائيات الطلاب بدون مبرمج.</dd></div>
-      <div><dt>بوابة الدفع</dt><dd>الخدمة التي تستقبل مدفوعات الطلاب (مدى، Apple Pay…) وتحوّلها لحسابك.</dd></div>
-      <div><dt>PWA</dt><dd>موقع يُثبَّت على الجوال كأنه تطبيق، دون المرور بمتجر التطبيقات.</dd></div>
-      <div><dt>الهوية البصرية</dt><dd>الشعار والألوان والخطوط التي تجعل منصتك معروفة من أول نظرة.</dd></div>
-    </dl>
-  </div>
-</section>
-
-<div class="track" id="start">
-  <div class="row"><b id="stepName">الخطوة 1 من 8</b><span id="count">أجبت عن 0 سؤال</span></div>
-  <svg id="arc" viewBox="0 0 900 96" aria-label="مسار التقدّم في الاستبيان"></svg>
-</div>
-
-<main class="band" style="padding-top:28px">
-  <form class="wrap" id="f" novalidate autocomplete="off"></form>
-  <section class="wrap" id="sum" hidden aria-live="polite"></section>
-</main>
-
+<div class="bar"><i id="bar"></i></div>
+<div class="top"><span id="pos"></span></div>
+<main><div id="app"></div></main>
 <script>
 {
-// ضع رقم واتساب بالصيغة الدولية بدون + (مثال 9665XXXXXXXX) ليصلك الملخص مباشرة. إن تُرك فارغاً يختار العميل جهة الاتصال بنفسه.
-const CONTACT_WA = '';
-const KEY = 'phys-intake-v1';
-const IDK = 'لا أعرف — اقترحوا عليّ';
-const has = (v, x) => Array.isArray(v) && v.includes(x);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='phys-intake-v2', IDK='لا أعرف';
+const has=(v,x)=>Array.isArray(v)&&v.includes(x);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const page = (bg, bar, card, acc, extra='') => `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="${bg}"/>${extra}<rect width="160" height="18" fill="${bar}"/><rect x="118" y="6" width="32" height="6" rx="3" fill="${acc}"/><rect x="10" y="7" width="16" height="4" rx="2" fill="${card}"/><rect x="84" y="28" width="66" height="58" rx="6" fill="${card}"/><circle cx="117" cy="57" r="13" fill="${acc}"/><rect x="10" y="28" width="66" height="26" rx="6" fill="${card}"/><rect x="10" y="60" width="66" height="26" rx="6" fill="${card}"/></svg>`;
-const stars = '<g fill="#fff">' + [[20,30],[60,70],[140,26],[150,80],[100,90],[40,88]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2"/>`).join('') + '</g>';
-const person = (x,y) => `<circle class="f-b" cx="${x}" cy="${y}" r="4"/><path class="f-b" d="M${x-6} ${y+14}a6 7 0 0 1 12 0z"/>`;
-const server = (x,y) => `<rect class="f-c t-b" x="${x}" y="${y}" width="30" height="40" rx="4"/><line class="t-b" x1="${x+6}" y1="${y+12}" x2="${x+24}" y2="${y+12}"/><line class="t-b" x1="${x+6}" y1="${y+22}" x2="${x+24}" y2="${y+22}"/><circle class="f-a" cx="${x+15}" cy="${y+32}" r="3"/>`;
-const F = {
-  l1:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><rect class="f-c t-l" x="14" y="14" width="132" height="66" rx="6"/><circle class="f-b" cx="56" cy="47" r="17"/><path fill="#fff" d="M50 38v18l14-9z"/><rect class="f-l" x="86" y="32" width="48" height="6" rx="3"/><rect class="f-l" x="86" y="44" width="40" height="6" rx="3"/><rect class="f-l" x="86" y="56" width="44" height="6" rx="3"/></svg>`,
-  l2:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><rect class="f-c t-l" x="14" y="10" width="132" height="64" rx="6"/><line class="t-m" x1="24" y1="66" x2="136" y2="66"/><path class="t-a" d="M28 66Q78 -6 128 66"/><circle class="f-a" cx="62" cy="34" r="6"/><line class="t-m" x1="32" y1="88" x2="128" y2="88"/><circle class="f-b" cx="92" cy="88" r="7"/></svg>`,
-  l3:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><path class="f-c t-b" d="M80 18 124 38 80 58 36 38z"/><path class="f-s t-b" d="M36 38 80 58v34L36 72z"/><path class="f-c t-b" d="M124 38 80 58v34l44-20z"/><circle class="f-a" cx="80" cy="34" r="9"/><circle fill="#fff" cx="77" cy="31" r="2.5"/><path class="t-a" d="M58 22a28 10 0 0 1 44 0"/></svg>`,
-  st1: page('#ffffff','#1f4fd8','#eef2ff','#ff5a36'),
-  st2: page('#0b1020','#1b2550','#18214a','#8fb3ff', stars),
-  st3: page('#fff6e6','#ff7a2f','#ffdf9e','#21a99a'),
-  st4: page('#1f3a32','#2c5246','#2b4b41','#f4f1de'),
-  st5: page('#f5f5f2','#1c2430','#e3e5e9','#8a1c2b'),
-  h1:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/>${server(65,12)}${person(52,70)}${person(80,70)}${person(108,70)}</svg>`,
-  h2:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/>${server(30,10)}${server(65,10)}${server(100,10)}${[18,38,58,78,98,118,138].map(x=>person(x,68)).join('')}</svg>`,
-  a1:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><rect class="f-c t-b" x="20" y="14" width="120" height="72" rx="6"/><line class="t-b" x1="20" y1="28" x2="140" y2="28"/><circle class="f-a" cx="130" cy="21" r="3"/><circle class="f-l" cx="121" cy="21" r="3"/><circle class="f-l" cx="112" cy="21" r="3"/><rect class="f-l" x="32" y="40" width="96" height="8" rx="4"/><rect class="f-l" x="32" y="56" width="70" height="8" rx="4"/></svg>`,
-  a2:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><rect class="f-c t-b" x="56" y="8" width="48" height="84" rx="9"/><rect class="f-b" x="68" y="26" width="24" height="24" rx="6"/><path fill="#fff" d="M80 31v10m-5-4 5 5 5-5" stroke="#fff" stroke-width="2.5"/><rect class="f-l" x="66" y="60" width="28" height="5" rx="2.5"/></svg>`,
-  a3:`<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="f-s" width="160" height="100"/><rect class="f-c t-b" x="56" y="8" width="48" height="84" rx="9"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<rect class="${r===1&&c===1?'f-a':'f-l'}" x="${64+c*12}" y="${22+r*14}" width="9" height="9" rx="2.5"/>`).join('')).join('')}<rect class="f-b" x="66" y="70" width="28" height="9" rx="4.5"/></svg>`,
-  formula:`<svg viewBox="0 0 520 150" role="img" aria-label="مثال بطاقة قانون: القوة تساوي الكتلة في التسارع"><rect class="f-c t-l" x="6" y="6" width="508" height="138" rx="12"/><g class="tx" font-family="Georgia,serif" font-style="italic" font-size="40" text-anchor="middle" direction="ltr"><text x="120" y="62">F</text><text x="190" y="60" font-style="normal">=</text><text x="260" y="62">m</text><text x="330" y="60" font-style="normal">×</text><text x="400" y="62">a</text></g><g class="t-a" style="stroke-dasharray:3 4"><line x1="120" y1="74" x2="120" y2="98"/><line x1="260" y1="74" x2="260" y2="98"/><line x1="400" y1="74" x2="400" y2="98"/></g><g font-size="15" text-anchor="middle" class="tx" font-weight="600"><text x="400" y="120">القوة (نيوتن)</text><text x="260" y="120">الكتلة (كيلوجرام)</text><text x="120" y="120">التسارع (م/ث²)</text></g></svg>`
-};
-
-const S = [
- {t:'أنت والفكرة', d:'نبدأ بالأساس: من أنت، وما الذي تريد أن تبنيه.', q:[
-  {id:'owner',t:'اسمك أو اسم الجهة',ty:'text',req:1,ph:'مثال: أ. سارة العتيبي — أو مدارس الرواد'},
-  {id:'contact',t:'رقم الجوال أو البريد للتواصل',ty:'text',req:1,ph:'05xxxxxxxx'},
-  {id:'otype',t:'من صاحب المشروع؟',ty:'one',noidk:1,h:'يحدّد من يملك المنصة ومن يتخذ القرار، ويؤثر على طريقة الدفع والعقود.',o:['معلّم مستقل','مدرسة','مركز أو معهد تعليمي','شركة أو مشروع تجاري','فريق طلابي أو مبادرة']},
-  {id:'pname',t:'ما اسم المنصة؟',ty:'text',ph:'مثال: مدار، قانون، فيزيائي…',alt:'ما عندي اسم بعد — اقترحوا عليّ أسماء',h:'الاسم الجيد قصير، سهل النطق، وله دومين متاح. لا بأس إن لم يكن عندك اسم.'},
-  {id:'idea',t:'اشرح فكرة المنصة في جملتين',ty:'area',h:'تخيّل أنك تشرحها لصديق في عشرين ثانية: لمن؟ وماذا تقدّم؟ وما الذي يميّزها؟',ph:'مثال: منصة تبسّط فيزياء الثانوي بتجارب تفاعلية يلعب فيها الطالب بالقوانين بدل أن يحفظها.'},
-  {id:'pain',t:'ما المشكلة التي تحلّها المنصة؟',ty:'many',h:'اختر كل ما ينطبق. المشكلة الواضحة هي ما يجعل الطالب يعود.',o:['الطلاب يحفظون القوانين بلا فهم','صعوبة تخيّل الظواهر الفيزيائية','ضعف الاستعداد لاختبار التحصيلي','قلّة المحتوى العربي الجيد','المعلّم يحتاج أدوات عرض داخل الحصة','الطالب لا يعرف نقاط ضعفه']},
-  {id:'refs',t:'منصات أو مواقع تعجبك (أو تنافسك)',ty:'area',h:'ضع أسماء أو روابط، واكتب ما أعجبك في كل واحدة. هذا يوفّر أسابيع من التخمين.',ph:'مثال: محاكيات PhET — أعجبتني فكرة التجربة بالمنزلقات'}
- ]},
- {t:'جمهورك', d:'كلما عرفنا الطالب بدقة، صمّمنا له تجربة تناسبه وسيرفراً يتحمّله.', q:[
-  {id:'reach',t:'من يستطيع دخول المنصة؟',ty:'one',o:[['طلاب مدرستي فقط','منصة مغلقة بحسابات تنشئها المدرسة'],['طلاب مدينة أو منطقة','جمهور محدود يمكن الوصول إليه'],['طلاب من كل المملكة','يحتاج تسويقاً وسيرفراً أقوى'],['الخليج والعالم العربي','أكبر جمهور وأعلى منافسة']]},
-  {id:'levels',t:'لأي مرحلة دراسية؟',ty:'many',o:['المتوسط','الأول ثانوي','الثاني ثانوي','الثالث ثانوي','الجامعة','التحصيلي والقدرات','المهتمّون والهواة']},
-  {id:'curr',t:'ما المنهج الذي تتبعه المنصة؟',ty:'one',o:[['المنهج السعودي (نظام المسارات)','نفس ترتيب الكتاب المدرسي ووحداته'],['التحضير لاختبار التحصيلي','أسئلة ونماذج ومراجعات مركّزة'],['مناهج دولية','IGCSE أو AP أو IB'],['محتوى حر','الفيزياء كما هي، بلا ارتباط بمنهج']]},
-  {id:'size',t:'كم طالباً تتوقّع في السنة الأولى؟',ty:'one',h:'تقدير تقريبي يكفي. هذا الرقم يحدّد حجم السيرفر والتكلفة الشهرية.',o:['أقل من 100','من 100 إلى 1,000','من 1,000 إلى 10,000','أكثر من 10,000']},
-  {id:'peak',t:'هل يدخل الطلاب في الوقت نفسه؟',ty:'one',h:'<b>ببساطة:</b> ألف طالب موزّعون على اليوم أخفّ على السيرفر من مئتي طالب في الدقيقة نفسها. الذروة هي ما يُسقط المنصات.',o:[['متفرّقون طوال اليوم','كلٌّ يدخل وقت فراغه'],['فصل كامل في وقت واحد','اختبار أو نشاط داخل الحصة'],['ذروة كبيرة ليالي الاختبارات','آلاف في ساعة واحدة']]},
-  {id:'roles',t:'من سيستخدم المنصة؟',ty:'many',h:'لكل نوع مستخدم صفحاته وصلاحياته الخاصة.',o:[['الطالب','يتعلّم ويحلّ ويتابع تقدّمه'],['المعلّم','ينشئ واجبات ويتابع فصله'],['وليّ الأمر','يرى تقارير ابنه أو ابنته'],['إدارة المدرسة','إحصائيات عامة عن المدرسة'],['أنت (المدير العام)','تتحكّم في كل شيء']]},
-  {id:'device',t:'على أي جهاز سيدرس الطالب غالباً؟',ty:'one',h:'يهمّنا جداً إن كانت هناك تجارب ثلاثية الأبعاد: الجوال أضعف من الكمبيوتر.',o:['الجوال','الكمبيوتر','الاثنين بالتساوي','أجهزة المدرسة (لوحية أو سبورة ذكية)']}
- ]},
- {t:'الهوية البصرية', d:'الشكل أول ما يحكم عليه الطالب. هنا نعرف ذوقك.', q:[
-  {id:'brand',t:'هل لديك هوية بصرية؟',ty:'one',noidk:1,h:'الهوية البصرية = الشعار + الألوان + الخطوط.',o:[['نعم، كاملة','شعار وألوان وخطوط جاهزة'],['شعار فقط','بلا دليل ألوان أو خطوط'],['عندي فكرة ولم تُنفَّذ','نرسمها معك'],['لا شيء','صمّموها لي من الصفر']]},
-  {id:'style',t:'أي طابع يشبه منصتك؟',ty:'one',cls:'wide',o:[['مختبر نظيف','أبيض وأزرق علمي، مرتّب وواضح','st1'],['الفضاء الليلي','داكن ونجوم، يثير الخيال','st2'],['مرح ملوّن','ألوان دافئة، قريب من الطلاب الأصغر','st3'],['سبورة المعلّم','أخضر وطباشير، دفء الفصل','st4'],['أكاديمي رسمي','هادئ ورصين، يشبه الجامعات','st5']]},
-  {id:'colors',t:'ألوانك المفضّلة',ty:'colors',h:'اضغط على المربع واختر حتى ثلاثة ألوان، أو اترك القرار لنا.'},
-  {id:'lang',t:'لغة المنصة',ty:'one',o:[['عربي فقط',''],['عربي مع المصطلحات الإنجليزية','مثل: التسارع (Acceleration) — مفيد لطلاب الجامعة'],['عربي وإنجليزي بالكامل','نسختان من كل صفحة: ضعف العمل في المحتوى']]},
-  {id:'tone',t:'كيف تتكلم المنصة مع الطالب؟',ty:'one',o:[['فصحى رسمية','مثل الكتاب المدرسي'],['فصحى بسيطة ودودة','واضحة وقريبة'],['قريبة من لهجة الطالب','كأن معلّماً يحادثه']]}
- ]},
- {t:'المحتوى', d:'التصميم يجذب الطالب، والمحتوى يجعله يبقى.', q:[
-  {id:'units',t:'ما الوحدات التي تغطّيها المنصة؟',ty:'many',o:['الحركة والقياس','القوى وقوانين نيوتن','الشغل والطاقة','الزخم والتصادمات','الحركة الدائرية والجاذبية','الموائع والضغط','الحرارة','الموجات والصوت','الضوء والبصريات','الكهرباء الساكنة','التيار والدوائر','المغناطيسية','الفيزياء الحديثة والذرّية','الفلك']},
-  {id:'ctypes',t:'أنواع المحتوى',ty:'many',o:['شروحات مكتوبة مبسّطة','فيديوهات قصيرة','بطاقات القوانين','مسائل محلولة خطوة بخطوة','اختبارات قصيرة تُصحَّح تلقائياً','بنك أسئلة للتحصيلي','أوراق عمل للطباعة','خرائط ذهنية وملخّصات']},
-  {id:'laws',t:'مكتبة القوانين: ماذا تريد في بطاقة كل قانون؟',ty:'many',pic:'formula',h:'قد تكون هذه ميزة منصتك الأولى: بطاقة لكل قانون يفهم منها الطالب معنى كل رمز، لا شكله فقط.',o:['شرح كل رمز ووحدته','حاسبة تعوّض الأرقام وتعطي الناتج','رسم يتغيّر مع تغيّر الأرقام','من أين جاء القانون (الاشتقاق)','أمثلة من الحياة اليومية','أخطاء شائعة يقع فيها الطلاب']},
-  {id:'ready',t:'هل المحتوى جاهز؟',ty:'one',noidk:1,o:[['جاهز ومكتمل','عندي الشروحات والأسئلة'],['موجود جزئياً','ملفات وعروض متفرّقة'],['من الصفر، وسأكتبه بنفسي',''],['من الصفر، وأحتاج مساعدة في إنتاجه','']]}
- ]},
- {t:'المختبر والتفاعل', d:'هنا تتحوّل الفيزياء من قوانين على ورق إلى أشياء يلمسها الطالب.', q:[
-  {id:'level',t:'ما مستوى التفاعل الذي تريده؟',ty:'one',cls:'wide',h:'<b>كلما زاد التفاعل زاد وقت البناء.</b> كثير من المنصات الناجحة تبدأ بالمستوى 2 ثم تضيف المستوى 3.',o:[['المستوى 1: صور وفيديو','الطالب يشاهد ويقرأ. الأسرع في البناء.','l1'],['المستوى 2: محاكاة ثنائية الأبعاد','الطالب يحرّك منزلقات ويرى النتيجة فوراً.','l2'],['المستوى 3: مختبر ثلاثي الأبعاد','عالم يدور فيه الطالب ويجرّب بيده. الأقوى والأطول بناءً.','l3']]},
-  {id:'sims',t:'أي التجارب التفاعلية تريد؟',ty:'many',h:'ابدأ بثلاث إلى خمس تجارب متقنة بدل عشرين ضعيفة. رتّب اختيارك بحسب الأهمية: أوّل ما تختاره نبنيه أولاً.',o:['المقذوفات','البندول البسيط','النابض والاهتزاز','المستوى المائل والاحتكاك','التصادمات','الدوائر الكهربائية','المجال المغناطيسي','الموجات والتداخل','العدسات والمرايا','المدارات والجاذبية','الطفو وقاعدة أرخميدس','تجربة شقّي يونغ']},
-  {id:'game',t:'عناصر التحفيز واللعب',ty:'many',h:'تجعل الطالب يعود يومياً، لكن الإفراط فيها يحوّل التعلّم إلى سباق نقاط.',o:['نقاط وخبرة','شارات وإنجازات','لوحة متصدّرين','تحدٍّ أسبوعي','مستويات تُفتح بالتدريج','مسابقة مباشرة داخل الفصل']},
-  {id:'ai',t:'هل تريد مساعداً ذكياً يشرح للطالب؟',ty:'one',h:'<b>ببساطة:</b> مثل معلّم خصوصي داخل المنصة، يسأله الطالب عن مسألة فيشرحها خطوة بخطوة. له تكلفة شهرية حسب الاستخدام.',o:['نعم، من البداية','لاحقاً، في المرحلة الثانية','لا أحتاجه']},
-  {id:'tools',t:'أدوات المعلّم',ty:'many',when:a=>has(a.roles,'المعلّم'),h:'ظهر هذا السؤال لأنك اخترت أن المعلّم سيستخدم المنصة.',o:['وضع العرض على السبورة','إنشاء واجبات','تصحيح تلقائي','تقارير أداء الفصل','بناء اختبار من بنك الأسئلة']}
- ]},
- {t:'الحسابات والتطبيق', d:'كيف يدخل الطالب، وماذا يرى عن نفسه، وأين يستخدم المنصة.', q:[
-  {id:'login',t:'كيف يدخل الطالب؟',ty:'one',o:[['بدون تسجيل','المحتوى مفتوح، لكن لا يمكن تتبّع التقدّم'],['البريد وكلمة المرور',''],['رقم الجوال ورمز تحقّق','الأسهل للطلاب عادةً'],['حساب جوجل أو آبل','دخول بضغطة'],['حسابات تنشئها المدرسة','للمنصات المغلقة']]},
-  {id:'track',t:'ماذا يرى الطالب عن تقدّمه؟',ty:'many',o:['نسبة الإنجاز في كل وحدة','سجل الدرجات','نقاط ضعفه ودروس مقترحة لها','شهادات إتمام','تقرير أسبوعي لوليّ الأمر']},
-  {id:'comm',t:'التواصل داخل المنصة',ty:'many',o:['تعليقات على الدروس','قسم أسئلة وأجوبة','بث مباشر','مجموعات للفصول','لا أريد تواصلاً داخل المنصة']},
-  {id:'app',t:'موقع أم تطبيق؟',ty:'one',cls:'wide',h:'<b>نصيحة:</b> الخيار الثاني يضع أيقونة على جوال الطالب بتكلفة أقل بكثير من تطبيقات المتاجر.',o:[['موقع ويب','يُفتح من المتصفح على أي جهاز','a1'],['موقع يُثبَّت كتطبيق (PWA)','أيقونة على الجوال بدون متجر','a2'],['تطبيق في المتاجر','App Store وGoogle Play، تكلفة ووقت أكبر','a3']]},
-  {id:'minors',t:'أعمار الطلاب',ty:'one',noidk:1,h:'نظام حماية البيانات الشخصية في السعودية يُلزم بحماية بيانات المستخدمين، والقاصرون يحتاجون عناية أكبر مثل موافقة وليّ الأمر.',o:['أغلبهم أقل من 18 سنة','أغلبهم بالغون','مختلط']}
- ]},
- {t:'التشغيل والتكلفة', d:'الأسئلة التي تحدّد الباقة والميزانية وموعد الإطلاق.', q:[
-  {id:'model',t:'هل المنصة مجانية أم مدفوعة للطلاب؟',ty:'one',o:[['مجانية بالكامل','لطلاب مدرستك أو بهدف الأثر'],['مجاني مع اشتراك مميّز','الأساسيات مجانية، والمختبر والاختبارات مدفوعة'],['مدفوعة بالكامل','اشتراك أو شراء دورات'],['تدفعها المدرسة أو الجهة','ترخيص لكل الطلاب']]},
-  {id:'pay',t:'طرق الدفع',ty:'many',when:a=>!!a.model&&!/مجانية بالكامل|لا أعرف/.test(a.model),h:'بوابات الدفع في السعودية تطلب عادةً سجلاً تجارياً أو وثيقة عمل حر قبل التفعيل.',o:['مدى','Apple Pay','STC Pay','فيزا وماستركارد','التقسيط (تابي أو تمارا)','تحويل بنكي يدوي']},
-  {id:'host',t:'أي باقة تشغيل تناسبك؟',ty:'one',cls:'wide',h:'<b>ببساطة:</b> المنصة تسكن في سيرفر. المجاني يكفي للتجربة والبداية، والمدفوع لعدد كبير من الطلاب في الوقت نفسه. الانتقال من المجاني إلى المدفوع لاحقاً ممكن بلا إعادة بناء إن خُطّط له من البداية.',o:[['النسخة المجانية','للتجربة والإطلاق الأول. تكفي مئات الطلاب تقريباً، مع حدود في السرعة والمساحة.','h1'],['النسخة المدفوعة','تتحمّل آلاف الطلاب في الوقت نفسه، مع نسخ احتياطي وسرعة أعلى، برسوم شهرية.','h2']]},
-  {id:'domain',t:'هل عندك دومين (عنوان للمنصة)؟',ty:'one',noidk:1,h:'الدومين هو عنوان منصتك على الإنترنت، ويُجدَّد سنوياً بتكلفة بسيطة.',o:['نعم، عندي دومين','لا، ساعدوني في اختيار واحد'],more:'إن كان عندك دومين أو اسم مفضّل فاكتبه هنا'},
-  {id:'budget',t:'الميزانية التقريبية للبناء',ty:'one',h:'لا نحتاج رقماً دقيقاً. الميزانية تحدّد ماذا نبني في المرحلة الأولى وماذا نؤجّل.',o:['أقل من 5,000 ريال','من 5,000 إلى 15,000 ريال','من 15,000 إلى 40,000 ريال','أكثر من 40,000 ريال']},
-  {id:'when',t:'متى تريد الإطلاق؟',ty:'one',o:['خلال شهر','خلال شهرين إلى ثلاثة','قبل بداية الفصل الدراسي القادم','لا يوجد موعد محدّد']},
-  {id:'run',t:'بعد الإطلاق، من يدير المنصة؟',ty:'one',o:[['أنا بنفسي','أحتاج لوحة تحكم سهلة جداً'],['فريقي','نحتاج صلاحيات متعددة'],['أريد عقد صيانة','تحديثات وإصلاحات شهرية']]}
- ]},
- {t:'الأولويات والختام', d:'الخطوة الأخيرة. هذه الإجابات تحسم القرارات الصعبة.', q:[
-  {id:'prio',t:'لو اضطررنا للاختيار، ما أهم ثلاثة أشياء؟',ty:'many',max:3,h:'ثلاثة فقط. كل مشروع يضحّي بشيء، ونريد أن نعرف بماذا تضحّي أنت.',o:['السرعة في الإطلاق','جمال التصميم','قوة المحاكاة والتفاعل','انخفاض التكلفة','تحمّل عدد كبير من الطلاب','سهولة إدارة المحتوى بنفسي','حماية بيانات الطلاب','قوة المحتوى العلمي']},
-  {id:'win',t:'بعد سنة من الإطلاق، كيف تعرف أن المنصة نجحت؟',ty:'area',h:'رقم واضح أفضل من شعور: عدد الطلاب؟ ارتفاع الدرجات؟ دخل شهري؟',ph:'مثال: 2,000 طالب نشط، وارتفاع متوسط درجات الفيزياء في مدرستي'},
-  {id:'fear',t:'ما الذي يقلقك في المشروع؟',ty:'area',h:'التكلفة؟ الوقت؟ ألّا يستخدمها الطلاب؟ قولها الآن أفضل من اكتشافها لاحقاً.'},
-  {id:'notes',t:'أي شيء آخر تريد أن نعرفه',ty:'area'}
- ]}
+const Q=[
+ {s:'الفكرة',id:'pname',t:'ما اسم المنصة؟',ty:'text',ph:'اكتب الاسم، أو اتركه فارغاً إن لم يكن عندك اسم'},
+ {s:'الفكرة',id:'otype',t:'من صاحب المشروع؟',ty:'one',o:['معلّم مستقل','مدرسة','مركز أو معهد تعليمي','شركة','فريق طلابي أو مبادرة']},
+ {s:'الفكرة',id:'idea',t:'اشرح فكرة المنصة في جملتين',ty:'area',h:'لمن هي؟ وماذا تقدّم؟'},
+ {s:'الفكرة',id:'pain',t:'ما المشكلة التي تحلّها المنصة؟',ty:'many',o:['الطلاب يحفظون القوانين بلا فهم','صعوبة تخيّل الظواهر الفيزيائية','ضعف الاستعداد لاختبار التحصيلي','قلّة المحتوى العربي الجيد','المعلّم يحتاج أدوات عرض في الحصة','الطالب لا يعرف نقاط ضعفه']},
+ {s:'الفكرة',id:'refs',t:'هل توجد منصات أو مواقع تعجبك؟',ty:'area',h:'اكتب اسمها أو رابطها، وما الذي أعجبك فيها.'},
+ {s:'الجمهور',id:'reach',t:'من الطلاب المستهدفون؟',ty:'one',o:['طلاب مدرسة واحدة','طلاب مدينة أو منطقة','طلاب من أنحاء المملكة','الخليج والعالم العربي']},
+ {s:'الجمهور',id:'levels',t:'لأي مرحلة دراسية؟',ty:'many',o:['المتوسط','الأول ثانوي','الثاني ثانوي','الثالث ثانوي','الجامعة','التحصيلي والقدرات','المهتمّون عموماً']},
+ {s:'الجمهور',id:'curr',t:'ما المنهج الذي تتبعه المنصة؟',ty:'one',o:['المنهج السعودي','التحضير لاختبار التحصيلي','مناهج دولية (IGCSE / AP / IB)','محتوى حر غير مرتبط بمنهج']},
+ {s:'الجمهور',id:'size',t:'كم طالباً تتوقّع في السنة الأولى؟',ty:'one',o:['أقل من 100','من 100 إلى 1,000','من 1,000 إلى 10,000','أكثر من 10,000']},
+ {s:'الجمهور',id:'peak',t:'هل يدخل الطلاب في الوقت نفسه؟',ty:'one',o:['متفرّقون طوال اليوم','فصل كامل في وقت واحد','أعداد كبيرة ليالي الاختبارات']},
+ {s:'الجمهور',id:'roles',t:'من سيستخدم المنصة؟',ty:'many',o:['الطالب','المعلّم','وليّ الأمر','إدارة المدرسة']},
+ {s:'الجمهور',id:'device',t:'على أي جهاز سيستخدم الطالب المنصة غالباً؟',ty:'one',o:['الجوال','الكمبيوتر','الاثنين','أجهزة المدرسة (لوحية أو سبورة ذكية)']},
+ {s:'الجمهور',id:'minors',t:'أعمار الطلاب',ty:'one',o:['أغلبهم أقل من 18 سنة','أغلبهم 18 فأكثر','مختلط']},
+ {s:'الهوية البصرية',id:'brand',t:'هل لديك هوية بصرية؟',ty:'one',h:'الهوية البصرية: الشعار والألوان والخطوط.',o:['نعم، كاملة','شعار فقط','لا يوجد، أحتاج تصميمها']},
+ {s:'الهوية البصرية',id:'style',t:'أي طابع تفضّل لشكل المنصة؟',ty:'one',o:['أبيض ونظيف','داكن','ملوّن ومرح','رسمي وأكاديمي']},
+ {s:'الهوية البصرية',id:'colors',t:'هل عندك ألوان مفضّلة؟',ty:'text',ph:'مثال: أزرق وأبيض — أو اتركه فارغاً'},
+ {s:'الهوية البصرية',id:'lang',t:'لغة المنصة',ty:'one',o:['عربي فقط','عربي مع المصطلحات بالإنجليزية','عربي وإنجليزي بالكامل']},
+ {s:'المحتوى',id:'units',t:'ما الوحدات التي تغطّيها المنصة؟',ty:'many',o:['الحركة والقياس','القوى وقوانين نيوتن','الشغل والطاقة','الزخم والتصادمات','الحركة الدائرية والجاذبية','الموائع والضغط','الحرارة','الموجات والصوت','الضوء والبصريات','الكهرباء الساكنة','التيار والدوائر','المغناطيسية','الفيزياء الحديثة','الفلك']},
+ {s:'المحتوى',id:'ctypes',t:'ما أنواع المحتوى التي تريدها؟',ty:'many',o:['شروحات مكتوبة','فيديوهات','ملخّصات القوانين','مسائل محلولة','اختبارات قصيرة تُصحَّح تلقائياً','بنك أسئلة','أوراق عمل للطباعة']},
+ {s:'المحتوى',id:'laws',t:'ماذا تريد في صفحة كل قانون؟',ty:'many',o:['شرح كل رمز ووحدته','حاسبة تعوّض الأرقام','رسم يتغيّر مع الأرقام','اشتقاق القانون','أمثلة من الحياة','أخطاء شائعة']},
+ {s:'المحتوى',id:'ready',t:'هل المحتوى جاهز؟',ty:'one',o:['جاهز','جاهز جزئياً','غير موجود']},
+ {s:'المحتوى',id:'author',t:'من سيكتب المحتوى؟',ty:'one',o:['أنا','فريق معلّمين','أحتاج من يكتبه']},
+ {s:'التفاعل',id:'level',t:'ما مستوى التفاعل المطلوب؟',ty:'one',o:[['صور وفيديو','الطالب يشاهد ويقرأ'],['محاكاة ثنائية الأبعاد','الطالب يغيّر الأرقام ويرى النتيجة'],['مختبر ثلاثي الأبعاد (3D)','الطالب يجرّب داخل مشهد ثلاثي الأبعاد']]},
+ {s:'التفاعل',id:'sims',t:'أي التجارب التفاعلية تريد؟',ty:'many',o:['المقذوفات','البندول','النابض','المستوى المائل والاحتكاك','التصادمات','الدوائر الكهربائية','المجال المغناطيسي','الموجات والتداخل','العدسات والمرايا','المدارات والجاذبية','الطفو','تجربة شقّي يونغ']},
+ {s:'التفاعل',id:'game',t:'هل تريد عناصر تحفيز؟',ty:'many',o:['نقاط','شارات وإنجازات','لوحة متصدّرين','تحديات','مستويات تُفتح بالتدريج','لا أريد']},
+ {s:'التفاعل',id:'ai',t:'هل تريد مساعداً ذكياً يجيب عن أسئلة الطالب؟',ty:'one',o:['نعم','لاحقاً','لا']},
+ {s:'التفاعل',id:'tools',t:'ما الأدوات التي يحتاجها المعلّم؟',ty:'many',when:a=>has(a.roles,'المعلّم'),o:['عرض على السبورة','إنشاء واجبات','تصحيح تلقائي','تقارير الفصل','إنشاء اختبارات']},
+ {s:'الحسابات',id:'login',t:'كيف يدخل الطالب؟',ty:'one',o:['بدون تسجيل','البريد وكلمة المرور','رقم الجوال','حساب جوجل أو آبل','حسابات تنشئها المدرسة']},
+ {s:'الحسابات',id:'track',t:'ماذا يرى الطالب عن تقدّمه؟',ty:'many',o:['نسبة الإنجاز','الدرجات','نقاط الضعف','شهادات إتمام','تقرير لوليّ الأمر','لا شيء']},
+ {s:'الحسابات',id:'comm',t:'هل تريد تواصلاً داخل المنصة؟',ty:'many',o:['تعليقات على الدروس','أسئلة وأجوبة','بث مباشر','لا']},
+ {s:'الحسابات',id:'app',t:'موقع أم تطبيق؟',ty:'one',o:[['موقع','يُفتح من المتصفح'],['موقع يُثبَّت كتطبيق','أيقونة على الجوال بدون متجر'],['تطبيق في المتاجر','App Store و Google Play']]},
+ {s:'التشغيل',id:'model',t:'هل المنصة مجانية أم مدفوعة للطلاب؟',ty:'one',o:['مجانية','جزء مجاني وجزء مدفوع','مدفوعة','تدفعها المدرسة أو الجهة']},
+ {s:'التشغيل',id:'pay',t:'طرق الدفع',ty:'many',when:a=>!!a.model&&a.model!=='مجانية'&&a.model!==IDK,o:['مدى','Apple Pay','STC Pay','فيزا وماستركارد','تابي أو تمارا','تحويل بنكي']},
+ {s:'التشغيل',id:'host',t:'أي نسخة تشغيل تريد؟',ty:'one',o:[['النسخة المجانية','مناسبة للبداية وعدد محدود من الطلاب'],['النسخة المدفوعة','تتحمّل عدداً كبيراً من الطلاب في الوقت نفسه، برسوم شهرية']]},
+ {s:'التشغيل',id:'domain',t:'هل عندك دومين (عنوان المنصة على الإنترنت)؟',ty:'one',o:['نعم','لا']},
+ {s:'التشغيل',id:'budget',t:'الميزانية التقريبية',ty:'one',o:['أقل من 5,000 ريال','5,000 – 15,000 ريال','15,000 – 40,000 ريال','أكثر من 40,000 ريال']},
+ {s:'التشغيل',id:'when',t:'متى تريد الإطلاق؟',ty:'one',o:['خلال شهر','خلال 2 – 3 أشهر','بداية الفصل القادم','لا يوجد موعد']},
+ {s:'التشغيل',id:'run',t:'من سيدير المنصة بعد الإطلاق؟',ty:'one',o:['أنا','فريقي','أحتاج من يديرها ويصونها']},
+ {s:'الختام',id:'prio',t:'ما أهم ثلاثة أشياء عندك؟',ty:'many',max:3,o:['سرعة الإطلاق','جمال التصميم','قوة التفاعل','انخفاض التكلفة','تحمّل عدد كبير','سهولة الإدارة','حماية البيانات','جودة المحتوى']},
+ {s:'الختام',id:'win',t:'كيف تعرف بعد سنة أن المنصة نجحت؟',ty:'area'},
+ {s:'الختام',id:'notes',t:'ملاحظات إضافية',ty:'area'}
 ];
-const Q = S.flatMap(s => s.q);
+const N=o=>Array.isArray(o)?{l:o[0],d:o[1]}:{l:o};
 
-const N = o => typeof o === 'string' ? {l:o} : Array.isArray(o) ? {l:o[0], d:o[1], f:o[2]} : o;
-const optHTML = (q, o, type) => { o = N(o); return `<label class="opt${o.idk?' idk':''}">${o.f?F[o.f]:''}<input type="${type}" name="${q.id}" value="${esc(o.l)}"><span class="l">${esc(o.l)}</span>${o.d?`<span class="d">${esc(o.d)}</span>`:''}</label>`; };
-function qHTML(q){
-  let b = '';
-  if (q.ty === 'text') b = `<input type="text" name="${q.id}" aria-labelledby="t-${q.id}" placeholder="${esc(q.ph||'')}">` + (q.alt ? `<label class="alt"><input type="checkbox" name="${q.id}_alt" value="1">${esc(q.alt)}</label>` : '');
-  else if (q.ty === 'area') b = `<textarea name="${q.id}" aria-labelledby="t-${q.id}" placeholder="${esc(q.ph||'')}"></textarea>`;
-  else if (q.ty === 'colors') b = `<div class="colors">${['#1f4fd8','#ff5a36','#0f1a33'].map((c,i)=>`<label class="sw"><input type="color" name="${q.id}_${i+1}" value="${c}">${['اللون الأساسي','اللون الثاني','لون مميّز'][i]}</label>`).join('')}</div><label class="alt"><input type="checkbox" name="${q.id}_auto" value="1">اختاروا الألوان لي</label>`;
-  else {
-    const one = q.ty === 'one', opts = [...q.o];
-    if (one && !q.noidk) opts.push({l:IDK, idk:1});
-    b = `<div class="opts ${q.cls||''} ${one?'':'multi'}" role="${one?'radiogroup':'group'}" aria-labelledby="t-${q.id}">${opts.map(o=>optHTML(q,o,one?'radio':'checkbox')).join('')}</div>` + (q.more ? `<input type="text" class="more" name="${q.id}_more" aria-label="${esc(q.more)}" placeholder="${esc(q.more)}">` : '');
+let a={}, cur=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.a){a=s.a;cur=Math.min(s.cur||0,Q.length)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({a,cur}))}catch(e){}};
+const vis=()=>Q.map((q,i)=>i).filter(i=>!Q[i].when||Q[i].when(a));
+const app=document.getElementById('app');
+if(cur<Q.length&&!vis().includes(cur))cur=vis()[0];
+
+const fmt=q=>{const v=a[q.id];return Array.isArray(v)?v.join('، '):(v||'').trim()};
+function progress(){
+  const v=vis(),k=v.indexOf(cur),done=cur>=Q.length;
+  document.getElementById('bar').style.width=(done?100:Math.round(k/v.length*100))+'%';
+  document.getElementById('pos').textContent=done?'انتهى الاستبيان':`سؤال ${k+1} من ${v.length}`;
+}
+function next(){const v=vis(),k=v.indexOf(cur);cur=k+1<v.length?v[k+1]:Q.length;render()}
+function prev(){const v=vis(),k=cur>=Q.length?v.length:v.indexOf(cur);if(k>0){cur=v[k-1];render()}}
+
+function render(){
+  save();progress();window.scrollTo(0,0);
+  if(cur>=Q.length)return end();
+  const q=Q[cur],v=a[q.id],one=q.ty==='one';let body='';
+  if(q.ty==='text')body=`<input type="text" id="in" aria-labelledby="qt" value="${esc(v||'')}" placeholder="${esc(q.ph||'')}">`;
+  else if(q.ty==='area')body=`<textarea id="in" aria-labelledby="qt">${esc(v||'')}</textarea>`;
+  else{
+    const opts=one?[...q.o,IDK]:q.o;
+    body=`<div class="opts ${one?'':'multi'}" role="${one?'radiogroup':'group'}" aria-labelledby="qt">${opts.map(o=>{o=N(o);const c=one?v===o.l:has(v,o.l);return `<label class="opt"><input type="${one?'radio':'checkbox'}" name="o" value="${esc(o.l)}"${c?' checked':''}><span>${esc(o.l)}${o.d?`<small>${esc(o.d)}</small>`:''}</span></label>`}).join('')}</div>${q.max?`<p class="hint" id="hint">اختر ${q.max} كحد أقصى</p>`:''}`;
   }
-  return `<div class="q" id="q-${q.id}"><h3 id="t-${q.id}"><span class="n"></span><span>${esc(q.t)}${q.req?'<i class="rq" aria-label="مطلوب">*</i>':''}${q.max?`<small> (حتى ${q.max})</small>`:''}</span></h3>${q.h?`<p class="help">${q.h}</p>`:''}${q.pic?`<figure class="pic">${F[q.pic]}</figure>`:''}${b}<p class="err" hidden></p></div>`;
+  const first=vis()[0]===cur;
+  app.innerHTML=`<div class="card"><p class="sec">${esc(q.s)}</p><h1 id="qt">${esc(q.t)}</h1>${q.h?`<p class="help">${esc(q.h)}</p>`:''}${body}
+  <div class="nav">${one?'':`<button type="button" class="btn pri" id="nx">التالي</button>`}${first?'':`<button type="button" class="btn" id="bk">السابق</button>`}<button type="button" class="skip" id="sk">تخطَّ</button></div></div>`;
+  const inp=document.getElementById('in');
+  if(inp){inp.focus();inp.addEventListener('input',()=>{a[q.id]=inp.value;save()});if(q.ty==='text')inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();next()}})}
+  app.querySelectorAll('input[name=o]').forEach(el=>el.addEventListener('change',()=>{
+    if(one){a[q.id]=el.value;save();setTimeout(next,220);return}
+    const ch=[...app.querySelectorAll('input[name=o]:checked')].map(x=>x.value);
+    if(q.max&&ch.length>q.max){el.checked=false;document.getElementById('hint').style.color='#c62828';return}
+    a[q.id]=ch;save();
+  }));
+  document.getElementById('nx')?.addEventListener('click',next);
+  document.getElementById('bk')?.addEventListener('click',prev);
+  document.getElementById('sk').addEventListener('click',next);
 }
 
-const form = document.getElementById('f'), sum = document.getElementById('sum'), arc = document.getElementById('arc');
-form.innerHTML = S.map((s,i)=>`<section class="sec" data-i="${i}" hidden><p class="kick">الخطوة ${i+1} من ${S.length}</p><h2>${s.t}</h2><p class="lead">${s.d}</p>${s.q.map(qHTML).join('')}<div class="nav">${i?`<button type="button" class="btn" data-go="${i-1}">السابق</button>`:''}<button type="button" class="btn pri" data-go="${i+1}">${i<S.length-1?'التالي: '+S[i+1].t:'اعرض ملخّص مشروعك'}</button></div></section>`).join('');
-const secs = [...form.querySelectorAll('.sec')];
-
-function collect(){
-  const a = {};
-  for (const el of form.elements) {
-    if (!el.name) continue;
-    if (el.type === 'radio') { if (el.checked) a[el.name] = el.value; }
-    else if (el.type === 'checkbox') { if (el.checked) (a[el.name] ??= []).push(el.value); }
-    else a[el.name] = el.value;
-  }
-  return a;
+function end(){
+  const v=vis().map(i=>Q[i]);
+  const text=v.map(q=>`${q.t}\n${fmt(q)||'—'}`).join('\n\n');
+  app.innerHTML=`<div class="card"><h1>انتهى الاستبيان</h1><p class="help">هذه إجاباتك. اضغط على أي سؤال لتعديله.</p>
+  <div class="nav"><button type="button" class="btn pri" id="cp">نسخ الإجابات</button><button type="button" class="btn" id="bk">السابق</button></div>
+  <ul class="list">${v.map(q=>`<li data-i="${Q.indexOf(q)}" tabindex="0"><b>${esc(q.t)}</b><span>${esc(fmt(q)||'—')}</span></li>`).join('')}</ul>
+  <div class="nav"><button type="button" class="btn" id="rs">مسح الإجابات والبدء من جديد</button></div></div>`;
+  app.querySelectorAll('.list li').forEach(li=>{const go=()=>{cur=+li.dataset.i;render()};li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+  document.getElementById('bk').addEventListener('click',prev);
+  document.getElementById('cp').addEventListener('click',e=>{const b=e.target;navigator.clipboard.writeText(text).then(()=>{b.textContent='تم النسخ'},()=>{b.textContent='تعذّر النسخ'})});
+  document.getElementById('rs').addEventListener('click',e=>{const b=e.target;if(b.dataset.s){a={};cur=0;render()}else{b.dataset.s=1;b.textContent='اضغط مرة أخرى للتأكيد'}});
 }
-function restore(a){
-  for (const el of form.elements) {
-    if (!el.name || !(el.name in a)) continue;
-    if (el.type === 'radio') el.checked = a[el.name] === el.value;
-    else if (el.type === 'checkbox') el.checked = has(a[el.name], el.value);
-    else el.value = a[el.name];
-  }
-}
-const filled = (q,a) => { const v = a[q.id]; return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim()) || !!a[q.id+'_alt']; };
-const visible = (q,a) => !q.when || q.when(a);
-
-let cur = 0;
-function refresh(){
-  const a = collect(); let n = 0, tot = 0, done = 0;
-  for (const q of Q) {
-    const el = document.getElementById('q-'+q.id), v = visible(q,a);
-    el.hidden = !v; if (!v) continue;
-    el.querySelector('.n').textContent = ++n;
-    if (q.ty !== 'colors') { tot++; if (filled(q,a)) done++; }
-  }
-  document.getElementById('count').textContent = `أجبت عن ${done} من ${tot}`;
-  return a;
-}
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({a:collect(), cur})); } catch(e){} }
-
-// trajectory
-const NP = S.length + 1, NS = 'http://www.w3.org/2000/svg';
-const P = t => { const u = 1-t; return [u*u*860 + 2*u*t*450 + t*t*40, u*u*80 + 2*u*t*(-40) + t*t*80]; };
-const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); arc.appendChild(e); return e; };
-mk('line',{x1:20,y1:90,x2:880,y2:90,class:'t-l'});
-mk('path',{d:'M860 80Q450 -40 40 80',class:'t-l','stroke-dasharray':'6 7'});
-const trail = mk('polyline',{class:'t-b','stroke-width':4,'stroke-linecap':'round'});
-const dots = Array.from({length:NP}, (_,j) => { const [x,y] = P(j/(NP-1)); const d = mk('circle',{cx:x,cy:y,r:9,class:'dot',tabindex:0,role:'button','aria-label':j<S.length?S[j].t:'الملخّص'}); const tt = document.createElementNS(NS,'title'); tt.textContent = j<S.length?S[j].t:'الملخّص'; d.appendChild(tt); d.addEventListener('click',()=>go(j,true)); d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(j,true)}}); return d; });
-const ball = mk('circle',{r:11,fill:'#ff5a36',stroke:'#fff','stroke-width':3});
-let bt = 0, raf = 0;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function drawArc(t){
-  const pts = []; for (let k=0;k<=40;k++) pts.push(P(t*k/40).map(v=>v.toFixed(1)).join(','));
-  trail.setAttribute('points', pts.join(' '));
-  const [x,y] = P(t); ball.setAttribute('cx',x); ball.setAttribute('cy',y);
-}
-function moveTo(nt, anim){
-  cancelAnimationFrame(raf);
-  if (!anim || reduce) { bt = nt; drawArc(bt); return; }
-  const from = bt, st = performance.now();
-  const step = now => { let k = Math.min(1,(now-st)/750); k = k<.5 ? 2*k*k : 1 - ((-2*k+2)**2)/2; bt = from + (nt-from)*k; drawArc(bt); if (k<1) raf = requestAnimationFrame(step); };
-  raf = requestAnimationFrame(step);
-}
-
-function check(i){
-  const a = collect(); let first = null;
-  for (const q of S[i].q) {
-    const el = document.getElementById('q-'+q.id), er = el.querySelector('.err');
-    const bad = !!(q.req && visible(q,a) && !filled(q,a));
-    el.classList.toggle('bad', bad); er.hidden = !bad; er.textContent = bad ? 'هذا السؤال مطلوب لنتواصل معك.' : '';
-    if (bad && !first) first = el;
-  }
-  return first;
-}
-function show(i, anim, scroll){
-  cur = i;
-  secs.forEach((s,k) => s.hidden = k !== i);
-  sum.hidden = i !== S.length;
-  if (i === S.length) renderSum();
-  dots.forEach((d,j) => d.setAttribute('class', 'dot' + (j<i?' done':'') + (j===i?' now':'')));
-  document.getElementById('stepName').textContent = i<S.length ? `الخطوة ${i+1} من ${S.length}: ${S[i].t}` : 'الملخّص النهائي';
-  moveTo(i/(NP-1), anim);
-  if (scroll) document.getElementById('start').scrollIntoView({behavior: reduce?'auto':'smooth'});
-  save();
-}
-function go(i, jump){
-  if (i < 0) return;
-  if (!jump && i > cur && cur < S.length) { const bad = check(cur); if (bad) { bad.scrollIntoView({behavior:'smooth',block:'center'}); return; } }
-  if (i === S.length) { for (let k=0;k<S.length;k++){ const bad = check(k); if (bad) { show(k,true,false); bad.scrollIntoView({block:'center'}); return; } } }
-  show(i, true, true);
-}
-
-// recommendations
-function rec(a){
-  const L = a.level||'', sims = a.sims||[], p1 = [], p2 = [], w = [];
-  let sc = L.includes('3') ? 4 : L.includes('2') ? 2 : 0;
-  sc += Math.min(3, Math.ceil(sims.length/3));
-  if ((a.ai||'').startsWith('نعم')) sc += 2;
-  if ((a.app||'').startsWith('تطبيق')) sc += 3;
-  if ((a.pay||[]).length && visible(Q.find(q=>q.id==='pay'),a)) sc += 2;
-  if ((a.roles||[]).length >= 3) sc += 2;
-  if (has(a.comm,'بث مباشر')) sc += 2;
-  if ((a.size||'').startsWith('أكثر')) sc += 2;
-  if ((a.lang||'').includes('بالكامل')) sc += 2;
-  if ((a.game||[]).length >= 3) sc += 1;
-  const lab = sc <= 5 ? 'صغير' : sc <= 11 ? 'متوسط' : 'كبير';
-  const nu = (a.units||[]).length;
-  p1.push(`الصفحة الرئيسية وصفحات الوحدات${nu?` (${nu} وحدة)`:''}`);
-  if ((a.laws||[]).length || has(a.ctypes,'بطاقات القوانين')) p1.push('مكتبة القوانين ببطاقات تفاعلية');
-  if (sims.length) p1.push('أول التجارب: ' + sims.slice(0,3).join('، '));
-  if (L.includes('3')) p1.push('تجربة ثلاثية الأبعاد واحدة نموذجية، والبقية ثنائية الأبعاد مؤقتاً');
-  if (has(a.ctypes,'اختبارات قصيرة تُصحَّح تلقائياً')) p1.push('اختبارات قصيرة بتصحيح تلقائي');
-  if (a.login && !a.login.startsWith('لا أعرف')) p1.push('تسجيل الدخول: ' + a.login);
-  p1.push('لوحة تحكم تضيف منها الدروس والأسئلة بنفسك');
-  if (sims.length > 3) p2.push('بقية التجارب: ' + sims.slice(3).join('، '));
-  if (L.includes('3')) p2.push('توسيع المختبر ثلاثي الأبعاد');
-  if (a.ai && !a.ai.startsWith('لا')) p2.push('المساعد الذكي');
-  if ((a.app||'').startsWith('تطبيق')) p2.push('تطبيقات المتاجر (بعد ثبات الموقع)');
-  if ((a.game||[]).length) p2.push('عناصر التحفيز: ' + a.game.join('، '));
-  if ((a.comm||[]).some(x=>!x.startsWith('لا'))) p2.push('التواصل: ' + a.comm.filter(x=>!x.startsWith('لا')).join('، '));
-  if (has(a.track,'تقرير أسبوعي لوليّ الأمر')) p2.push('تقارير وليّ الأمر');
-  const big = /^(أكثر|من 1,000)/.test(a.size||'') || (a.peak||'').includes('ذروة');
-  const host = big ? 'النسخة المدفوعة من البداية' : 'ابدأ بالمجانية، وانتقل للمدفوعة عند النمو';
-  const hostWhy = big ? 'عدد الطلاب أو الذروة المتوقعة أكبر من حدود الباقات المجانية.' : 'العدد المتوقع في البداية تتحمّله الباقة المجانية؛ نبنيها قابلة للترقية.';
-  if (big && (a.host||'').includes('المجانية')) w.push('اخترت النسخة المجانية، لكن عدد الطلاب أو ذروة الاختبارات يحتاج نسخة مدفوعة، وإلا ستتعطّل المنصة في أهم لحظة.');
-  if ((a.minors||'').startsWith('أغلبهم أقل') || a.minors === 'مختلط') w.push('بينهم طلاب قاصرون: نحتاج موافقة وليّ الأمر وسياسة خصوصية واضحة وفق نظام حماية البيانات الشخصية.');
-  if ((a.pay||[]).length && visible(Q.find(q=>q.id==='pay'),a)) w.push('بوابة الدفع تحتاج سجلاً تجارياً أو وثيقة عمل حر. جهّزها مبكراً، فالتفعيل يأخذ وقتاً.');
-  if ((a.app||'').startsWith('تطبيق')) w.push('تطبيقات المتاجر لها رسوم حساب مطوّر ومراجعة قد تؤخّر الإطلاق. موقع PWA يحقّق أغلب الفائدة بتكلفة أقل.');
-  if (L.includes('3') && a.device === 'الجوال') w.push('مختبر ثلاثي الأبعاد على جوالات الطلاب يحتاج تخفيفاً كبيراً، وإلا سيكون بطيئاً على الأجهزة المتوسطة.');
-  if ((a.ready||'').startsWith('من الصفر') && a.when === 'خلال شهر') w.push('محتوى من الصفر وإطلاق خلال شهر لا يجتمعان. نقترح إطلاق وحدة واحدة متقنة أولاً.');
-  if ((a.budget||'').startsWith('أقل') && sc > 8) w.push('الطموح أكبر من الميزانية الحالية. إما تقليص المرحلة الأولى أو رفع الميزانية.');
-  if ((a.lang||'').includes('بالكامل')) w.push('عربي وإنجليزي بالكامل يعني كتابة كل درس مرتين. هل الجمهور يحتاجه فعلاً من اليوم الأول؟');
-  if (has(a.prio,'السرعة في الإطلاق') && has(a.prio,'قوة المحاكاة والتفاعل')) w.push('السرعة في الإطلاق وقوة المحاكاة تتعارضان. سنطلق بتجارب قليلة متقنة ونضيف تباعاً.');
-  if (has(a.prio,'انخفاض التكلفة') && sc > 11) w.push('انخفاض التكلفة أولوية، لكن الخصائص المختارة تجعل المشروع كبيراً. يجب أن نقرّر ما نؤجّله.');
-  if (a.login === 'بدون تسجيل' && (a.track||[]).length) w.push('تتبّع تقدّم الطالب يحتاج تسجيل دخول. بدون حسابات لا يمكن حفظ تقدّمه.');
-  if ((a.comm||[]).some(x=>!x.startsWith('لا')) && (a.minors||'').startsWith('أغلبهم أقل')) w.push('التواصل بين طلاب قاصرين يحتاج إشرافاً ومراجعة للتعليقات قبل نشرها.');
-  if ((a.ai||'').startsWith('نعم')) w.push('للمساعد الذكي تكلفة شهرية متغيّرة. سنضع حدّاً يومياً لكل طالب حتى لا تفاجئك الفاتورة.');
-  const start = L.includes('3') ? 'محاكاة ثنائية الأبعاد + تجربة 3D واحدة' : L.includes('2') ? 'محاكاة ثنائية الأبعاد' : L.includes('1') ? 'صور وفيديو مع بطاقات قوانين' : 'نقترح المستوى 2: أفضل توازن بين الأثر والتكلفة';
-  return {sc, lab, pct: Math.min(100, Math.round(sc/22*100)), p1, p2, w, host, hostWhy, start};
-}
-function fmt(q,a){
-  if (q.ty === 'colors') return a[q.id+'_auto'] ? 'اختاروا لي' : [1,2,3].map(i=>a[q.id+'_'+i]).join('، ');
-  const v = a[q.id]; let s = Array.isArray(v) ? v.join('، ') : (v||'').trim();
-  if (q.alt && a[q.id+'_alt']) s = (s ? s+' — ' : '') + 'اقترحوا عليّ أسماء';
-  if (q.more && (a[q.id+'_more']||'').trim()) s += ' — ' + a[q.id+'_more'].trim();
-  return s || '—';
-}
-let fullText = '', shortText = '';
-function renderSum(){
-  const a = collect(), r = rec(a), name = (a.pname||'').trim() || 'منصة الفيزياء';
-  const lines = [`ملخّص مشروع: ${name}`, `صاحب المشروع: ${a.owner||'—'} | تواصل: ${a.contact||'—'}`, '', `حجم المشروع: ${r.lab}`, `الباقة المقترحة: ${r.host}`, `نقطة البداية: ${r.start}`, '', 'المرحلة الأولى:', ...r.p1.map(x=>'- '+x), '', 'المرحلة الثانية:', ...(r.p2.length?r.p2:['لا شيء مؤجّل']).map(x=>'- '+x)];
-  if (r.w.length) lines.push('', 'تنبيهات:', ...r.w.map(x=>'- '+x));
-  S.forEach(s => { lines.push('', '== '+s.t+' =='); s.q.filter(q=>visible(q,a)).forEach(q=>lines.push(`${q.t}: ${fmt(q,a)}`)); });
-  fullText = lines.join('\n');
-  const key = ['otype','reach','levels','size','level','sims','model','host','budget','when','prio'];
-  shortText = [`استبيان منصة الفيزياء — ${name}`, `${a.owner||''} | ${a.contact||''}`, `حجم المشروع: ${r.lab}`, ...key.map(id=>{const q=Q.find(x=>x.id===id);return `${q.t}: ${fmt(q,a)}`}), '(الملخّص الكامل منسوخ ومرسل منفصلاً)'].join('\n');
-  const li = arr => arr.map(x=>`<li>${esc(x)}</li>`).join('');
-  sum.innerHTML = `<h2>ملخّص مشروع «${esc(name)}»</h2><p class="note">هذا ما فهمناه من إجاباتك، مع قراءتنا الصريحة له. راجعه ثم أرسله لنا.</p>
-  <div class="kpis">
-    <div class="kpi"><span class="lab">حجم المشروع</span><b class="big">${r.lab}</b><div class="meter"><i style="width:${r.pct}%"></i></div><p>يُحسب من مستوى التفاعل وعدد التجارب والمساعد الذكي والدفع والتطبيقات وعدد الأدوار.</p></div>
-    <div class="kpi"><span class="lab">الباقة المقترحة</span><b class="big" style="font-size:22px">${esc(r.host)}</b><p>${esc(r.hostWhy)}</p></div>
-    <div class="kpi"><span class="lab">نقطة البداية في التفاعل</span><b class="big" style="font-size:22px">${esc(r.start)}</b><p>نبدأ بما يُبهر ويُبنى بسرعة، ثم نتوسّع.</p></div>
-  </div>
-  <h3>خطة البناء على مرحلتين</h3>
-  <div class="phases"><div class="ph"><h4>المرحلة الأولى: الإطلاق</h4><ul>${li(r.p1)}</ul></div><div class="ph"><h4>المرحلة الثانية: التوسّع</h4><ul>${li(r.p2.length?r.p2:['لا شيء مؤجّل حالياً'])}</ul></div></div>
-  ${r.w.length?`<h3>تنبيهات صريحة قبل أن نبدأ</h3><div class="warn"><h4>${r.w.length} نقاط تحتاج قراراً منك</h4><ul>${li(r.w)}</ul></div>`:''}
-  <h3>إجاباتك</h3>
-  ${S.map(s=>`<div class="ans"><h4>${esc(s.t)}</h4><dl>${s.q.filter(q=>visible(q,a)).map(q=>`<dt>${esc(q.t)}</dt><dd>${q.ty==='colors'&&!a[q.id+'_auto']?[1,2,3].map(i=>`<span class="swd" style="background:${esc(a[q.id+'_'+i])}"></span>`).join(''):esc(fmt(q,a))}</dd>`).join('')}</dl></div>`).join('')}
-  <div class="acts"><button type="button" class="btn pri" id="cp" style="margin-inline-start:0">انسخ الملخّص كاملاً</button><a class="btn acc" target="_blank" rel="noopener" href="https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(shortText)}">أرسل عبر واتساب</a><button type="button" class="btn" data-go="0">عدّل إجاباتك</button><button type="button" class="btn" id="rs">ابدأ من جديد</button></div>
-  <p class="note">واتساب يأخذ النقاط الأساسية فقط؛ الصق الملخّص الكامل بعدها في المحادثة نفسها.</p>
-  <details class="raw"><summary>النص الكامل للملخّص</summary><textarea readonly aria-label="النص الكامل للملخّص">${esc(fullText)}</textarea></details>`;
-}
-
-form.addEventListener('change', e => {
-  const t = e.target, q = Q.find(x => x.id === t.name);
-  if (q && q.max && t.checked && form.querySelectorAll(`input[name="${q.id}"]:checked`).length > q.max) {
-    t.checked = false; const er = document.querySelector(`#q-${q.id} .err`); er.hidden = false; er.textContent = `اختر ${q.max} فقط. ألغِ اختياراً لتضيف غيره.`;
-  } else if (q) { const el = document.getElementById('q-'+q.id); el.classList.remove('bad'); el.querySelector('.err').hidden = true; }
-  refresh(); save();
-});
-form.addEventListener('input', () => { refresh(); save(); });
-form.addEventListener('submit', e => e.preventDefault());
-document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { go(+g.dataset.go, +g.dataset.go < cur); return; }
-  if (e.target.id === 'cp') {
-    const b = e.target;
-    navigator.clipboard.writeText(fullText).then(() => { b.textContent = 'تم النسخ'; setTimeout(()=>b.textContent='انسخ الملخّص كاملاً',2000); })
-      .catch(() => { const d = sum.querySelector('details.raw'); d.open = true; const ta = d.querySelector('textarea'); ta.focus(); ta.select(); b.textContent = 'انسخه يدوياً من الأسفل'; });
-  }
-  if (e.target.id === 'rs') {
-    const b = e.target;
-    if (b.dataset.sure) { try { localStorage.removeItem(KEY); } catch(_){} form.reset(); refresh(); show(0,true,true); }
-    else { b.dataset.sure = 1; b.textContent = 'متأكد؟ ستُمسح كل الإجابات'; setTimeout(()=>{ if (b.isConnected) { delete b.dataset.sure; b.textContent = 'ابدأ من جديد'; } }, 4000); }
-  }
-});
-
-let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
-if (saved && saved.a) restore(saved.a);
-refresh();
-show(saved && Number.isInteger(saved.cur) && saved.cur <= S.length ? saved.cur : 0, false, false);
+render();
 }
 </script>
 </body>
