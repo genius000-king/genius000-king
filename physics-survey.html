@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استبيان تأسيس موقع الفيزياء</title>
+<meta name="description" content="استبيان يعرض سؤالاً واحداً في كل مرة لجمع متطلبات بناء موقع تعليمي للفيزياء، مع رسوم متحركة توضيحية لكل خيار.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6f76;--line:#e6e7ea;--blue:#1f4fd8;--soft:#f3f6ff;--pale:#e3ebff;--mid:#cddbff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+.bar{position:fixed;inset:0 0 auto;height:4px;background:var(--line);z-index:2}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .35s}
+.top{max-width:680px;margin:0 auto;padding:22px 20px 0;display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
+.top b{color:var(--blue);font-weight:600}
+main{max-width:680px;margin:0 auto;padding:clamp(18px,5vh,48px) 20px 60px;min-height:80vh}
+.sec{color:var(--blue);font-size:14px;font-weight:600;margin:0 0 6px}
+h1{font-size:clamp(23px,4vw,31px);line-height:1.4;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.help{color:var(--mute);margin:0;font-size:15.5px}
+.card{animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+/* stage */
+.stage{position:relative;height:clamp(160px,27vh,216px);margin:18px 0 6px;border-radius:20px;background:linear-gradient(180deg,#fbfcff,var(--soft));border:1.5px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.stage svg{width:100%;height:100%;max-width:380px}
+.stage.pop svg{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.9) translateY(6px)}}
+.cap{position:absolute;inset-block-end:10px;inset-inline-start:12px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600;color:var(--blue);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* illustration styles */
+.ill .s{fill:none;stroke:var(--blue);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ill .f{fill:var(--pale);stroke:var(--blue);stroke-width:3;stroke-linejoin:round}
+.ill .w{fill:#fff;stroke:var(--blue);stroke-width:3;stroke-linejoin:round}
+.ill .l{fill:var(--mid)}
+.ill .b{fill:var(--blue)}
+.ill .tx{font:700 22px 'IBM Plex Sans Arabic',sans-serif;fill:var(--blue)}
+.ill .tw{animation:tw 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ill .bob{animation:bob 2.6s ease-in-out infinite}
+.ill .spin{animation:spin 8s linear infinite;transform-box:fill-box;transform-origin:center}
+.ill .pl{animation:pl 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ill .sw{animation:sw 2.2s ease-in-out infinite}
+.ill .nod{animation:nod 2.6s ease-in-out infinite}
+.ill .drift{animation:drift 9s ease-in-out infinite alternate}
+.ill .draw{stroke-dasharray:var(--l,300);stroke-dashoffset:var(--l,300);animation:draw 3s ease infinite}
+.ill .flow{animation:flow 1s linear infinite}
+.ill .blink{animation:blink 2.4s steps(1) infinite}
+.ill .grow{animation:grow 3s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+.ill .gx{animation:gx 3s ease-in-out infinite;transform-box:fill-box;transform-origin:left}
+.ill .flag{animation:flag 1s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left}
+.ill .bounce{animation:bounce 1.2s infinite}
+.ill .osc{animation:osc 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:top}
+.ill .oscm{animation:oscm 1.6s ease-in-out infinite}
+.ill .push{animation:push 2.4s ease-in-out infinite}
+.ill .c1{animation:c1 2.4s ease-in-out infinite}.ill .c2{animation:c2 2.4s ease-in-out infinite}
+.ill .at1{animation:at1 2s ease-in-out infinite}.ill .at2{animation:at2 2s ease-in-out infinite}
+.ill .wvx{animation:wvx 1.2s linear infinite}
+.ill .join{animation:join 2.6s ease-in-out infinite}
+.ill .fly{animation:fly 2.6s ease-out infinite}
+.ill .opn{animation:opn 3s ease-in-out infinite;transform-box:fill-box;transform-origin:right}
+.ill .flip{animation:flip 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ill .eye{animation:eye 3.2s infinite;transform-box:fill-box;transform-origin:center}
+.ill .fl{animation:fl .25s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top}
+.ill .rise{animation:rise 2.6s ease-in-out infinite}
+.ill .sl{animation:sl 2.8s ease-in-out infinite alternate}
+.ill .card1{animation:card1 3s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom left}
+.ill .sel{animation:sel 3s ease infinite}
+.ill .shake{animation:shake .5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pl{50%{transform:scale(1.1)}}
+@keyframes sw{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}
+@keyframes nod{50%{transform:rotate(-10deg)}}
+@keyframes drift{to{transform:translateX(26px)}}
+@keyframes draw{60%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes grow{0%{transform:scaleY(.15)}45%,100%{transform:scaleY(1)}}
+@keyframes gx{0%{transform:scaleX(.08)}60%,100%{transform:scaleX(1)}}
+@keyframes flag{to{transform:skewY(7deg) scaleX(.88)}}
+@keyframes bounce{0%,100%{transform:translateY(0);animation-timing-function:ease-in}50%{transform:translateY(66px);animation-timing-function:ease-out}}
+@keyframes osc{50%{transform:scaleY(.6)}}
+@keyframes oscm{50%{transform:translateY(-30px)}}
+@keyframes push{0%,15%{transform:none}60%,100%{transform:translateX(40px)}}
+@keyframes c1{0%,100%{transform:none}45%,55%{transform:translateX(46px)}}
+@keyframes c2{0%,100%{transform:none}45%,55%{transform:translateX(-46px)}}
+@keyframes at1{50%{transform:translateX(14px)}}@keyframes at2{50%{transform:translateX(-14px)}}
+@keyframes wvx{from{transform:translateX(-48px)}to{transform:none}}
+@keyframes join{0%,15%{transform:translateX(34px)}55%,100%{transform:none}}
+@keyframes fly{0%{transform:translateX(-140px);opacity:0}20%{opacity:1}50%,100%{transform:none}}
+@keyframes opn{0%,20%,100%{transform:none}50%,70%{transform:scaleX(.45)}}
+@keyframes flip{50%{transform:scaleX(-1)}}
+@keyframes eye{0%,90%,100%{transform:none}95%{transform:scaleY(.1)}}
+@keyframes fl{to{transform:scaleY(1.35)}}
+@keyframes rise{0%,15%{transform:none}50%,85%{transform:translateY(-36px)}}
+@keyframes sl{to{transform:translateX(60px)}}
+@keyframes card1{0%,25%{transform:none;opacity:1}55%{transform:translateX(90px) rotate(14deg);opacity:0}56%{transform:none;opacity:0}75%,100%{opacity:1}}
+@keyframes sel{0%,30%{opacity:0}45%,90%{opacity:1}100%{opacity:0}}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.card,.stage.pop svg{animation:none}.bar i{transition:none}.ill *{animation:none!important}}
+
+/* options */
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{display:flex;align-items:center;gap:12px;min-height:54px;padding:11px 16px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;font-weight:500;transition:border-color .15s,background-color .15s,transform .15s}
+.opt:hover{border-color:#b9c6f2}
+.opt:active{transform:scale(.99)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt::before{content:'';width:18px;height:18px;border:2px solid #c9ccd2;border-radius:50%;flex:none}
+.multi .opt::before{border-radius:5px}
+.opt:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.opt:has(input:checked)::before{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px #fff}
+.opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.opt small{display:block;color:var(--mute);font-weight:400;font-size:14px;line-height:1.5}
+.opt .sw8{width:22px;height:22px;border-radius:50%;flex:none;margin-inline-start:auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.colors .opts{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+input[type=text],textarea{width:100%;margin-top:16px;font:inherit;font-size:17px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+textarea.x{min-height:84px;font-size:16px}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.nav{display:flex;gap:10px;margin-top:24px;align-items:center;flex-wrap:wrap}
+.btn{font:600 16px 'IBM Plex Sans Arabic',sans-serif;min-height:48px;padding:0 24px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.skip{margin-inline-start:auto;background:none;border:0;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.list{margin:20px 0 0;padding:0;list-style:none}
+.list .grp{padding:18px 0 4px;color:var(--blue);font-weight:700;font-size:14px;cursor:default;border:0}
+.list li{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:hover b{color:var(--blue)}
+.list b{display:block;font-weight:600;font-size:15.5px}
+.list span{color:var(--mute);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="bar"><i id="bar"></i></div>
+<div class="top"><b id="sec"></b><span id="pos"></span></div>
+<main><div id="app"></div></main>
+<script>
+{
+const KEY='phys-intake-v3', IDK='لا أعرف بعد';
+const has=(v,x)=>Array.isArray(v)&&v.includes(x);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- الأسئلة ----------
+   كل خيار مكتوب بصيغة:  النص~الرسمة~وصف اختياري  */
+const Q=[
+ {s:'الفكرة',id:'pname',t:'ما الاسم المقترح للموقع؟',ty:'text',sc:'name',ph:'اكتب الاسم، أو اتركه فارغاً إن لم تقرّر بعد',h:'شاهد الاسم يظهر على الموقع وأنت تكتب.'},
+ {s:'الفكرة',id:'otype',t:'من صاحب المشروع؟',ty:'one',sc:'atom',o:['معلّم مستقل~teacher','مدرسة~school','مركز أو معهد تعليمي~center','شركة~company','فريق طلابي أو مبادرة~team']},
+ {s:'الفكرة',id:'goal',t:'ما الهدف الذي تريد أن يحققه الموقع؟',ty:'many',sc:'rocket',h:'اختر كل ما ينطبق.',o:['أن يفهم الطالب الفيزياء بدل حفظ القوانين~bulb','أن يتحوّل التعلّم إلى لعب وتحدٍّ~puzzle','أن يتخيّل الطالب الظواهر بالمحاكاة~pendulum','رفع الدرجات والاستعداد للاختبارات~exam','محتوى عربي قوي في الفيزياء~books','أداة يستخدمها المعلّم داخل الحصة~board','مجتمع يتنافس فيه محبّو الفيزياء~trophy'],more:true,mph:'هدف آخر؟ اكتبه هنا'},
+ {s:'الفكرة',id:'idea',t:'اشرح فكرة الموقع في جملتين',ty:'area',sc:'note',h:'لمن هو؟ وماذا يقدّم؟ وما الذي يميّزه عن غيره؟'},
+
+ {s:'الجمهور',id:'levels',t:'من الفئة المستهدفة من الموقع؟',ty:'many',sc:'student',o:['طلاب المتوسط~books','طلاب الثانوي~student','طلاب الجامعة~cap','المستعدّون للتحصيلي والقدرات~exam','المعلّمون~teacher','المهتمّون بالعلوم عموماً~dark']},
+ {s:'الجمهور',id:'reach',t:'ما نطاق انتشار الموقع؟',ty:'one',sc:'globe',o:['مدرسة واحدة~school','مدينة أو منطقة~city','على مستوى المملكة~pin','الخليج والعالم العربي~globe']},
+ {s:'الجمهور',id:'curr',t:'ما المنهج الذي يتبعه المحتوى؟',ty:'one',sc:'books',o:['المنهج السعودي~books','التحصيلي والاختبارات المعيارية~exam','مناهج دولية (IGCSE / AP / IB)~globe','محتوى حر غير مرتبط بمنهج~bulb']},
+ {s:'الجمهور',id:'roles',t:'من سيستخدم الموقع؟',ty:'many',sc:'team',o:['الطالب~student','المعلّم~teacher','وليّ الأمر~parent','إدارة المدرسة~school']},
+ {s:'الجمهور',id:'device',t:'على أي جهاز سيُستخدم الموقع غالباً؟',ty:'one',sc:'both',o:['الجوال~phone','الكمبيوتر~laptop','الاثنين بالتساوي~both','أجهزة المدرسة (لوحية أو سبورة ذكية)~board']},
+ {s:'الجمهور',id:'size',t:'كم مستخدماً تتوقّع في السنة الأولى؟',ty:'one',sc:'city',o:['أقل من 100~student','من 100 إلى 1,000~team','من 1,000 إلى 10,000~city','أكثر من 10,000~globe']},
+
+ {s:'الهوية البصرية',id:'colors',t:'ما الألوان الأساسية التي تريد اعتمادها؟',ty:'color',sc:'palette',max:3,h:'اختر حتى ثلاثة ألوان، وشاهدها على لوح الألوان.',o:['أزرق~#1f4fd8','سماوي~#0ea5e9','بنفسجي~#7c3aed','أخضر~#16a34a','برتقالي~#f97316','أحمر~#dc2626','أصفر~#eab308','كحلي~#1e293b','أسود~#111111','ذهبي~#c9a227'],more:true,mph:'لون محدد؟ اكتب اسمه أو كوده، مثل #1f4fd8'},
+ {s:'الهوية البصرية',id:'style',t:'ما الطابع البصري الذي تتخيله للموقع؟',ty:'one',sc:'clean',o:['أبيض ونظيف~clean~مساحات بيضاء وتركيز على المحتوى','داكن فضائي~dark~خلفية ليلية ونجوم وكواكب','كرتوني ومرح~playful~أشكال ملوّنة وحركة كثيرة','أكاديمي رسمي~cap~جاد وهادئ مثل المراجع العلمية','مستقبلي نيون~neon~شاشات مضيئة وخطوط متوهّجة']},
+ {s:'الهوية البصرية',id:'brand',t:'هل لديك شعار أو هوية جاهزة؟',ty:'one',sc:'badge',o:['نعم، هوية كاملة~badge~شعار وألوان وخطوط','شعار فقط~name','لا يوجد، أحتاج تصميمها~palette']},
+ {s:'الهوية البصرية',id:'lang',t:'ما لغة الموقع؟',ty:'one',sc:'lang',o:['عربي فقط~lang','عربي مع المصطلحات بالإنجليزية~formula','عربي وإنجليزي بالكامل~globe']},
+ {s:'الهوية البصرية',id:'refs',t:'هل لديك تصاميم أو مواقع مرجعية تستلهم منها؟',ty:'many',sc:'pages',o:['PhET~pendulum~محاكاة فيزيائية تفاعلية','Brilliant~puzzle~تعلّم بالألغاز والتجربة','Khan Academy~video~شروحات مرتبة بالفيديو','Duolingo~levels~نقاط ومستويات وسلاسل يومية','Kahoot~stopwatch~مسابقات حيّة بالوقت'],more:true,mph:'روابط أو أسماء مواقع أخرى، وما الذي أعجبك فيها'},
+
+ {s:'هيكل الموقع',id:'pages',t:'ما الصفحات والأقسام التي تريدها؟',ty:'many',sc:'pages',o:['الرئيسية~hero','الدروس والشروحات~article','صفحات القوانين~formula','المختبر التفاعلي~pendulum','الألعاب~puzzle','المسابقات والتحديات~trophy','لوحة الترتيب~podium','بنك الأسئلة والاختبارات~quiz','الملف الشخصي~profile','مدوّنة وأخبار علمية~note','من نحن وتواصل معنا~mail']},
+ {s:'هيكل الموقع',id:'home',t:'كيف تتخيل واجهة الصفحة الرئيسية؟',ty:'one',sc:'hero',o:['مشهد متحرك كبير وزر «ابدأ»~hero~انطباع قوي من أول ثانية','خريطة رحلة عبر وحدات الفيزياء~map~الطالب يتقدّم محطة بعد محطة','لوحة شخصية للطالب~dash~تقدّمه ونقاطه وما بقي عليه','بحث كبير عن أي درس أو قانون~search~وصول مباشر لما يحتاجه']},
+
+ {s:'الدروس',id:'lview',t:'كيف تريد أن تُعرض الشروحات والدروس؟',ty:'one',sc:'article',o:['مقال مكتوب مع رسوم~article~يقرأ الطالب بسرعته','فيديو قصير مع ملخّص~video~شرح مرئي مختصر','بطاقات خطوة بخطوة~cards~فكرة واحدة في كل بطاقة','قصة أو مغامرة تفاعلية~story~الطالب يكتشف القانون بنفسه']},
+ {s:'الدروس',id:'lels',t:'ما العناصر التي تريدها داخل صفحة الشرح؟',ty:'many',sc:'cards',o:['رسوم متحركة توضيحية~atom','محاكاة يغيّر فيها الطالب الأرقام~pendulum','شرح كل رمز في القانون ووحدته~formula','حاسبة تعوّض الأرقام~calc','مسائل محلولة خطوة بخطوة~exam','اختبار قصير في نهاية الدرس~quiz','أمثلة من الحياة اليومية~bulb','أخطاء شائعة~warn','ملخّص قابل للتحميل~note']},
+ {s:'الدروس',id:'units',t:'ما الوحدات التي يغطيها الموقع؟',ty:'many',sc:'atom',o:['الحركة والقياس~projectile','القوى وقوانين نيوتن~force','الشغل والطاقة~energy','الزخم والتصادمات~collide','الحركة الدائرية والجاذبية~orbit','الموائع والضغط~buoy','الحرارة~thermo','الموجات والصوت~wave','الضوء والبصريات~lens','الكهرباء الساكنة~charges','التيار والدوائر~circuit','المغناطيسية~magnet','الفيزياء الحديثة~atom','الفلك~dark']},
+ {s:'الدروس',id:'author',t:'من سيكتب المحتوى؟',ty:'one',sc:'note',o:['أنا~note','فريق معلّمين~team','أحتاج من يكتبه~search']},
+
+ {s:'الرسوم والمحاكاة',id:'level',t:'هل تريد رسوماً توضيحية ومحاكاة تفاعلية؟',ty:'one',sc:'pendulum',h:'اختر أعلى مستوى تريده.',o:['صور وفيديو فقط~video~الطالب يشاهد ويقرأ','رسوم متحركة توضيحية~atom~تتحرّك لتشرح الفكرة','محاكاة تفاعلية ثنائية الأبعاد~pendulum~الطالب يغيّر الأرقام ويرى النتيجة','مختبر ثلاثي الأبعاد (3D)~cube~الطالب يجرّب داخل مشهد مجسّم']},
+ {s:'الرسوم والمحاكاة',id:'sims',t:'أي التجارب التفاعلية تريد؟',ty:'many',sc:'pendulum',when:a=>a.level!=='صور وفيديو فقط',o:['المقذوفات~projectile','البندول~pendulum','النابض~spring','المستوى المائل والاحتكاك~incline','التصادمات~collide','الدوائر الكهربائية~circuit','المجال المغناطيسي~magnet','الموجات~wave','العدسات والمرايا~lens','المدارات والجاذبية~orbit','الطفو~buoy','تجربة شقّي يونغ~slits']},
+
+ {s:'الألعاب والمسابقات',id:'games',t:'ما أنواع الألعاب التي تريد توفيرها؟',ty:'many',sc:'puzzle',o:['ألغاز فيزيائية~puzzle','سباق إجابات ضد الوقت~stopwatch','صح أو خطأ سريع~tf','صِل القانون برموزه~match','أصب الهدف بالمقذوف~target','ابنِ الدائرة الكهربائية~circuit','غرفة هروب علمية~door','بطاقات المصطلحات~cards'],more:true,mph:'فكرة لعبة أخرى؟'},
+ {s:'الألعاب والمسابقات',id:'contests',t:'كيف تتخيل نظام المسابقات والتحديات؟',ty:'many',sc:'trophy',o:['تحدٍّ يومي قصير~calendar','مسابقة أسبوعية بوقت محدد~stopwatch','تحدٍّ مباشر بين طالبين~vs','مسابقات بين الفصول أو المدارس~school','بطولات موسمية بجوائز~trophy','تحديات جماعية بالفرق~team','لا أريد مسابقات~no'],more:true,mph:'تفاصيل إضافية عن المسابقات'},
+
+ {s:'التحفيز',id:'points',t:'هل تريد نظام نقاط ومستويات للطلاب؟',ty:'one',sc:'levels',o:['نقاط ومستويات~levels~كل إنجاز يرفع مستوى الطالب','نقاط فقط~coins','مستويات تُفتح بالتدريج~key~لا ينتقل لدرس قبل إتقان ما قبله','لا~no']},
+ {s:'التحفيز',id:'lboard',t:'هل تريد لوحة ترتيب للمتنافسين؟',ty:'one',sc:'podium',o:['نعم، عامة لكل المستخدمين~podium','داخل الفصل أو المدرسة فقط~school','أسبوعية تتجدّد~calendar','لا~no']},
+ {s:'التحفيز',id:'badges',t:'هل تريد نظام إنجازات وشارات؟',ty:'one',sc:'badge',o:['نعم، شارات وإنجازات~badge','شهادات إتمام فقط~cert','الاثنين معاً~trophy','لا~no']},
+
+ {s:'الحسابات',id:'profile',t:'هل تريد ملفاً شخصياً لكل مستخدم؟ وماذا يظهر فيه؟',ty:'many',sc:'profile',o:['صورة رمزية (أفاتار)~profile','المستوى والنقاط~levels','الشارات والإنجازات~badge','سجلّ التقدّم في الوحدات~dash','نقاط الضعف المقترح مراجعتها~target','الشهادات~cert','لا أريد ملفات شخصية~no']},
+ {s:'الحسابات',id:'login',t:'كيف يدخل المستخدم؟',ty:'one',sc:'key',o:['بدون تسجيل~door','البريد وكلمة المرور~mail','رقم الجوال~phone','حساب جوجل أو آبل~key','حسابات تنشئها المدرسة~school']},
+ {s:'الحسابات',id:'tools',t:'ما الأدوات التي يحتاجها المعلّم؟',ty:'many',sc:'teacher',when:a=>has(a.roles,'المعلّم'),o:['عرض على السبورة~board','إنشاء واجبات~article','تصحيح تلقائي~quiz','تقارير أداء الفصل~dash','إنشاء اختبارات ومسابقات~exam']},
+
+ {s:'الإدارة',id:'admin',t:'هل تريد لوحة تحكم لإدارة الموقع والمحتوى؟ وماذا تشمل؟',ty:'many',sc:'admin',o:['إضافة الدروس وتعديلها~article','إدارة بنك الأسئلة~quiz','إنشاء المسابقات وجدولتها~calendar','إدارة المستخدمين والصلاحيات~team','إحصائيات وتقارير~dash','إدارة الشارات والجوائز~badge','لا أحتاج لوحة تحكم~no']},
+ {s:'الإدارة',id:'ai',t:'هل تريد مساعداً ذكياً يجيب عن أسئلة الطالب؟',ty:'one',sc:'robot',o:['نعم، من البداية~robot','لاحقاً~calendar','لا~no']},
+ {s:'الإدارة',id:'app',t:'موقع أم تطبيق؟',ty:'one',sc:'phone',o:['موقع~pages~يُفتح من المتصفح','موقع يُثبَّت كتطبيق~phone~أيقونة على الجوال بدون متجر','تطبيق في المتاجر~store~App Store و Google Play']},
+
+ {s:'المستقبل',id:'future',t:'هل تخطط لتوسيع المشروع مستقبلاً؟ وبماذا؟',ty:'many',sc:'rocket',o:['تطبيق جوال~store','مساعد ذكي~robot','مختبر ثلاثي الأبعاد أو واقع افتراضي~cube','دروس وبث مباشر~video','مجتمع ومنتدى للأسئلة~story','مواد أخرى (رياضيات، كيمياء)~books','بطولات بين المدارس~trophy','نسخة إنجليزية~lang'],more:true,mph:'خصائص أخرى تفكّر فيها'},
+ {s:'الختام',id:'prio',t:'ما أهم ثلاثة أشياء عندك؟',ty:'many',max:3,sc:'target',o:['جمال التصميم~palette','قوة التفاعل والمحاكاة~pendulum','متعة الألعاب والتحفيز~trophy','جودة المحتوى العلمي~books','سهولة الاستخدام~clean','سهولة الإدارة~admin','تحمّل عدد كبير من المستخدمين~globe','حماية البيانات والخصوصية~shield']},
+ {s:'الختام',id:'win',t:'كيف تعرف بعد سنة أن الموقع نجح؟',ty:'area',sc:'dash'},
+ {s:'الختام',id:'notes',t:'ملاحظات إضافية',ty:'area',sc:'note'}
+];
+const N=o=>{const[l,s,d]=o.split('~');return{l,s,d}};
+const HEX={};Q.find(q=>q.id==='colors').o.forEach(o=>{const x=N(o);HEX[x.l]=x.s});
+
+/* ---------- الرسوم ---------- */
+const sp=(x,y,d=0)=>`<path class="b tw" style="animation-delay:${d}s" d="M${x} ${y-7}l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>`;
+const cl=(x,y)=>`<path class="w" d="M${x} ${y}h40a10 10 0 0 0-6-18a14 14 0 0 0-26-4a11 11 0 0 0-8 22z"/>`;
+const per=(x,y,c='',st='')=>`<g class="${c}" style="${st}"><path class="f" d="M${x-20} ${y+50}c0-27 40-27 40 0z"/><circle class="w" cx="${x}" cy="${y}" r="13"/></g>`;
+const frame=i=>`<rect class="w" x="56" y="28" width="208" height="144" rx="12"/><path class="s" d="M56 50h208"/><circle class="b" cx="72" cy="39" r="3.5"/><circle class="l" cx="84" cy="39" r="3.5"/><circle class="l" cx="96" cy="39" r="3.5"/>${i}`;
+const mo=(p,d,x='')=>`<animateMotion dur="${d}s" repeatCount="indefinite" path="${p}" ${x}/>`;
+const ground='<path class="s" d="M50 172h220" opacity=".3"/>';
+const atomG=(s=1,cx=160,cy=100)=>`<g transform="translate(${cx} ${cy}) scale(${s})"><circle r="13" class="b pl"/>${[0,60,120].map((r,i)=>`<g transform="rotate(${r})"><ellipse rx="78" ry="26" class="s"/><circle r="6" class="b">${mo('M78,0A78,26 0 1,1 -78,0A78,26 0 1,1 78,0',2+i*.6)}</circle></g>`).join('')}</g>`;
+const phoneG=`<rect class="w" x="122" y="28" width="76" height="144" rx="14"/><path class="s" d="M150 39h20"/><rect class="f" x="132" y="48" width="56" height="108" rx="4"/>`;
+const laptopG=`<rect class="w" x="84" y="44" width="152" height="100" rx="8"/><rect class="f" x="96" y="56" width="128" height="76" rx="3"/><path class="w" d="M64 146h192l-12 16H76z"/>`;
+const sine=(x,y,n,a=30)=>`M${x} ${y}q12-${a} 24 0`+' t24 0'.repeat(n);
+
+const Z={
+ atom:()=>atomG()+sp(56,46)+sp(266,150,.8),
+ name:a=>{const n=(a.pname||'').trim()||'اسم موقعك',fs=Math.max(12,Math.min(26,340/(n.length+3)));return frame(`<rect class="l" x="110" y="59" width="100" height="10" rx="5"/><text x="160" y="106" class="tx" style="font-size:${fs}px" text-anchor="middle" direction="rtl">${esc(n)}</text><rect class="l" x="104" y="120" width="112" height="7" rx="3.5"/><rect class="b pl" x="130" y="138" width="60" height="20" rx="10"/>`)+sp(46,60)+sp(278,150,.7)},
+ school:()=>`<g class="drift">${cl(46,62)}</g><g class="drift" style="animation-delay:-4s">${cl(226,50)}</g>${ground}<rect class="f" x="104" y="102" width="112" height="70"/><path class="w" d="M94 106l66-38 66 38z"/><circle class="w" cx="160" cy="92" r="9"/><path class="s" d="M160 87v5h4"/><rect class="w" x="148" y="140" width="24" height="32" rx="3"/>${[[116,114],[184,114],[116,144],[184,144]].map(([x,y],i)=>`<rect class="w" x="${x}" y="${y}" width="20" height="16" rx="3"/><rect class="l blink" style="animation-delay:${i*.6}s" x="${x+4}" y="${y+4}" width="12" height="8" rx="2"/>`).join('')}<path class="s" d="M160 68V30"/><path class="b flag" d="M161 30h26l-6 7 6 7h-26z"/>`,
+ teacher:()=>`<rect class="w" x="46" y="36" width="160" height="100" rx="8"/><path class="s" d="M80 136v28M172 136v28" opacity=".5"/><text x="126" y="76" class="tx" text-anchor="middle" direction="ltr">F = m·a</text><path class="s draw" style="--l:200" d="${sine(66,112,4,18)}"/>${per(252,82)}<g class="nod" style="transform-origin:240px 120px"><path class="s" d="M240 120L206 92"/></g>`,
+ center:()=>`${ground}<path class="w" d="M92 92l68-36 68 36z"/><rect class="f" x="96" y="92" width="128" height="10"/>${[104,136,170,202].map(x=>`<rect class="w" x="${x}" y="102" width="14" height="56"/>`).join('')}<rect class="f" x="88" y="158" width="144" height="7" rx="2"/><rect class="f" x="80" y="165" width="160" height="7" rx="2"/><g class="bob"><path class="w" d="M236 46q14-8 26 0v24q-12-8-26 0z"/><path class="w" d="M262 46q12-8 26 0v24q-14-8-26 0z"/></g>${sp(64,56)}`,
+ company:()=>`${ground}<rect class="f" x="128" y="40" width="64" height="132" rx="4"/>${[0,1,2,3,4].map(r=>[0,1,2].map(c=>`<rect class="w blink" style="animation-delay:${(r*3+c)*.37%2.4}s" x="${136+c*18}" y="${50+r*22}" width="12" height="14" rx="2"/>`).join('')).join('')}<rect class="w" x="198" y="96" width="42" height="76" rx="4"/><path class="s" d="M210 112h18M210 128h18M210 144h18"/><circle class="f" cx="96" cy="138" r="20"/><path class="s" d="M96 158v14"/>`,
+ team:()=>`${ground}${per(108,92,'bob','animation-delay:-.4s')}${per(212,92,'bob','animation-delay:-.8s')}${per(160,78,'bob')}${sp(70,50)}${sp(250,48,.6)}`,
+ student:()=>`${per(160,74)}<path class="b" d="M134 64l26-13 26 13-26 13z"/><path class="s" d="M182 66v14"/><g class="bob"><path class="w" d="M134 138q13-7 26 0v26q-13-7-26 0z"/><path class="w" d="M160 138q13-7 26 0v26q-13-7-26 0z"/></g><g class="pl"><circle class="w" cx="236" cy="54" r="15"/><path class="s" d="M230 74h12"/></g>${sp(260,30,.3)}${sp(214,32,.9)}`,
+ city:()=>`${ground}<circle class="f pl" cx="250" cy="50" r="18"/>${[[70,110,34],[108,78,40],[152,100,34],[190,66,40],[234,116,30]].map(([x,y,w],i)=>`<rect class="${i%2?'f':'w'}" x="${x}" y="${y}" width="${w}" height="${172-y}" rx="3"/>${[0,1,2].map(k=>`<rect class="l blink" style="animation-delay:${(i+k)*.5}s" x="${x+8}" y="${y+10+k*18}" width="${w-16}" height="8" rx="2"/>`).join('')}`).join('')}`,
+ globe:()=>`<g transform="translate(160 100)"><circle class="f" r="62"/><ellipse class="s" rx="26" ry="62"><animate attributeName="rx" values="62;0;62" dur="5s" repeatCount="indefinite"/></ellipse><path class="s" d="M-62 0h124M-54-30h108M-54 30h108"/><circle class="s" r="62"/><circle r="6" class="b">${mo('M96,-20A96 30 0 1 1 -96 20A96 30 0 1 1 96 -20',4)}</circle></g>`,
+ pin:()=>`<ellipse class="s" cx="160" cy="166" rx="10" ry="3"><animate attributeName="rx" values="10;70" dur="2s" repeatCount="indefinite"/><animate attributeName="ry" values="3;18" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2s" repeatCount="indefinite"/></ellipse><ellipse class="l" cx="160" cy="166" rx="34" ry="8"/><g class="bob"><path class="b" d="M160 156c-22-28-32-44-32-60a32 32 0 0 1 64 0c0 16-10 32-32 60z"/><circle cx="160" cy="96" r="12" fill="#fff"/></g>${sp(90,60)}${sp(236,70,.6)}`,
+ phone:()=>phoneG+`<path class="s" d="M140 148h40"/><circle class="b bounce" cx="160" cy="74" r="8"/>`+sp(90,60)+sp(236,140,.7),
+ laptop:()=>laptopG+`<clipPath id="clp"><rect x="96" y="56" width="128" height="76"/></clipPath><g clip-path="url(#clp)"><path class="s wvx" d="${sine(96,94,8,24)}"/></g>`,
+ both:()=>`<g transform="translate(-34 20) scale(.85)">${laptopG}<path class="s" d="M110 100h100" opacity=".5"/><rect class="b grow" x="120" y="74" width="14" height="40"/><rect class="b grow" style="animation-delay:.3s" x="146" y="88" width="14" height="26"/><rect class="b grow" style="animation-delay:.6s" x="172" y="66" width="14" height="48"/></g><g class="bob" transform="translate(166 44) scale(.62)"><g>${phoneG}<circle class="b bounce" cx="160" cy="74" r="8"/></g></g>`,
+ board:()=>`<rect class="w" x="60" y="30" width="200" height="116" rx="10"/><rect class="f" x="70" y="40" width="180" height="96" rx="4"/><path class="s" d="M160 146v20M126 168h68"/><path class="s" d="M140 50h40"/><g class="sw" style="transform-origin:160px 50px"><path class="s" d="M160 50v62"/><circle class="b" cx="160" cy="120" r="10"/></g>`,
+ books:()=>`<rect class="f" x="102" y="148" width="116" height="22" rx="4"/><rect class="w" x="112" y="126" width="98" height="22" rx="4"/><rect class="l" x="106" y="104" width="108" height="22" rx="4" stroke="#1f4fd8" stroke-width="3"/><g class="bob"><path class="w" d="M130 56q15-10 30 0v30q-15-10-30 0z"/><path class="w" d="M160 56q15-10 30 0v30q-15-10-30 0z"/></g>${sp(108,58)}${sp(214,46,.7)}`,
+ cap:()=>`<g class="bob"><path class="f" d="M124 88v26q36 20 72 0V88l-36 16z"/><path class="b" d="M96 78l64-30 64 30-64 30z"/><path class="s" d="M214 82v36"/><circle class="b" cx="214" cy="122" r="5"/></g><rect class="w" x="112" y="150" width="96" height="18" rx="9"/><path class="b" d="M156 150h8v18h-8z"/>${sp(76,60)}${sp(250,60,.6)}`,
+ exam:()=>`<rect class="w" x="110" y="28" width="100" height="142" rx="8"/><rect class="l" x="124" y="40" width="50" height="8" rx="4"/>${[70,102,134].map((y,i)=>`<rect class="f" x="124" y="${y-7}" width="14" height="14" rx="3"/><path class="s" d="M148 ${y}h48"/><path class="s draw" style="--l:30;animation-delay:${i*.5}s" d="M126 ${y}l5 5 10-12"/>`).join('')}<g class="nod" style="transform-origin:240px 150px"><path class="f" d="M226 70l12-6 26 54-12 6z"/><path class="b" d="M252 124l12-6 2 14z"/></g>`,
+ bulb:()=>`${[0,45,90,135,180].map((r,i)=>`<g transform="rotate(${r-90} 160 84)"><path class="s tw" style="animation-delay:${i*.2}s" d="M160 24v-10"/></g>`).join('')}<g class="pl"><path class="w" d="M160 40a40 40 0 0 1 24 72v14h-48v-14a40 40 0 0 1 24-72z"/><path class="s" d="M150 104l10-24 10 24"/></g><path class="s" d="M142 136h36M148 148h24"/>`,
+ parent:()=>`${ground}${per(130,70)}${per(198,106,'bob')}<path class="b pl" d="M164 38c-6-10-20-6-20 4 0 10 20 20 20 20s20-10 20-20c0-10-14-14-20-4z"/>`,
+ clean:()=>`<rect class="w" x="80" y="34" width="160" height="132" rx="14"/><rect class="f" x="96" y="52" width="80" height="12" rx="6"/><rect class="l" x="96" y="74" width="128" height="7" rx="3.5"/><rect class="l" x="96" y="88" width="110" height="7" rx="3.5"/><rect class="l" x="96" y="102" width="118" height="7" rx="3.5"/><rect class="b pl" x="96" y="130" width="66" height="22" rx="11"/>${sp(60,48)}${sp(262,150,.7)}${sp(258,40,1.2)}`,
+ dark:()=>`<rect x="56" y="24" width="208" height="152" rx="18" fill="#0f1a3d"/>${[[80,46],[120,150],[236,52],[250,140],[96,96],[220,104],[180,40],[140,62]].map(([x,y],i)=>`<circle class="tw" style="animation-delay:${i*.3}s" cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}<circle cx="160" cy="100" r="28" fill="#1f4fd8"/><circle cx="150" cy="90" r="8" fill="#3b6af0"/><ellipse cx="160" cy="100" rx="50" ry="12" fill="none" stroke="#9db4ff" stroke-width="3"/><circle r="6" fill="#fff">${mo('M224,100A64 30 0 1 1 96 100A64 30 0 1 1 224 100',4)}</circle>`,
+ playful:()=>`${ground}<circle class="bob" cx="100" cy="128" r="26" fill="#1f4fd8"/><path class="spin" d="M160 70l30 52h-60z" fill="#7aa0ff"/><rect class="bob" style="animation-delay:-1s" x="196" y="106" width="46" height="46" rx="10" fill="#cddbff" stroke="#1f4fd8" stroke-width="3"/><circle cx="92" cy="122" r="5" fill="#fff"/><circle cx="108" cy="122" r="5" fill="#fff"/>${sp(70,52)}${sp(250,60,.5)}${sp(160,40,1)}`,
+ neon:()=>`<rect x="56" y="24" width="208" height="152" rx="18" fill="#0b1030"/><g style="filter:drop-shadow(0 0 4px #5b8cff)"><circle cx="160" cy="92" r="26" fill="none" stroke="#7aa0ff" stroke-width="3" class="pl"/>${[0,1,2,3].map(i=>`<path d="M60 ${126+i*12}H260" stroke="#5b8cff" stroke-width="2" opacity="${.4+i*.15}" class="blink" style="animation-delay:${i*.3}s"/>`).join('')}${[-90,-45,0,45,90].map(d=>`<path d="M160 126L${160+d*1.6} 176" stroke="#5b8cff" stroke-width="2" opacity=".7"/>`).join('')}</g>`,
+ palette:a=>{const c=(a.colors||[]).map(n=>HEX[n]).filter(Boolean),d=['#1f4fd8','#7aa0ff','#cddbff','#0ea5e9','#1e293b'];const pick=i=>c.length?c[i%c.length]:d[i];return `<path class="w" d="M160 34c-54 0-88 34-88 70 0 30 24 50 50 46 14-2 14-16 26-16 16 0 18 24 48 16 30-8 48-34 44-62-6-34-40-54-80-54z"/>${[[118,82],[150,62],[188,66],[214,94],[206,126]].map(([x,y],i)=>`<circle class="pl" style="animation-delay:${i*.25}s" cx="${x}" cy="${y}" r="13" fill="${pick(i)}" stroke="#1f4fd8" stroke-width="2"/>`).join('')}<g class="nod" style="transform-origin:250px 160px"><path class="f" d="M244 160l8-90 8 0-8 90z"/><path class="b" d="M248 64h8l2 12h-12z"/></g>`},
+ lang:()=>`<g class="bob"><path class="b" d="M174 46h72a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12h-44l-18 16v-16h-10a12 12 0 0 1-12-12V58a12 12 0 0 1 12-12z"/><text x="210" y="92" fill="#fff" class="tx" style="font-size:30px;fill:#fff" text-anchor="middle">ع</text></g><g class="bob" style="animation-delay:-1.3s"><path class="w" d="M74 84h72a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12h-10v16l-18-16H74a12 12 0 0 1-12-12V96a12 12 0 0 1 12-12z"/><text x="110" y="128" class="tx" style="font-size:26px" text-anchor="middle" direction="ltr">Aa</text></g>`,
+ pages:()=>frame(`<rect class="f bob" x="72" y="62" width="176" height="34" rx="6"/>${[72,132,192].map((x,i)=>`<rect class="l grow" style="animation-delay:${i*.3}s" x="${x}" y="108" width="56" height="50" rx="6"/>`).join('')}`),
+ hero:()=>frame(atomG(.42,160,98)+`<rect class="l" x="112" y="128" width="96" height="7" rx="3.5"/><rect class="b pl" x="134" y="142" width="52" height="18" rx="9"/>`),
+ map:()=>`<path class="s" stroke-dasharray="2 10" d="M56 160C120 160 90 100 160 100S210 44 262 44"/>${[[56,160],[160,100],[262,44]].map(([x,y])=>`<circle class="w" cx="${x}" cy="${y}" r="10"/>`).join('')}<path class="s" d="M262 34V8"/><path class="b flag" d="M263 8h20l-5 6 5 6h-20z"/><circle class="b" r="8">${mo('M56 160C120 160 90 100 160 100S210 44 262 44',4)}</circle>${sp(100,70)}${sp(220,140,.6)}`,
+ dash:()=>frame(`${[0,1,2,3].map(i=>`<rect class="b grow" style="animation-delay:${i*.25}s" x="${76+i*22}" y="${150-[40,62,30,80][i]}" width="14" height="${[40,62,30,80][i]}" rx="3"/>`).join('')}<circle class="s" cx="214" cy="108" r="28" stroke="#cddbff"/><circle class="s" cx="214" cy="108" r="28" stroke-dasharray="176" stroke-dashoffset="50" transform="rotate(-90 214 108)"><animate attributeName="stroke-dashoffset" values="176;50;50" dur="3s" repeatCount="indefinite"/></circle><text x="214" y="114" class="tx" style="font-size:15px" text-anchor="middle">72%</text>`),
+ search:()=>frame(`<rect class="f" x="76" y="66" width="168" height="28" rx="14"/><rect class="l" x="76" y="110" width="120" height="8" rx="4"/><rect class="l" x="76" y="126" width="150" height="8" rx="4"/><rect class="l" x="76" y="142" width="100" height="8" rx="4"/>`)+`<g class="bob"><circle class="w" cx="226" cy="118" r="24" style="stroke-width:5"/><path class="s" d="M244 136l22 22" style="stroke-width:8"/></g>`,
+ article:()=>`<rect class="w" x="86" y="24" width="148" height="152" rx="10"/><rect class="f" x="100" y="38" width="120" height="54" rx="6"/><path class="s draw" style="--l:180" d="${sine(108,66,4,14)}"/>${[104,118,132,146,160].map((y,i)=>`<path class="s draw" style="--l:120;animation-delay:${i*.2}s;stroke-width:5;stroke:#cddbff" d="M102 ${y}h${[116,100,112,90,70][i]}"/>`).join('')}`,
+ video:()=>frame(`<circle class="b pl" cx="160" cy="98" r="24"/><path d="M153 86l18 12-18 12z" fill="#fff"/><rect class="l" x="72" y="148" width="176" height="6" rx="3"/><rect class="b gx" x="72" y="148" width="176" height="6" rx="3"/>`),
+ cards:()=>`<rect class="l" x="98" y="40" width="124" height="130" rx="12" transform="rotate(-8 160 105)" stroke="#1f4fd8" stroke-width="3"/><rect class="f" x="98" y="40" width="124" height="130" rx="12" transform="rotate(4 160 105)"/><g class="card1"><rect class="w" x="98" y="36" width="124" height="130" rx="12"/><text x="160" y="96" class="tx" text-anchor="middle" direction="ltr">1</text><rect class="l" x="118" y="114" width="84" height="7" rx="3.5"/><rect class="l" x="126" y="128" width="68" height="7" rx="3.5"/></g>`,
+ story:()=>`${per(96,96)}<g class="bob"><path class="w" d="M140 36h112a12 12 0 0 1 12 12v48a12 12 0 0 1-12 12h-80l-22 18v-18a12 12 0 0 1-10-12V48a12 12 0 0 1 12-12z"/><rect class="l" x="156" y="54" width="90" height="7" rx="3.5"/><rect class="l" x="156" y="68" width="70" height="7" rx="3.5"/><rect class="l" x="156" y="82" width="80" height="7" rx="3.5"/></g>${sp(230,140)}${sp(270,40,.5)}`,
+ formula:()=>`<rect class="w" x="70" y="50" width="180" height="100" rx="14"/><text x="160" y="112" class="tx" style="font-size:38px" text-anchor="middle" direction="ltr">v = d / t</text>${[[106,40],[188,40],[236,40]].map(([x,y],i)=>`<g class="tw" style="animation-delay:${i*.5}s"><circle class="b" cx="${x}" cy="${y}" r="9"/><path class="s" d="M${x} ${y+9}v14"/></g>`).join('')}<text x="160" y="140" class="tx" style="font-size:13px;fill:#6b6f76" text-anchor="middle" direction="ltr">m/s   m   s</text>`,
+ calc:()=>`<rect class="f" x="110" y="24" width="100" height="152" rx="14"/><rect class="w" x="122" y="36" width="76" height="30" rx="6"/><text x="190" y="58" class="tx blink" style="font-size:18px" text-anchor="end" direction="ltr">9.8</text>${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect class="${r==3&&c==2?'b pl':'w'}" x="${122+c*27}" y="${76+r*24}" width="22" height="18" rx="4"/>`).join('')).join('')}`,
+ quiz:()=>`${[50,92,134].map((y,i)=>`<rect class="w" x="74" y="${y}" width="172" height="32" rx="10"/><circle class="s" cx="92" cy="${y+16}" r="7"/><rect class="l" x="108" y="${y+12}" width="${[90,110,80][i]}" height="8" rx="4"/>`).join('')}<g class="sel"><rect class="b" x="74" y="92" width="172" height="32" rx="10"/><path d="M86 108l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><rect x="108" y="104" width="110" height="8" rx="4" fill="#fff" opacity=".6"/></g>`,
+ warn:()=>`<g class="pl"><path class="f" d="M160 36l70 120H90z"/><path class="s" d="M160 80v36" style="stroke-width:7"/><circle class="b" cx="160" cy="134" r="5"/></g>${sp(80,60)}${sp(244,60,.6)}`,
+ projectile:()=>`${ground}<path class="s" stroke-dasharray="4 8" d="M76 150Q160 0 246 150" opacity=".5"/><g transform="rotate(-55 72 154)"><rect class="f" x="64" y="144" width="38" height="18" rx="6"/></g><circle class="w" cx="72" cy="160" r="9"/><path class="s" d="M252 172V120"/><path class="b flag" d="M253 120h22l-5 7 5 7h-22z"/><circle class="b" r="8">${mo('M76 150Q160 0 246 150',2.2)}</circle>`,
+ force:()=>`${ground}<path class="s" d="M70 178l6-6M90 178l6-6M110 178l6-6M130 178l6-6M150 178l6-6M170 178l6-6M190 178l6-6M210 178l6-6M230 178l6-6" opacity=".3"/><g class="push"><rect class="f" x="132" y="112" width="60" height="60" rx="6"/><text x="162" y="150" class="tx" text-anchor="middle" direction="ltr">m</text><path class="s" d="M78 142h42" style="stroke-width:5"/><path class="b" d="M118 132l14 10-14 10z"/><text x="96" y="128" class="tx" style="font-size:18px" text-anchor="middle" direction="ltr">F</text></g>`,
+ energy:()=>`<rect class="w" x="100" y="96" width="110" height="60" rx="10"/><rect class="f" x="210" y="114" width="10" height="24" rx="3"/>${[0,1,2].map(i=>`<rect class="b blink" style="animation-delay:${i*.4}s" x="${110+i*32}" y="106" width="26" height="40" rx="4"/>`).join('')}<path class="b bob" d="M164 16l-24 40h18l-10 30 30-42h-18l12-28z"/>`,
+ collide:()=>`${ground}<circle class="b c1" cx="96" cy="152" r="18"/><circle class="f c2" cx="224" cy="152" r="18"/><path class="s" d="M60 112h26M234 112h26" opacity=".4"/>${sp(160,110,.9)}`,
+ orbit:()=>`<ellipse class="s" cx="160" cy="100" rx="110" ry="50" stroke-dasharray="4 8" opacity=".5"/><circle class="b pl" cx="160" cy="100" r="22"/><circle class="f" r="10">${mo('M270 100A110 50 0 1 1 50 100A110 50 0 1 1 270 100',5)}</circle>${sp(60,40)}${sp(262,168,.6)}`,
+ buoy:()=>`<rect class="w" x="84" y="48" width="152" height="122" rx="10"/><path class="l" d="M86 100${' q19-7 38 0'.repeat(4)}V168H86z"/><g class="bob" style="animation-duration:3s"><rect class="f" x="136" y="72" width="48" height="42" rx="6"/></g><path class="s" d="M160 156v-26"/><path class="b" d="M153 132l7-12 7 12z"/><circle class="w tw" cx="110" cy="150" r="4"/><circle class="w tw" style="animation-delay:.6s" cx="212" cy="140" r="5"/>`,
+ thermo:()=>`<rect class="w" x="146" y="30" width="28" height="112" rx="14"/><circle class="w" cx="160" cy="152" r="22"/><circle class="b" cx="160" cy="152" r="14"/><rect class="b grow" x="154" y="56" width="12" height="96" rx="6"/>${[56,76,96,116].map(y=>`<path class="s" d="M178 ${y}h10"/>`).join('')}${[96,120].map((x,i)=>`<path class="s tw" style="animation-delay:${i*.5}s" d="M${x} 140q-8-12 0-24t0-24"/>`).join('')}`,
+ wave:()=>`<path class="f" d="M62 86h16l20-18v64l-20-18H62z"/>${[0,1,2].map(i=>`<path class="s tw" style="animation-delay:${i*.3}s" d="M${108+i*8} ${84-i*6}q8 16 0 32"/>`).join('')}<clipPath id="cw"><rect x="134" y="40" width="140" height="120"/></clipPath><g clip-path="url(#cw)"><path class="s wvx" d="${sine(134,100,9,36)}"/></g>`,
+ lens:()=>`<path d="M160 36q26 64 0 128q-26-64 0-128z" fill="#cddbff" stroke="#1f4fd8" stroke-width="3"/><path class="s" d="M50 100h220" opacity=".25"/>${[64,100,136].map((y,i)=>`<path class="s draw" style="--l:240;animation-delay:${i*.25}s" d="M50 ${y}H160L240 100L280 ${100-(y-100)*.5}"/>`).join('')}<circle class="b pl" cx="240" cy="100" r="6"/>`,
+ charges:()=>`${[-30,0,30].map(d=>`<path class="s flow" stroke-dasharray="6 10" d="M134 100Q160 ${100+d*1.6} 186 100" opacity=".6"/>`).join('')}<g class="at1"><circle class="b" cx="106" cy="100" r="26"/><path d="M96 100h20M106 90v20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><g class="at2"><circle class="w" cx="214" cy="100" r="26"/><path class="s" d="M204 100h20" style="stroke-width:4"/></g>`,
+ circuit:()=>`<path class="s" d="M90 60H230V150H90Z"/><path d="M90 60H230V150H90Z" fill="none" stroke="#7aa0ff" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round" class="flow"/><rect x="76" y="90" width="28" height="30" fill="#fff"/><path class="s" d="M76 98h28M84 112h12" style="stroke-width:4"/><rect x="138" y="140" width="44" height="20" fill="#fff"/><path class="s" d="M136 150l5-8 9 16 9-16 9 16 9-16 5 8"/>${[0,60,120,180].map(r=>`<g transform="rotate(${r-180} 160 52)"><path class="s tw" style="animation-delay:${r/200}s" d="M160 28v-8"/></g>`).join('')}<circle class="w" cx="160" cy="52" r="17"/><circle class="b pl" cx="160" cy="52" r="9"/>`,
+ magnet:()=>`${[0,1,2].map(i=>`<path class="s flow" stroke-dasharray="5 9" opacity=".55" d="M123 52C${123-i*14} ${10-i*18} ${197+i*14} ${10-i*18} 197 52"/>`).join('')}<path class="f" d="M110 60v50a50 50 0 0 0 100 0V60h-26v50a24 24 0 0 1-48 0V60z"/><rect class="b" x="110" y="50" width="26" height="22" rx="2"/><rect class="w" x="184" y="50" width="26" height="22" rx="2"/><text x="123" y="67" style="font:700 13px sans-serif;fill:#fff" text-anchor="middle">N</text><text x="197" y="67" class="tx" style="font-size:13px" text-anchor="middle">S</text>`,
+ cube:()=>`<ellipse class="l" cx="160" cy="170" rx="56" ry="8" opacity=".6"/><g class="bob"><path class="f" d="M160 42l52 26-52 26-52-26z"/><path class="w" d="M108 68v58l52 26V94z"/><path class="l" d="M212 68v58l-52 26V94z" stroke="#1f4fd8" stroke-width="3" stroke-linejoin="round"/></g><ellipse class="s" cx="160" cy="98" rx="96" ry="22" opacity=".35"/><circle class="b" r="6">${mo('M256 98A96 22 0 1 1 64 98A96 22 0 1 1 256 98',3)}</circle>`,
+ pendulum:()=>`<path class="s" d="M110 34h100"/><path class="s" stroke-dasharray="3 7" d="M121 122A96 96 0 0 0 199 122" opacity=".5"/><g class="sw" style="transform-origin:160px 34px"><path class="s" d="M160 34v84"/><circle class="b" cx="160" cy="130" r="13"/><circle cx="155" cy="125" r="4" fill="#fff" opacity=".6"/></g><circle class="w" cx="160" cy="34" r="5"/>`,
+ spring:()=>`<path class="s" d="M116 30h88"/>${[0,1,2,3,4].map(i=>`<path class="s" d="M${122+i*18} 30l-8-8" opacity=".4"/>`).join('')}<path class="s osc" d="M160 30v8l-14 6 28 8-28 8 28 8-28 8 28 8-28 8 14 6v6"/><g class="oscm"><rect class="f" x="138" y="104" width="44" height="34" rx="6"/><text x="160" y="127" class="tx" style="font-size:16px" text-anchor="middle" direction="ltr">m</text></g>`,
+ incline:()=>`<path class="f" d="M60 166h200V70z"/><path class="s" d="M100 166a40 40 0 0 0-4-16" opacity=".6"/><g>${mo('M232 83L92 151',2.6,'rotate="auto-reverse"')}<rect class="w" x="-18" y="-30" width="36" height="28" rx="4"/></g>`,
+ slits:()=>`<clipPath id="csl"><rect x="141" y="20" width="122" height="160"/></clipPath>${[0,1,2].map(i=>`<path class="s flow" style="animation-delay:${i*.2}s" stroke-dasharray="1 0" d="M${72+i*20} 50v100" opacity=".5"/>`).join('')}<g clip-path="url(#csl)">${[87,113].map(y=>[0,1.2].map(b=>`<circle class="s" cx="140" cy="${y}" r="0"><animate attributeName="r" values="0;130" dur="2.4s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2.4s" begin="${b}s" repeatCount="indefinite"/></circle>`).join('')).join('')}</g><path class="s" d="M140 30v52M140 92v16M140 118v52" style="stroke-width:6"/><rect class="w" x="262" y="40" width="12" height="120" rx="3"/>${[0,1,2,3,4,5,6].map(i=>`<rect class="b" x="264" y="${48+i*15}" width="8" height="8" rx="2" opacity="${[.3,.7,.4,1,.4,.7,.3][i]}"/>`).join('')}`,
+ puzzle:()=>`<path class="b" d="M80 70h60v20a10 10 0 1 1 0 20v20H80z"/><g class="join"><path class="f" d="M150 70h60v60h-60v-20a10 10 0 1 0 0-20z"/></g>${sp(146,52,1.4)}${sp(152,150,1.6)}`,
+ stopwatch:()=>`<rect class="f" x="150" y="32" width="20" height="12" rx="3"/><path class="s" d="M160 44v6M204 60l8-8"/><circle class="w" cx="160" cy="108" r="58"/>${[0,90,180,270].map(r=>`<path class="s" transform="rotate(${r} 160 108)" d="M160 56v8"/>`).join('')}<g class="spin" style="animation-duration:3s;transform-box:view-box;transform-origin:160px 108px"><path class="s" d="M160 108V64" style="stroke-width:4"/></g><circle class="b" cx="160" cy="108" r="6"/>`,
+ tf:()=>`<g class="pl"><circle class="b" cx="114" cy="100" r="40"/><path d="M96 100l12 12 24-26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><g class="pl" style="animation-delay:.9s"><circle class="w" cx="206" cy="100" r="40"/><path class="s" d="M190 84l32 32M222 84l-32 32" style="stroke-width:7"/></g>`,
+ match:()=>`${['F','v','E'].map((t,i)=>`<rect class="w" x="66" y="${40+i*44}" width="56" height="32" rx="8"/><text x="94" y="${62+i*44}" class="tx" style="font-size:18px" text-anchor="middle" direction="ltr">${t}</text>`).join('')}${['J','N','m/s'].map((t,i)=>`<rect class="f" x="198" y="${40+i*44}" width="56" height="32" rx="8"/><text x="226" y="${62+i*44}" class="tx" style="font-size:16px" text-anchor="middle" direction="ltr">${t}</text>`).join('')}${[[0,1],[1,2],[2,0]].map(([a,b],i)=>`<path class="s draw" style="--l:140;animation-delay:${i*.5}s" d="M122 ${56+a*44}C160 ${56+a*44} 160 ${56+b*44} 198 ${56+b*44}"/>`).join('')}`,
+ target:()=>`<circle class="f" cx="206" cy="100" r="54"/><circle class="w" cx="206" cy="100" r="36"/><circle class="f" cx="206" cy="100" r="18"/><circle class="b pl" cx="206" cy="100" r="7"/><g class="fly"><path class="s" d="M120 100h82" style="stroke-width:4"/><path class="b" d="M120 92l-14-6 6 14-6 14 14-6z"/></g>`,
+ door:()=>`${ground}<rect class="f" x="118" y="40" width="84" height="132" rx="4"/><rect x="124" y="46" width="72" height="126" fill="#0f1a3d"/><g class="opn"><rect class="w" x="124" y="46" width="72" height="126"/><circle class="b" cx="136" cy="112" r="5"/></g><g class="bob"><circle class="w" cx="246" cy="70" r="12"/><path class="s" d="M246 82v40M246 104h10M246 116h8"/></g>${sp(80,60)}`,
+ calendar:()=>`<rect class="w" x="88" y="40" width="144" height="124" rx="12"/><path class="b" d="M88 52a12 12 0 0 1 12-12h120a12 12 0 0 1 12 12v18H88z"/><path class="s" d="M118 30v18M202 30v18"/>${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect class="${r==1&&c==2?'b pl':'l'}" x="${102+c*30}" y="${82+r*24}" width="22" height="16" rx="4"/>`).join('')).join('')}${sp(190,74,.3)}`,
+ vs:()=>`${ground}${per(92,92,'shake')}${per(228,92,'shake','animation-delay:-.25s')}<text x="160" y="118" class="tx pl" style="font-size:34px" text-anchor="middle" direction="ltr">VS</text><path class="b tw" d="M152 40l-10 22h10l-6 18 18-26h-10l8-14z"/>`,
+ trophy:()=>`<g class="bob"><path class="s" d="M124 54h-14a16 16 0 0 0 18 24M196 54h14a16 16 0 0 1-18 24"/><path class="f" d="M124 40h72v34a36 36 0 0 1-72 0z"/><path class="b" d="M160 54l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z"/><path class="s" d="M160 110v20"/><rect class="w" x="134" y="130" width="52" height="14" rx="4"/><rect class="b" x="124" y="144" width="72" height="16" rx="4"/></g>${sp(92,60)}${sp(230,48,.5)}${sp(246,120,1)}`,
+ levels:()=>`<path class="f" d="M64 168h48v-24h46v-24h46v-24h46v-24h6V168z"/>${['1','2','3','4'].map((t,i)=>`<text x="${135+i*46}" y="${162-i*24}" class="tx" style="font-size:14px" text-anchor="middle">${t}</text>`).join('')}<path class="s" d="M250 72V38"/><path class="b flag" d="M251 38h20l-5 6 5 6h-20z"/><circle class="b" r="9">${mo('M88 158Q110 118 135 134Q157 94 181 110Q203 70 227 86Q245 50 254 60',3.4)}</circle>`,
+ coins:()=>`${[0,1,2,3].map(i=>`<ellipse class="${i%2?'f':'w'}" cx="120" cy="${160-i*12}" rx="34" ry="10"/>`).join('')}<g class="bob"><ellipse class="b flip" cx="208" cy="80" rx="26" ry="26"/><text x="208" y="88" style="font:700 22px sans-serif;fill:#fff" text-anchor="middle">★</text></g><text x="254" y="58" class="tx tw" style="font-size:16px" text-anchor="middle" direction="ltr">+10</text>`,
+ no:()=>`<g class="pl"><circle class="w" cx="160" cy="100" r="54" style="stroke-width:6"/><path class="s" d="M122 138l76-76" style="stroke-width:8"/></g>`,
+ podium:()=>`${ground}<rect class="b grow" x="134" y="96" width="52" height="76" rx="4"/><rect class="f grow" style="animation-delay:.2s" x="80" y="122" width="52" height="50" rx="4"/><rect class="f grow" style="animation-delay:.4s" x="188" y="138" width="52" height="34" rx="4"/><text x="160" y="140" style="font:700 22px sans-serif;fill:#fff" text-anchor="middle">1</text><text x="106" y="154" class="tx" text-anchor="middle">2</text><text x="214" y="162" class="tx" style="font-size:18px" text-anchor="middle">3</text><g class="bob"><circle class="w" cx="160" cy="76" r="13"/><path class="b" d="M146 58l6 8 8-12 8 12 6-8-2 14h-24z"/></g><circle class="w" cx="106" cy="106" r="11"/><circle class="w" cx="214" cy="124" r="10"/>`,
+ badge:()=>`<path class="b" d="M138 110l-14 52 20-10 12 18 6-50z"/><path class="f" d="M182 110l14 52-20-10-12 18-6-50z"/><g class="flip"><circle class="w" cx="160" cy="84" r="42"/><circle class="f" cx="160" cy="84" r="30"/><path class="b" d="M160 64l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z"/></g>${sp(96,50)}${sp(228,56,.7)}`,
+ profile:()=>`<rect class="w" x="72" y="34" width="176" height="132" rx="14"/><circle class="f" cx="160" cy="74" r="24"/><circle class="w" cx="160" cy="68" r="9"/><path class="b" d="M146 90c2-12 26-12 28 0z"/><rect class="l" x="118" y="108" width="84" height="8" rx="4"/><rect class="l" x="96" y="128" width="128" height="8" rx="4"/><rect class="b gx" x="96" y="128" width="128" height="8" rx="4"/>${[0,1,2].map(i=>`<circle class="b tw" style="animation-delay:${i*.3}s" cx="${136+i*24}" cy="150" r="6"/>`).join('')}`,
+ cert:()=>`<rect class="w" x="66" y="36" width="188" height="128" rx="8"/><rect x="76" y="46" width="168" height="108" rx="4" fill="none" stroke="#cddbff" stroke-width="3"/><rect class="b" x="110" y="62" width="100" height="10" rx="5"/><rect class="l" x="96" y="84" width="128" height="7" rx="3.5"/><rect class="l" x="112" y="98" width="96" height="7" rx="3.5"/><path class="b" d="M206 126l-6 30 10-6 6 10 4-32z"/><circle class="b pl" cx="212" cy="126" r="16"/>${sp(60,30)}`,
+ mail:()=>`<g class="rise"><rect class="w" x="114" y="62" width="92" height="70" rx="6"/><rect class="l" x="126" y="76" width="60" height="7" rx="3.5"/><rect class="l" x="126" y="90" width="44" height="7" rx="3.5"/></g><path class="f" d="M90 96h140v70H90z"/><path class="s" d="M90 96l70 42 70-42"/>${sp(76,60)}${sp(246,64,.6)}`,
+ key:()=>`<rect class="f" x="196" y="96" width="56" height="50" rx="8"/><path class="s" d="M208 96V80a16 16 0 0 1 32 0v16" style="stroke-width:5"/><circle class="b" cx="224" cy="118" r="5"/><g class="nod" style="transform-origin:100px 108px"><circle class="w" cx="100" cy="108" r="24"/><circle class="f" cx="100" cy="108" r="8"/><path class="s" d="M124 108h58M166 108v14M178 108v10" style="stroke-width:5"/></g>`,
+ admin:()=>`<rect class="w" x="66" y="34" width="188" height="132" rx="14"/>${[0,1,2].map(i=>`<path class="s" d="M84 ${62+i*30}h92" stroke="#cddbff"/><g class="sl" style="animation-delay:-${i*.9}s"><circle class="b" cx="${92}" cy="${62+i*30}" r="8"/></g>`).join('')}<rect class="f" x="196" y="52" width="40" height="22" rx="11"/><circle class="b blink" cx="224" cy="63" r="7"/>${[0,1,2].map(i=>`<rect class="b grow" style="animation-delay:${i*.3}s" x="${198+i*13}" y="${150-[20,38,28][i]}" width="9" height="${[20,38,28][i]}" rx="2"/>`).join('')}`,
+ robot:()=>`<path class="s" d="M130 46v-16"/><circle class="b pl" cx="130" cy="26" r="6"/><rect class="f" x="86" y="46" width="88" height="76" rx="18"/><circle class="w" cx="112" cy="80" r="11"/><circle class="w" cx="148" cy="80" r="11"/><circle class="b eye" cx="112" cy="80" r="5"/><circle class="b eye" cx="148" cy="80" r="5"/><path class="s" d="M116 104q14 8 28 0"/><path class="f" d="M100 122h60v40h-60z"/><g class="bob"><path class="w" d="M196 52h60a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12h-40l-16 14v-14h-4a12 12 0 0 1-12-12V64a12 12 0 0 1 12-12z"/>${[0,1,2].map(i=>`<circle class="b tw" style="animation-delay:${i*.25}s" cx="${214+i*16}" cy="77" r="5"/>`).join('')}</g>`,
+ store:()=>phoneG+`<g class="bob"><path class="s" d="M160 68v42" style="stroke-width:5"/><path class="s" d="M144 96l16 16 16-16" style="stroke-width:5"/></g><rect class="l" x="138" y="130" width="44" height="8" rx="4"/><rect class="b gx" x="138" y="130" width="44" height="8" rx="4"/>`+sp(90,60)+sp(236,140,.7),
+ rocket:()=>`${[90,130,190,230].map((x,i)=>`<path class="s flow" stroke-dasharray="8 22" style="animation-duration:.6s;animation-delay:${i*.15}s" d="M${x} 40v130" opacity=".3"/>`).join('')}<g class="bob"><path class="w" d="M160 26c22 18 30 50 22 86h-44c-8-36 0-68 22-86z"/><circle class="f" cx="160" cy="66" r="11"/><path class="f" d="M138 96l-16 26h20zM182 96l16 26h-20z"/><path class="b fl" d="M148 114h24l-12 30z"/></g>${sp(70,60)}${sp(256,150,.6)}`,
+ shield:()=>`<g class="pl"><path class="f" d="M160 32l58 20v42c0 38-27 60-58 72-31-12-58-34-58-72V52z"/><path class="s draw" style="--l:80;stroke-width:7" d="M136 100l16 16 32-34"/></g>`,
+ note:()=>`<rect class="w" x="96" y="34" width="128" height="138" rx="10"/>${[0,1,2,3,4].map(i=>`<circle class="b" cx="${114+i*23}" cy="34" r="4"/>`).join('')}${[64,86,108,130].map((y,i)=>`<path class="s draw" style="--l:100;animation-delay:${i*.35}s" d="M112 ${y}h${[92,80,96,60][i]}"/>`).join('')}<g class="nod" style="transform-origin:240px 160px"><path class="f" d="M224 70l12-6 26 54-12 6z"/><path class="b" d="M250 124l12-6 2 14z"/></g>`,
+ q:()=>`<g class="bob"><text x="160" y="140" class="tx" style="font-size:120px" text-anchor="middle" direction="ltr">?</text></g>${sp(96,60)}${sp(232,70,.5)}${sp(220,150,1)}`
+};
+
+/* ---------- الحالة ---------- */
+let a={}, cur=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.a){a=s.a;cur=Math.min(s.cur||0,Q.length)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({a,cur}))}catch(e){}};
+const vis=()=>Q.map((q,i)=>i).filter(i=>!Q[i].when||Q[i].when(a));
+const app=document.getElementById('app');
+if(cur<Q.length&&!vis().includes(cur))cur=vis()[0];
+
+const fmt=q=>{const v=a[q.id],x=(a[q.id+'_x']||'').trim();let s=Array.isArray(v)?v.join('، '):(v||'').trim();if(x)s=s?s+' — '+x:x;return s};
+function progress(){
+  const v=vis(),k=v.indexOf(cur),done=cur>=Q.length;
+  document.getElementById('bar').style.width=(done?100:Math.round(k/v.length*100))+'%';
+  document.getElementById('pos').textContent=done?'انتهى الاستبيان':`سؤال ${k+1} من ${v.length}`;
+  document.getElementById('sec').textContent=done?'':Q[cur].s;
+}
+function next(){const v=vis(),k=v.indexOf(cur);cur=k+1<v.length?v[k+1]:Q.length;render()}
+function prev(){const v=vis(),k=cur>=Q.length?v.length:v.indexOf(cur);if(k>0){cur=v[k-1];render()}}
+
+function setStage(k,lab,anim=true){
+  const st=document.getElementById('stg');if(!st)return;
+  if(anim&&st.dataset.k===k&&st.dataset.l===(lab||''))return;
+  st.dataset.k=k;st.dataset.l=lab||'';
+  st.innerHTML=`<svg class="ill" viewBox="0 0 320 200" direction="ltr" aria-hidden="true"><ellipse cx="160" cy="104" rx="134" ry="88" fill="#eef3ff"/>${(Z[k]||Z.atom)(a)}</svg>${lab?`<span class="cap">${esc(lab)}</span>`:''}`;
+  if(RM)st.querySelector('svg').pauseAnimations?.();
+  if(anim){st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop')}
+}
+
+function render(){
+  save();progress();window.scrollTo(0,0);
+  if(cur>=Q.length)return end();
+  const q=Q[cur],v=a[q.id],one=q.ty==='one',col=q.ty==='color';let body='';
+  const sceneOf=l=>{if(l===IDK)return'q';const o=q.o&&q.o.map(N).find(x=>x.l===l);return col?q.sc:(o&&o.s)||q.sc};
+  const curScene=()=>{const v=a[q.id];if(one&&v)return[sceneOf(v),v];if(Array.isArray(v)&&v.length&&!col)return[sceneOf(v[v.length-1]),v[v.length-1]];return[q.sc,'']};
+  if(q.ty==='text')body=`<input type="text" id="in" aria-labelledby="qt" value="${esc(v||'')}" placeholder="${esc(q.ph||'')}">`;
+  else if(q.ty==='area')body=`<textarea id="in" aria-labelledby="qt">${esc(v||'')}</textarea>`;
+  else{
+    const opts=one?[...q.o,IDK]:q.o;
+    body=`<div class="${col?'colors':''}"><div class="opts ${one?'':'multi'}" id="opts" role="${one?'radiogroup':'group'}" aria-labelledby="qt">${opts.map(o=>{o=N(o);const c=one?v===o.l:has(v,o.l);return `<label class="opt"><input type="${one?'radio':'checkbox'}" name="o" value="${esc(o.l)}"${c?' checked':''}><span>${esc(o.l)}${o.d?`<small>${esc(o.d)}</small>`:''}</span>${col?`<i class="sw8" style="background:${o.s}"></i>`:''}</label>`}).join('')}</div></div>${q.max?`<p class="hint" id="hint">اختر ${q.max} كحد أقصى</p>`:''}${q.more?`<textarea class="x" id="mx" placeholder="${esc(q.mph||'إضافة أخرى')}">${esc(a[q.id+'_x']||'')}</textarea>`:''}`;
+  }
+  const first=vis()[0]===cur;
+  app.innerHTML=`<div class="card"><h1 id="qt">${esc(q.t)}</h1>${q.h?`<p class="help">${esc(q.h)}</p>`:''}<div class="stage" id="stg"></div>${body}
+  <div class="nav">${one?'':`<button type="button" class="btn pri" id="nx">التالي</button>`}${first?'':`<button type="button" class="btn" id="bk">السابق</button>`}<button type="button" class="skip" id="sk">تخطَّ</button></div></div>`;
+  const [k0,l0]=curScene();setStage(k0,l0);
+  const inp=document.getElementById('in');
+  if(inp){inp.focus({preventScroll:true});inp.addEventListener('input',()=>{a[q.id]=inp.value;save();if(q.sc==='name')setStage('name','',false)});if(q.ty==='text')inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();next()}})}
+  const mx=document.getElementById('mx');if(mx)mx.addEventListener('input',()=>{a[q.id+'_x']=mx.value;save()});
+  const box=document.getElementById('opts');
+  if(box){
+    box.querySelectorAll('.opt').forEach(lb=>{const l=lb.querySelector('input').value;lb.addEventListener('mouseenter',()=>{if(!col)setStage(sceneOf(l),l)})});
+    box.addEventListener('mouseleave',()=>{const[k,l]=curScene();setStage(k,l)});
+  }
+  app.querySelectorAll('input[name=o]').forEach(el=>el.addEventListener('change',()=>{
+    if(one){a[q.id]=el.value;save();setStage(sceneOf(el.value),el.value);setTimeout(next,750);return}
+    const ch=[...app.querySelectorAll('input[name=o]:checked')].map(x=>x.value);
+    if(q.max&&ch.length>q.max){el.checked=false;document.getElementById('hint').style.color='#c62828';return}
+    if(q.max)document.getElementById('hint').style.color='';
+    a[q.id]=ch;save();
+    if(col)setStage('palette',ch.join('، '),false);
+    else if(el.checked)setStage(sceneOf(el.value),el.value);
+    else{const[k,l]=curScene();setStage(k,l)}
+  }));
+  document.getElementById('nx')?.addEventListener('click',next);
+  document.getElementById('bk')?.addEventListener('click',prev);
+  document.getElementById('sk').addEventListener('click',next);
+}
+
+function end(){
+  const v=vis().map(i=>Q[i]);
+  let last='',text='استبيان تأسيس موقع الفيزياء\n';
+  const items=v.map(q=>{let h='';if(q.s!==last){last=q.s;h=`<li class="grp">${esc(q.s)}</li>`;text+=`\n■ ${q.s}\n`}text+=`${q.t}\n${fmt(q)||'—'}\n\n`;return h+`<li data-i="${Q.indexOf(q)}" tabindex="0"><b>${esc(q.t)}</b><span>${esc(fmt(q)||'—')}</span></li>`}).join('');
+  app.innerHTML=`<div class="card"><h1>شكراً، انتهى الاستبيان</h1><p class="help">هذه إجاباتك. اضغط على أي سؤال لتعديله.</p><div class="stage" id="stg"></div>
+  <div class="nav"><button type="button" class="btn pri" id="cp">نسخ الإجابات</button><button type="button" class="btn" id="dl">تنزيل كملف</button><button type="button" class="btn" id="bk">السابق</button></div>
+  <ul class="list">${items}</ul>
+  <div class="nav"><button type="button" class="btn" id="rs">مسح الإجابات والبدء من جديد</button></div></div>`;
+  setStage('trophy','');
+  app.querySelectorAll('.list li[data-i]').forEach(li=>{const go=()=>{cur=+li.dataset.i;render()};li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+  document.getElementById('bk').addEventListener('click',prev);
+  document.getElementById('cp').addEventListener('click',e=>{const b=e.target;navigator.clipboard.writeText(text).then(()=>{b.textContent='تم النسخ'},()=>{b.textContent='تعذّر النسخ'})});
+  document.getElementById('dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/plain;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download='استبيان-موقع-الفيزياء.txt';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+  document.getElementById('rs').addEventListener('click',e=>{const b=e.target;if(b.dataset.s){a={};cur=0;render()}else{b.dataset.s=1;b.textContent='اضغط مرة أخرى للتأكيد'}});
+}
+render();
+}
+</script>
+</body>
+</html>
