@@ -7,6 +7,7 @@ TESTED against ffmpeg/ffprobe 6.1.1 (Ubuntu 24.04) with fixtures from tests/make
 Usage:
   python3 qc.py FILE [--profile shot|master|web_16x9|web_9x16|strict_broadcast]
                 [--spec-duration SEC] [--out qc.json] [--report] [--no-flash]
+                [--fps 24] [--allow START-END ...]   # intentional black/freeze intervals
 Exit codes: 0 = pass (warnings allowed), 1 = at least one hard FAIL, 2 = tool error.
 
 Output: JSON (checks[], fails[], warns[], timeline[]) + optional human report (--report).
@@ -164,8 +165,10 @@ def flash_analysis(ys, delta=0.10, dark_max=0.80, window=1.0):
 
 
 # ---------- main QC ----------
-def run_qc(path, profile, spec_duration_s=None, do_flash=True):
-    P = PROFILES[profile]
+def run_qc(path, profile, spec_duration_s=None, do_flash=True, fps=None, allow=()):
+    P = dict(PROFILES[profile])
+    if fps:
+        P["fps"] = fps
     R, timeline = [], []
     pr = probe(path)
     v = next((s for s in pr["streams"] if s["codec_type"] == "video"), None)
@@ -216,9 +219,12 @@ def run_qc(path, profile, spec_duration_s=None, do_flash=True):
         cmd += ["-af", "silencedetect=n=-50dB:d=0.5"]
     rc, out, err = run(cmd + ["-f", "null", "-"])
     ev = parse_detect_logs(err)
-    bl = [b for b in ev["black"] if b["dur"] > P["black_max_s"]]
+    def allowed(st, d):  # event wholly inside an intentional interval (title card on black, fade-out)
+        en = st + (d if d is not None else dur - st)
+        return any(a0 - 0.05 <= st and en <= a1 + 0.05 for a0, a1 in allow)
+    bl = [b for b in ev["black"] if b["dur"] > P["black_max_s"] and not allowed(b["start"], b["dur"])]
     R.append(chk("black_frames", not bl, bl[:5], f"none > {P['black_max_s']}s"))
-    fz = [f for f in ev["freeze"] if (f["dur"] or dur - f["start"]) > P["freeze_max_s"]]
+    fz = [f for f in ev["freeze"] if (f["dur"] or dur - f["start"]) > P["freeze_max_s"] and not allowed(f["start"], f["dur"])]
     R.append(chk("frozen_frames", not fz, fz[:5], f"none > {P['freeze_max_s']}s", "warn",
                  "intentional holds (title cards, animatic stills) are expected - allow-list in spec"))
     timeline += [{"t": b["start"], "type": "black", "dur": b["dur"]} for b in bl]
@@ -268,11 +274,15 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--no-flash", action="store_true")
+    ap.add_argument("--fps", type=float, help="override the profile frame rate (e.g. 24 for a film master)")
+    ap.add_argument("--allow", action="append", default=[], metavar="START-END",
+                    help="seconds interval where black/frozen picture is intentional (repeatable)")
     a = ap.parse_args()
+    allow = [tuple(float(x) for x in r.split("-")) for r in a.allow]
     if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         print("ffmpeg/ffprobe missing", file=sys.stderr); sys.exit(2)
     try:
-        R, tl, pr = run_qc(a.file, a.profile, a.spec_duration, not a.no_flash)
+        R, tl, pr = run_qc(a.file, a.profile, a.spec_duration, not a.no_flash, a.fps, allow)
         ver = run(["ffmpeg", "-version"])[1].splitlines()[0].split()[2]
     except Exception as e:
         print(f"QC error: {e}", file=sys.stderr); sys.exit(2)

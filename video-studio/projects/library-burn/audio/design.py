@@ -128,7 +128,7 @@ t0, t1 = F(185), 10.0
 for i in range(420):
     u = rng.random() ** 0.6
     ts = t0 + u * (t1 - t0)
-    place(fol, knock(rng.uniform(180, 520), rng.uniform(0.01, 0.03), -38 + 14 * u), ts, pan=rng.uniform(-0.9, -0.2))
+    place(fol, knock(rng.uniform(180, 520), rng.uniform(0.01, 0.03), -38 + 11 * u), ts, pan=rng.uniform(-0.9, -0.2))
 # the slide-out: a short wood-on-wood scrape
 n = int(0.4 * SR)
 scr = bp(noise(n), 300, 2500) * (0.5 + 0.5 * np.sin(2 * np.pi * 37 * np.arange(n) / SR)) * np.hanning(n)
@@ -177,13 +177,17 @@ for i in idx:
     n = int(rng.uniform(0.004, 0.02) * SR)
     c = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.002 * SR))
     c = hp(c, 1500) if rng.random() < 0.7 else bp(c, 400, 2500)
-    place(fire, c * db(rng.uniform(-34, -18)), i / SR, pan=rng.uniform(-0.9, 0.9))
+    place(fire, c * db(rng.uniform(-36, -24)), i / SR, pan=rng.uniform(-0.9, 0.9))
 # the boom at the peak (frame 540): sub drop + air
 n = int(3.0 * SR)
 tt = np.arange(n) / SR
-boom = np.sin(2 * np.pi * (55 * np.exp(-tt / 0.6) + 28) * tt) * np.exp(-tt / 0.9)
-boom += lp(rng.standard_normal(n), 400) * np.exp(-tt / 0.25) * 0.6
-place(fire, boom * db(-6), F(540) - 0.02)
+# v001 lesson: a -6 dB pure sub set the whole mix's peak, so the master limiter crushed it by 11 dB.
+# Now: quieter sub + saturated body (harmonics a phone speaker can play) carry the weight, not raw peak.
+sub = np.sin(2 * np.pi * (55 * np.exp(-tt / 0.6) + 28) * tt) * np.exp(-tt / 0.9)
+body = np.tanh(4 * sub) * np.exp(-tt / 0.5)
+air = lp(rng.standard_normal(n), 400) * np.exp(-tt / 0.25)
+boom = sub * 0.55 + body * 0.35 + air * 0.4
+place(fire, boom * db(-13), F(540) - 0.02)
 # S7: ash hiss, very soft, dying
 ash = hp(noise(), 5000) * env([(0, 0), (24.0, 0), (24.3, 1), (30, 0.3), (32, 0)])
 fire += stereo(ash * db(-52))

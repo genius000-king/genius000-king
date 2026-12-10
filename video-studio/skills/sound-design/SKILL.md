@@ -155,6 +155,8 @@ Beat math: at 120 BPM, 1 beat = 0.5 s = 15 frames @30 (12 @24) and one 4/4 bar =
 | Muddy VO | 200–400 Hz build-up | −2.5 dB at 250 Hz |
 | Harsh TTS | sibilance | de-ess 6–8 kHz, −3 dB |
 | Pumping master | single-pass loudnorm | two-pass with `linear=true` |
+| Master lands 1–2 LU under target | `linear=true` silently fell back to dynamic: input LRA above target, or the gain needed would breach TP. Check `normalization_type` in the pass-1 JSON | lower the mix's peak-to-loudness ratio at the source (tame the one peak that sets it), then measured gain + 4x-oversampled limiter; re-measure the encoded file [T: library-burn] |
+| Limiter flattens the climax | one sound (a pure sub boom) sets the whole mix's peak | drop it 6–7 dB and add saturated harmonics so small speakers still feel it; measure gain reduction per 100 ms window, keep ≤ ~6 dB [T] |
 | TP overs after AAC | codec overshoot | TP −1.5 before encode; re-measure |
 | Same whoosh every cut | SFX fatigue | rotate ≥ 4 variants; cap density |
 | Late hits | onset anchored instead of peak | anchor `peak` with `peak_ms` in cues.json |

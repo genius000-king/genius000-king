@@ -27,20 +27,27 @@ ffmpeg -v error -y -loop 1 -framerate 24 -t 2 -i "$HERE/title.png" \
 printf "file '%s'\nfile '%s'\n" "$W/picture_graded.mp4" "$W/title.mp4" > "$W/concat.txt"
 ffmpeg -v error -y -f concat -safe 0 -i "$W/concat.txt" -c copy "$W/picture_full.mp4"
 
-# 4. audio: synthesised design -> premix -> master at -14 LUFS / -1 dBTP (measured, two-pass loudnorm)
+# 4. audio: synthesised design -> premix -> master at -14 LUFS / <= -1.5 dBTP, measured.
+# loudnorm cannot stay linear on this mix (peak-to-loudness ~19 dB) and its dynamic mode undershoots a 32 s file
+# (v001 measured -15.8). So: measured gain + 4x-oversampled peak limiter at -2.5 dBFS (AAC adds ~0.7 dB of
+# overshoot: -1.2 dBTP in the wav became -0.5 in the mp4), then one corrective pass.
 python3 -I "$P/audio/design.py" "$W/audio"
 PRE=$W/audio/premix.wav
-J=$(ffmpeg -hide_banner -i "$PRE" -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/{/,/}/p')
-gv() { echo "$J" | python3 -c "import json,sys;print(json.load(sys.stdin)['$1'])"; }
-ffmpeg -v error -y -i "$PRE" -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(gv input_i):measured_TP=$(gv input_tp):measured_LRA=$(gv input_lra):measured_thresh=$(gv input_thresh):offset=$(gv target_offset):linear=true,aresample=48000" \
-  -c:a pcm_s24le "$W/audio_master.wav"
+lufs() { ffmpeg -hide_banner -nostats -i "$1" -af ebur128=peak=true -f null - 2>&1 | awk '/Summary/{s=1} s&&/ I:/{i=$2} s&&/Peak:/{p=$2} END{print i, p}'; }
+master() { ffmpeg -v error -y -i "$PRE" -af "volume=${1}dB,aresample=192000,alimiter=limit=0.75:level=false:attack=3:release=120:asc=1,aresample=48000" -c:a pcm_s24le "$W/audio_master.wav"; }
+read I0 _ < <(lufs "$PRE")
+G=$(python3 -c "print(round(-14-($I0)+0.3,2))"); master "$G"
+read I1 TP1 < <(lufs "$W/audio_master.wav")
+G=$(python3 -c "print(round($G+(-14-($I1)),2))"); master "$G"
+read I2 TP2 < <(lufs "$W/audio_master.wav")
+echo "audio master: premix I=$I0 -> gain ${G} dB -> I=$I2 LUFS, TP=$TP2 dBTP"
 
 # 5. master
 ffmpeg -v error -y -i "$W/picture_full.mp4" -i "$W/audio_master.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k \
   -shortest -movflags +faststart "$R/ma_tabaqqa_16x9_$V.mp4"
 # 6. social 9:16: the 16:9 frame centred over a blurred, enlarged copy of itself (no fake reframing)
 ffmpeg -v error -y -i "$R/ma_tabaqqa_16x9_$V.mp4" -filter_complex \
-  "[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=40,eq=brightness=-0.12[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p" \
+  "[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=40,eq=brightness=-0.12[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p" \
   -c:v libx264 -crf 18 -preset slow -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a copy -movflags +faststart \
   "$R/ma_tabaqqa_9x16_$V.mp4"
 echo "DONE $R"

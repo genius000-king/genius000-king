@@ -22,7 +22,7 @@ description: Technical and creative quality control of video shots, cuts and mas
   - `review/notes_<stage>_vNNN.json` — director notes.
 
 ## Procedure
-1. **Deterministic first.** Run `python3 tools/qc/qc.py FILE --profile <shot|master|web_16x9|web_9x16|strict_broadcast> [--spec-duration S] --out qc.json --report`. Exit codes: 0 pass, 1 hard fail, 2 tool error. A hard fail stops here. The LLM never overrules a failed technical gate. (→ 15§1 r5) [T]
+1. **Deterministic first.** Run `python3 tools/qc/qc.py FILE --profile <shot|master|web_16x9|web_9x16|strict_broadcast> [--spec-duration S] --out qc.json --report`. Add `--fps 24` for a film-rate master (profiles assume 30) and `--allow START-END` for intentional black/frozen picture (a title card on black, a fade-out); every allowed interval must be named in the review notes. Exit codes: 0 pass, 1 hard fail, 2 tool error. A hard fail stops here. The LLM never overrules a failed technical gate. (→ 15§1 r5) [T]
 2. **Sample frames.**
    - `contact_sheet.py sheet` for every shot (default 3×4 at 1536 px with timecodes).
    - `pairs` around every cut (frames −2…+2).
@@ -57,7 +57,7 @@ description: Technical and creative quality control of video shots, cuts and mas
 | Color tags | bt709 ×3, tv range | yes |
 | Audio | 48 kHz stereo, AAC-LC or PCM | yes |
 | Integrated loudness | web −14 ±1 LUFS; broadcast −23 ±0.5 | yes |
-| True peak | ≤ −1.0 dBTP (web); ≤ −2.0 conservative | yes |
+| True peak | ≤ −1.0 dBTP (web); ≤ −2.0 conservative. Measure the **encoded** file: AAC added ~0.7 dB of overshoot in library-burn (−1.2 wav → −0.5 mp4) [T] | yes |
 | Black frames | any > 0.1 s not in the spec | yes |
 | Freeze | > 0.5 s outside allow-listed holds | warn |
 | Silence | > 1.0 s at −50 dB inside the programme | warn |
