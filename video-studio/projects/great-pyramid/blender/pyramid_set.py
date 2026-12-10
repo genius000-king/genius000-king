@@ -51,7 +51,7 @@ def tex(name, kind):
     return f"{TEX}/{name}/{name}/{name}_{kind}_2k.jpg"
 
 
-def haze_compositor(color=(0.80, 0.76, 0.70), amount=0.38, start=150.0, depth=3000.0):
+def haze_compositor(color=(0.86, 0.72, 0.56), amount=0.24, start=200.0, depth=5000.0):
     """Atmospheric perspective from the mist pass (cheap: no volume)."""
     s = bpy.context.scene
     bpy.context.view_layer.use_pass_mist = True
@@ -97,7 +97,7 @@ def mat_limestone(name="Limestone", tint=(1.0, 1.0, 1.0), row=None, brick_w=1.45
         for k, v in (("Scale", 1.0), ("Mortar Size", 0.05), ("Mortar Smooth", 0.85), ("Bias", 0.0), ("Brick Width", brick_w), ("Row Height", row)):
             br.inputs[k].default_value = v
         br.inputs["Color1"].default_value = (0.80, 0.74, 0.66, 1); br.inputs["Color2"].default_value = (1.05, 0.98, 0.90, 1)
-        br.inputs["Mortar"].default_value = (0.16, 0.12, 0.09, 1)
+        br.inputs["Mortar"].default_value = (0.42, 0.35, 0.27, 1)
         L.new(comb.outputs[0], br.inputs["Vector"])
         mul = node(nt, "ShaderNodeMix", (-300, 300), data_type="RGBA", blend_type="MULTIPLY"); mul.inputs[0].default_value = 1.0
         L.new(col, mul.inputs[6]); L.new(br.outputs["Color"], mul.inputs[7]); col = mul.outputs[2]
@@ -153,7 +153,9 @@ def mat_sand():
     L.new(big.outputs["Fac"], ramp.inputs[0])
     mx = node(nt, "ShaderNodeMix", (-200, 300), data_type="RGBA", blend_type="MULTIPLY"); mx.inputs[0].default_value = 1.0
     L.new(dif.outputs["Color"], mx.inputs[6]); L.new(ramp.outputs[0], mx.inputs[7])
-    L.new(mx.outputs[2], bsdf.inputs["Base Color"])
+    hs = node(nt, "ShaderNodeHueSaturation", (0, 300)); hs.inputs["Hue"].default_value = 0.53
+    hs.inputs["Saturation"].default_value = 0.95; hs.inputs["Value"].default_value = 1.05
+    L.new(mx.outputs[2], hs.inputs["Color"]); L.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.97
     return m
 
@@ -173,21 +175,34 @@ def mat_granite():
     return m
 
 
-def mat_glow(name, color, strength_prop="glow", alpha_ghost=False):
-    """Emission driven by the object custom property (0..1) via an Attribute OBJECT node."""
+def mat_glow(name, color, strength_prop="glow", alpha=1.0, mult=2.2, dashed=False):
+    """Emission driven by the object custom property (0..1) via an Attribute OBJECT node.
+    visibility = clamp(glow * alpha); dashed=True cuts the surface into ~0.7 m dashes (hypothesis legend)."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; L = nt.links; nt.nodes.clear()
     out = node(nt, "ShaderNodeOutputMaterial", (600, 0))
     attr = node(nt, "ShaderNodeAttribute", (-600, 0), attribute_type="OBJECT", attribute_name=strength_prop)
     em = node(nt, "ShaderNodeEmission", (0, 100)); em.inputs["Color"].default_value = (*color, 1)
-    mul = node(nt, "ShaderNodeMath", (-300, 100), operation="MULTIPLY"); mul.inputs[1].default_value = 2.2 if not alpha_ghost else 1.6
+    mul = node(nt, "ShaderNodeMath", (-300, 100), operation="MULTIPLY"); mul.inputs[1].default_value = mult
     L.new(attr.outputs["Fac"], mul.inputs[0]); L.new(mul.outputs[0], em.inputs["Strength"])
     tr = node(nt, "ShaderNodeBsdfTransparent", (0, -100))
     mix = node(nt, "ShaderNodeMixShader", (300, 0))
-    # visibility = glow (0 -> fully transparent); ghosts stay half transparent
-    vis = node(nt, "ShaderNodeMath", (-300, -100), operation="MULTIPLY"); vis.inputs[1].default_value = 0.45 if alpha_ghost else 1.0
+    vis = node(nt, "ShaderNodeMath", (-300, -100), operation="MULTIPLY"); vis.inputs[1].default_value = alpha
     L.new(attr.outputs["Fac"], vis.inputs[0])
-    clamp = node(nt, "ShaderNodeClamp", (-100, -100)); L.new(vis.outputs[0], clamp.inputs[0])
+    v = vis.outputs[0]
+    if dashed:
+        geo = node(nt, "ShaderNodeNewGeometry", (-900, -300))
+        sep = node(nt, "ShaderNodeSeparateXYZ", (-750, -300)); L.new(geo.outputs["Position"], sep.inputs[0])
+        a1 = node(nt, "ShaderNodeMath", (-600, -300), operation="ADD"); L.new(sep.outputs[0], a1.inputs[0]); L.new(sep.outputs[1], a1.inputs[1])
+        a2 = node(nt, "ShaderNodeMath", (-450, -300), operation="ADD"); L.new(a1.outputs[0], a2.inputs[0]); L.new(sep.outputs[2], a2.inputs[1])
+        sn = node(nt, "ShaderNodeMath", (-300, -300), operation="SINE"); 
+        sc = node(nt, "ShaderNodeMath", (-450, -450), operation="MULTIPLY"); sc.inputs[1].default_value = 4.5
+        L.new(a2.outputs[0], sc.inputs[0]); L.new(sc.outputs[0], sn.inputs[0])
+        gt = node(nt, "ShaderNodeMath", (-150, -300), operation="GREATER_THAN"); gt.inputs[1].default_value = -0.2
+        L.new(sn.outputs[0], gt.inputs[0])
+        dm = node(nt, "ShaderNodeMath", (-50, -200), operation="MULTIPLY"); L.new(v, dm.inputs[0]); L.new(gt.outputs[0], dm.inputs[1])
+        v = dm.outputs[0]
+    clamp = node(nt, "ShaderNodeClamp", (100, -100)); L.new(v, clamp.inputs[0])
     L.new(clamp.outputs[0], mix.inputs[0]); L.new(tr.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], out.inputs["Surface"])
     return m
@@ -279,9 +294,11 @@ def build():
     scene = bpy.context.scene
     G = {"tiers_w": [], "tiers_e": [], "glows": {}, "ghosts": {}, "voids": [], "figures": []}
     M = G["mats"] = {"lime": mat_limestone(), "bed": mat_bedrock(), "sand": mat_sand(), "granite": mat_granite(),
-                     "glow": mat_glow("GlowBlue", EGYPT_BLUE), "ghost": mat_glow("GhostAmber", AMBER, alpha_ghost=True),
-                     "clay": mat_clay(), "lime_other": mat_limestone("LimestoneOther", tint=(1.02, 0.98, 0.92), brick_w=1.6),
-                     "block": mat_limestone("HeroStone", joints=False, scale=0.8)}
+                     "glow": mat_glow("GlowBlue", EGYPT_BLUE, alpha=0.2, mult=1.3), "glow_edge": mat_glow("GlowEdge", (0.05, 0.28, 1.0), mult=5.0),
+                     "ghost": mat_glow("GhostAmber", AMBER, alpha=0.16, mult=1.0), "ghost_edge": mat_glow("GhostEdge", AMBER, mult=4.0, dashed=True),
+                     "clay": mat_clay(c=(0.42, 0.24, 0.14)), "lime_other": mat_limestone("LimestoneOther", tint=(1.02, 0.98, 0.92), brick_w=1.6),
+                     "block": mat_limestone("HeroStone", joints=False, scale=0.8),
+                     "cut": mat_limestone("CutStone", tint=(1.06, 1.0, 0.92), joints=False, scale=0.3)}
 
     # ---------------- voids (carving cutters) in a hidden collection
     vc = bpy.data.collections.new("Voids"); scene.collection.children.link(vc)
@@ -328,13 +345,25 @@ def build():
         gc = Vector(c) + Vector((-s[0] / 4 - 0.03, 0, 0))
         mat = M["glow"] if cert == "known" else M["ghost"]
         go = oriented_box(("G_" if cert == "known" else "H_") + nm, gc, gs, p, mat=mat, coll=gl)
+        go.data.transform(Matrix.Diagonal((*gs, 1.0))); go.scale = (1, 1, 1)   # true-size mesh: even edge widths
         go["glow"] = 0.0
         go.visible_shadow = False
+        go.data.materials.append(M["glow_edge"] if cert == "known" else M["ghost_edge"])
         (G["glows"] if cert == "known" else G["ghosts"])[nm] = go
-        if cert == "ghost":                  # edge outline for the ghosts
-            wf = go.modifiers.new("edges", "WIREFRAME"); wf.thickness = 0.12; wf.use_replace = False
+        # light-line edges (slot 1) over a faint fill (slot 0); thickness in object space -> divide by scale
+        if nm.startswith("gallery_") and nm not in ("gallery_0", "gallery_6"):
+            continue                          # corbel steps: fill only, outline on the outer/top course (less stripe noise)
+        wf = go.modifiers.new("edges", "WIREFRAME"); wf.use_replace = False; wf.material_offset = 1
+        wf.thickness = 0.04 if min(gs) < 1.5 else 0.08
 
     # ---------------- Khufu tiers, carved
+    def mark_cut(o, mat):
+        """Faces on the section plane x = 0 get a joint-less 'sawn' stone: a cutaway reads as solid, not as graph paper."""
+        o.data.materials.append(mat); idx = len(o.data.materials) - 1
+        for poly in o.data.polygons:
+            if abs(poly.normal.x) > 0.99 and abs(poly.center.x) < 0.02:
+                poly.material_index = idx
+
     def carve(o):
         mod = o.modifiers.new("carve", "BOOLEAN"); mod.operation = "DIFFERENCE"
         mod.operand_type = "COLLECTION"; mod.collection = vc; mod.solver = "EXACT"
@@ -345,7 +374,7 @@ def build():
         k0 = int(round(TIER_Z[t] / H_COURSE)); k1 = min(N_COURSES, int(round(TIER_Z[t + 1] / H_COURSE)))
         for side, lst in ((-1, G["tiers_w"]), (1, G["tiers_e"])):
             o = stepped_half(f"Khufu_{'W' if side < 0 else 'E'}{t}", k0, k1, side, mat=M["lime"])
-            carve(o); lst.append(o)
+            carve(o); mark_cut(o, M["cut"]); lst.append(o)
     # granite chamber lining: granite blocks in the section around the King's chamber (visible on the cut)
     gr = oriented_box("KingGranite", Vector((-2.7975, -11.0, 53.0)), (5.605, 7.6, 21.0), 0.0, mat=M["granite"])
     m = gr.modifiers.new("carve", "BOOLEAN"); m.operation = "DIFFERENCE"; m.operand_type = "COLLECTION"; m.collection = vc; m.solver = "EXACT"
@@ -360,7 +389,7 @@ def build():
     for i in range(4):
         bm.faces.new((vs[i], vs[(i + 1) % 4], top))
     me = bpy.data.meshes.new("Cap"); bm.to_mesh(me); bm.free()
-    cap = bpy.data.objects.new("GhostCap", me); link(cap); me.materials.append(M["ghost"]); cap["glow"] = 0.0
+    cap = bpy.data.objects.new("GhostCap", me); link(cap); me.materials.append(M["ghost_edge"]); cap["glow"] = 0.0
     wf = cap.modifiers.new("edges", "WIREFRAME"); wf.thickness = 0.35; wf.use_replace = True
     G["cap"] = cap
     # entrance chevrons (two leaning slabs above the descending passage)
@@ -441,7 +470,8 @@ def build():
             o = bpy.data.objects.new(f"{name}_{nm}", me); link(o); me.materials.append(M["clay"])
             o.scale = size; o.location = (x, 0, z); o.rotation_euler = (0, math.radians(tilt), 0); o.parent = body
             if kind != "sphere":
-                bev = o.modifiers.new("b", "BEVEL"); bev.width = 0.06; bev.segments = 5; bev.limit_method = "ANGLE"
+                bev = o.modifiers.new("b", "BEVEL"); bev.width = 0.08; bev.segments = 2; bev.limit_method = "ANGLE"
+                sd = o.modifiers.new("s", "SUBSURF"); sd.levels = sd.render_levels = 2
             return o
         part("legL", "cyl", (0.13, 0.15, 0.86), 0.45, x=-0.08)
         part("legR", "cyl", (0.13, 0.15, 0.86), 0.45, x=0.08)
@@ -467,7 +497,7 @@ def build():
     for o in vc.objects:
         o.hide_viewport = True
     # ---------------- light
-    sky, sun = sb.world_sky(sun_elevation=13.0, sun_rotation=38.0, strength=0.10, sun_lamp_strength=4.6, sun_angle=0.55)
+    sky, sun = sb.world_sky(sun_elevation=14.0, sun_rotation=-28.0, strength=0.14, sun_lamp_strength=4.8, sun_angle=0.55)
     sun.data.color = sb.kelvin_rgb(4300)
     G["sun"], G["sky"] = sun, sky
     G["haze"] = haze_compositor()

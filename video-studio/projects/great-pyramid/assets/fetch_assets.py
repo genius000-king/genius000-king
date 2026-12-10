@@ -5,7 +5,7 @@ import hashlib, json, os, sys, urllib.request
 UA = {"User-Agent": "video-studio-asset-fetch/1.0"}
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-TEXTURES = ["large_sandstone_blocks", "old_sandstone_02", "sandy_gravel_02", "cliff_side", "aerial_sand"]
+TEXTURES = ["large_sandstone_blocks", "old_sandstone_02", "sandy_gravel_02", "cliff_side", "aerial_sand", "sand_01", "rough_wood"]
 MODELS = {  # id: resolution
     "namaqualand_boulder_02": "2k", "namaqualand_boulder_04": "1k", "namaqualand_rocks_01": "1k",
     "namaqualand_stones_01": "2k", "sand_rocks_small_01": "1k", "dead_tree_trunk": "1k",
