@@ -10,7 +10,15 @@ Director's notes that shaped v2 (from reviewing v1 frames):
   * Polished parquet roughness map read as wet -> rough_range remap.
   * Composition: subject on a third, light source in frame, lower camera (seated eye-line ~1.0 m).
 
-Run:  python reading_nook.py --out OUT_DIR [--preview] [--frames]
+v4 (from reviewing v3 at 50% / 64 spp):
+  * Upper 60% of the wide was empty plaster -> a framed picture on the back wall carries the eye.
+  * Window showed a black band (sky texture has no ground) -> exterior ground plane + a tree outside
+    that breaks the sun into dappled patches on the floor (motivated texture in the key).
+  * The chair told no story -> throw pillow resting on the seat (ray-cast placement) and a rug.
+  * Noise on walls at 64 spp -> finals at 100% / 160+ spp with OIDN (preview only for layout).
+  * Coverage instead of one angle: --shot wide | medium | insert | window.
+
+Run:  python reading_nook.py --out OUT_DIR [--preview] [--samples N] [--percent P] [--shot wide,medium,insert,window] [--frames]
 """
 import os
 import sys
@@ -20,6 +28,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
 import polyhaven as ph  # noqa: E402
 import studio_bpy as S  # noqa: E402
 
@@ -87,6 +96,41 @@ S.place_on_surface(vase, stand_meshes, offset=(-0.12, 0.0), max_footprint=0.3)
 books = S.import_gltf(ph.get_model("decorative_book_set_01", CACHE, "1k", "gltf"), name="books")[0]
 S.place_on_surface(books, stand_meshes, offset=(0.1, 0.0), max_footprint=0.65)
 
+# v4: rug under the chair (patterned fabric breaks the parquet), pillow on the seat, picture on the wall
+rug_mat = S.pbr_from_maps("Rug", ph.get_texture("quatrefoil_jacquard_fabric", CACHE, "2k"), scale=1.5,
+                          rough_range=(0.75, 0.95), normal_strength=0.6)
+S.tint(rug_mat, hue=0.98, saturation=0.4, value=0.55)   # red -> muted teal: complement of the gold key
+rug = S.box("Rug", (2.0, 1.4, 0.012), (0.15, 1.45, 0.006), bevel=0.004, mat=rug_mat)
+rug.rotation_euler[2] = 0.436   # follow the chair's 25 deg turn
+chair_meshes = [o for o in S.group_objects(chair) if o.type == "MESH"]
+cmn, cmx = S.world_bbox(chair_meshes)
+pillow = asset("throw_pillows_01", (0, 0, 0), rot=200)
+pkids = S.group_objects(pillow)
+pmn, pmx = S.world_bbox(pkids)
+if max(pmx.x - pmn.x, pmx.y - pmn.y) > 0.5:      # the set may hold several pillows: keep it seat-sized
+    pillow.scale *= 0.5 / max(pmx.x - pmn.x, pmx.y - pmn.y)
+seat_x, seat_y = (cmn.x + cmx.x) / 2 - 0.12, (cmn.y + cmx.y) / 2 - 0.18   # toward the seat front
+S.rest_on(pillow, seat_x, seat_y, from_z=cmx.z - 0.25)
+frame = asset(argv[argv.index("--frame-asset") + 1] if "--frame-asset" in argv else "fancy_picture_frame_01",
+              (0, 0, 0), rot=0)
+frame.scale = (1.5, 1.5, 1.5)            # v4 test: 1.0 read as a postage stamp on a 6 m wall
+bpy.context.view_layer.update()
+fk = S.group_objects(frame)
+fmn, fmx = S.world_bbox(fk)
+frame.location = (-0.85, 2.65 - (fmx.y - fmn.y) / 2 - 0.005, 0)
+S.drop_to_floor(frame, fk, 1.25)          # bottom edge 1.25 m: centre near eye-line
+
+# v4: exterior so the window is a place, not a void; tree breaks the sun into dappled light
+grass = S.principled("Ground", base=(0.16, 0.2, 0.09), roughness=0.95, rough_variation=0.1)
+S.plane("Exterior", (60, 60), (-33.2, 0.9, -0.3), grass)
+# Put the trunk BESIDE the sun ray through the window (not in it) so only the canopy edge cuts the beam.
+_sv = S.sun_vector(16, 195)
+_h = Vector((_sv.x, _sv.y, 0)).normalized()
+_side = Vector((-_h.y, _h.x, 0))
+_toff = _arg("--tree-offset", -3.0)   # -3: canopy reads through the window in the reverse shot
+_tp = Vector((-3.1, 0.9, 0)) + _h * 6.5 + _side * _toff
+asset("island_tree_01", (_tp.x, _tp.y, -0.3), rot=60, scale=1.0)
+
 # sheer curtain beside the window: thin translucent fabric diffuses the sun and adds a depth layer
 curtain_mat = S.principled("Sheer", base=(0.95, 0.92, 0.86), roughness=0.8, sheen=0.5, rough_variation=0.0)
 cp = curtain_mat.node_tree.nodes["Principled BSDF"]
@@ -113,25 +157,42 @@ S.world_sky(sun_elevation=16, sun_rotation=195, strength=1.0, sun_lamp_strength=
 S.volume_box(location=(0, -0.35, 1.5), size=(5.9, 6.1, 2.95), density=0.02, anisotropy=0.65)
 S.point_light("LanternGlow", (-0.6, 1.95, 0.22), energy=6, radius=0.03, kelvin=1900)
 
-# ---------- camera: 40mm, seated eye-line, subject on right third, window light in frame
+# ---------- cameras: coverage. wide = 40mm seated eye-line with the push-in; others are stills for G4
 focus = bpy.data.objects.new("FocusTarget", None)
 scene.collection.objects.link(focus)
 focus.location = (0.35, 1.5, 0.7)
-cam = S.camera("Cam", lens=40, location=(2.0, -2.2, 1.05), target=(-0.1, 1.4, 0.95), fstop=2.8, focus=focus)
+SHOTS = {  # name: (lens mm, location, target, f-stop, focus point)
+    "wide":   (40, (2.0, -2.2, 1.05), (-0.1, 1.4, 0.9), 2.8, (0.35, 1.5, 0.7)),
+    "medium": (55, (1.55, -0.35, 0.95), (0.25, 1.6, 0.62), 2.0, (0.3, 1.5, 0.6)),
+    "insert": (50, (-0.05, 0.9, 0.24), (-0.6, 1.95, 0.16), 2.0, (-0.6, 1.95, 0.2)),
+    "window": (28, (1.1, 2.25, 1.15), (-3.0, 0.6, 1.2), 4.0, (-2.8, 1.2, 1.4)),   # reverse, against the light
+}
+shot_list = argv[argv.index("--shot") + 1].split(",") if "--shot" in argv else ["wide"]
+cam = S.camera("Cam", lens=40, location=SHOTS["wide"][1], target=SHOTS["wide"][2], fstop=2.8, focus=focus)
 aim = bpy.data.objects.new("CamAim", None)
 scene.collection.objects.link(aim)
-aim.location = (-0.1, 1.4, 0.95)
-S.animate_move(cam, [(1, (2.0, -2.2, 1.05)), (96, (1.6, -1.55, 1.0))], target=aim)
-S.handheld(cam, strength=0.002, scale=30)
+aim.location = SHOTS["wide"][2]
+
+def set_shot(name):
+    lens, loc, tgt, fstop, fpt = SHOTS[name]
+    cam.data.lens, cam.data.dof.aperture_fstop = lens, fstop
+    cam.location, aim.location, focus.location = loc, tgt, fpt
+    S.look_at(cam, tgt)
 
 S.enable_ai_passes()
 print("SCENE_REPORT", S.scene_report())
 
 if "--frames" in argv:
+    S.animate_move(cam, [(1, (2.0, -2.2, 1.05)), (96, (1.6, -1.55, 1.0))], target=aim)
+    S.handheld(cam, strength=0.002, scale=30)
     step = int(argv[argv.index("--step") + 1]) if "--step" in argv else 1
     S.render_frames(os.path.join(OUT, "frames"), 1, 96, step=step)
 else:
-    for f in (1, 96):
-        S.render_still(os.path.join(OUT, f"nook_v4_f{f:03d}.png"), frame=f)
+    import time
+    for name in shot_list:
+        set_shot(name)
+        t0 = time.time()
+        S.render_still(os.path.join(OUT, f"nook_v4_{name}.png"), frame=1)
+        print("RENDER_TIME", name, round(time.time() - t0, 1), "s", flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "reading_nook.blend"))
 print("DONE", OUT)

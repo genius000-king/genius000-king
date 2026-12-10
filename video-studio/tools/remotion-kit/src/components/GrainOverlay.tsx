@@ -1,5 +1,5 @@
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {grade} from '../lib/tokens';
+import {useTheme} from '../lib/theme';
 
 /**
  * Animated per-frame film grain. Pure function of the frame number:
@@ -8,8 +8,12 @@ import {grade} from '../lib/tokens';
  */
 export const GrainOverlay: React.FC<{
   opacity?: number; frequency?: number; cycle?: number; blend?: 'overlay' | 'soft-light' | 'multiply';
-}> = ({opacity = grade.grainOpacity, frequency = grade.grainFrequency, cycle = 24, blend = 'overlay'}) => {
+}> = ({opacity: opacityProp, frequency: freqProp, cycle = 24, blend = 'overlay'}) => {
   const frame = useCurrentFrame();
+  const t = useTheme();
+  const opacity = opacityProp ?? t.grade.grainOpacity;
+  const frequency = freqProp ?? t.grade.grainFrequency;
+  if (opacity <= 0) return null;
   const seed = frame % cycle;
   return (
     <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: blend, opacity}}>

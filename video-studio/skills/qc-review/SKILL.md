@@ -105,7 +105,10 @@ The categories are composition, legibility, text_accuracy, on_model, continuity,
 | Baked-in bars | `cropdetect` (in qc.py) | [T] |
 
 ## Quality gate (stage-gate checklist)
-Copy it from research/15 §6B.4 (Gates 0–9). The director's G0–G8 in `studio-director` maps onto it. Human taste gates: brief, style frames, animatic/picture lock, final. (→ 15§1 r11)
+- [ ] G2/G4 design frames: `design_audit.py` hard checks pass (contrast ≥ 4.5 body / ≥ 3 large, all text boxes inside x 60–920, y 250–1440 on 9:16). Advisory results (palette share, type scale, squint rank) are written in the notes. [T]
+- [ ] Motion renders: the theme is not `draft` (grey) unless the user approved a grey identity.
+
+Copy the rest from research/15 §6B.4 (Gates 0–9). The director's G0–G8 in `studio-director` maps onto it. Human taste gates: brief, style frames, animatic/picture lock, final. (→ 15§1 r11)
 
 ## Failure modes → fixes
 | Symptom | Cause | Fix |
@@ -120,6 +123,7 @@ Copy it from research/15 §6B.4 (Gates 0–9). The director's G0–G8 in `studio
 ## Tools & commands
 - `python3 tools/qc/qc.py FILE --profile web_16x9 --report --out qc.json` [T]
 - `python3 tools/qc/contact_sheet.py sheet|pairs|shots|crop VIDEO OUTDIR [--every N] [--threshold 0.4] [--crop-at T --crop x,y,w,h]` [T]
+- Design audit of a still: `python3 -I tools/qc/design_audit.py FRAME.png audit.json --out audit.report.json [--strict]` (spec format in the file header; exit 1 = a hard check failed) [T]
 - Self-test after any ffmpeg upgrade: `python3 tools/qc/tests/run_tests.py` (≈ 2 min, 10 fixtures) [T]
 - Loudness by hand: `ffmpeg -i f -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'`
 

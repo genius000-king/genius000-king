@@ -20,7 +20,7 @@ export const LightSweep: React.FC<{start?: number; dur?: number; angle?: number;
 };
 
 /** Warm light leak flash, intended for <TransitionSeries.Overlay> at a cut. */
-export const LightLeak: React.FC<{dur?: number; color?: string; from?: number}> = ({dur = 26, color = '#ff9a4d', from = 0}) => {
+export const LightLeak: React.FC<{dur?: number; color?: string; tail?: string; from?: number}> = ({dur = 26, color = '#ff9a4d', tail = 'rgba(255,60,130,.55)', from = 0}) => {
   const f = useCurrentFrame() - from;
   const p = interpolate(f, [0, dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const a = Math.sin(p * Math.PI);
@@ -28,7 +28,7 @@ export const LightLeak: React.FC<{dur?: number; color?: string; from?: number}> 
   return (
     <AbsoluteFill style={{
       mixBlendMode: 'screen', pointerEvents: 'none', opacity: a * 0.9, filter: 'blur(30px)',
-      background: `radial-gradient(55% 95% at ${x}% 40%, ${color} 0%, rgba(255,60,130,.55) 38%, transparent 72%)`,
+      background: `radial-gradient(55% 95% at ${x}% 40%, ${color} 0%, ${tail} 38%, transparent 72%)`,
     }} />
   );
 };

@@ -2,7 +2,8 @@ import {useMemo} from 'react';
 import {AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {noise2D} from '@remotion/noise';
 import {Backdrop, CameraRig, CounterNumber, KineticTitle, hasArabic, Layer, LightSweep, LowerThird, MotionBlur} from './components';
-import {color, dur, ease, font, spr} from './lib/tokens';
+import {dur, ease, spr} from './lib/tokens';
+import {alpha, mix, useTheme} from './lib/theme';
 import {useUnit} from './lib/useUnit';
 import type {SceneSpec} from './lib/schema';
 
@@ -12,10 +13,11 @@ const Kicker: React.FC<{text: string; start?: number}> = ({text, start = 0}) => 
   const p = interpolate(f, [0, 22], [0, 1], {easing: ease.outExpo, extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   // Arabic kicker: Arabic face, NO tracking (letter-spacing breaks joins, 14§5.5), RTL, line mirrored.
   const ar = hasArabic(text);
+  const {color, font} = useTheme();
   return (
     <div dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'en'} style={{display: 'flex', alignItems: 'center', gap: 18 * u, opacity: p, transform: `translateY(${(1 - p) * 14 * u}px)`,
-      fontFamily: ar ? font.arabic : font.latin, fontWeight: ar ? 600 : 500, fontSize: (ar ? 30 : 24) * u, letterSpacing: ar ? 0 : '0.32em', color: color.cyan}}>
-      <span style={{width: 56 * u * p, height: 2 * u, background: `linear-gradient(${ar ? 270 : 90}deg, ${color.cyan}, transparent)`}} />
+      fontFamily: ar ? font.arabic : font.latin, fontWeight: ar ? 600 : 500, fontSize: (ar ? 30 : 24) * u, letterSpacing: ar ? 0 : '0.32em', color: color.accent}}>
+      <span style={{width: 56 * u * p, height: 2 * u, background: `linear-gradient(${ar ? 270 : 90}deg, ${color.accent}, transparent)`}} />
       {text}
     </div>
   );
@@ -95,24 +97,25 @@ export const ParallaxScene: React.FC<{scene: SceneSpec; rtl: boolean}> = ({scene
   const f = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
   const cardP = spring({frame: f - 16, fps: 30, config: spr.smooth});
+  const {color} = useTheme();
   return (
     <AbsoluteFill style={{background: color.bg}}>
       <MotionBlur samples={8} shutterAngle={180}>
-        <CameraRig from={{x: -140 * u, dolly: -60, rotY: -2.5}} to={{x: 140 * u, dolly: 140, rotY: 2.5}} durationInFrames={durationInFrames} handheld={1.6} perspective={1100}>
+        <CameraRig from={{x: -(portrait ? 36 : 140) * u, dolly: -60, rotY: portrait ? -1 : -2.5}} to={{x: (portrait ? 36 : 140) * u, dolly: 140, rotY: portrait ? 1 : 2.5}} /* 9:16: ±140u pushed the card past x=0 (T: theme canaries) */ durationInFrames={durationInFrames} handheld={1.6} perspective={1100}>
           <Layer depth={900} bleed={0.5} fog={0.7}>
-            <AbsoluteFill style={{background: `linear-gradient(180deg, #1b1250 0%, #5a2a8f 38%, #ff6a8d 68%, #ffb27a 100%)`}} />
-            <Orb x={72} y={52} r={420 * u} c="#ffd7a1" />
+            <AbsoluteFill style={{background: `linear-gradient(180deg, ${color.bg} 0%, ${color.primary} 38%, ${color.secondary} 68%, ${color.highlight} 100%)`}} />
+            <Orb x={72} y={portrait ? 74 : 62} r={(portrait ? 300 : 420) * u} c={mix(color.highlight, "#ffffff", 0.4)} /* sun sits on the horizon, never behind the title (contrast) */ />
           </Layer>
-          <Layer depth={620} bleed={0.45} fog={0.5}><Mountains seed="far" base={78} amp={26} freq={0.11} fill="#7a4aa8" /></Layer>
-          <Layer depth={380} bleed={0.4} fog={0.25}><Mountains seed="mid" base={88} amp={30} freq={0.17} fill="#3b2680" stroke="#ff9ec0" /></Layer>
-          <Layer depth={160} bleed={0.3}><Mountains seed="near" base={100} amp={36} freq={0.23} fill="#150e3a" /></Layer>
+          <Layer depth={620} bleed={0.45} fog={0.5}><Mountains seed="far" base={78} amp={26} freq={0.11} fill={mix(color.primary, color.bg, 0.2)} /></Layer>
+          <Layer depth={380} bleed={0.4} fog={0.25}><Mountains seed="mid" base={88} amp={30} freq={0.17} fill={mix(color.primary, color.bg, 0.55)} stroke={mix(color.secondary, "#ffffff", 0.35)} /></Layer>
+          <Layer depth={160} bleed={0.3}><Mountains seed="near" base={100} amp={36} freq={0.23} fill={mix(color.primary, color.bg, 0.85)} /></Layer>
           <Layer depth={80} bleed={0.3}><Dust n={46} /></Layer>
           <Layer depth={0} bleed={0.1}>
             <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
               <div style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 * u, padding: `${44 * u}px ${70 * u}px`, borderRadius: 40 * u,
                 background: 'linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.04))', backdropFilter: 'blur(18px) saturate(1.3)',
-                border: '1px solid rgba(255,255,255,.18)', boxShadow: `0 ${24 * u}px ${80 * u}px rgba(10,4,40,.55), 0 ${4 * u}px ${12 * u}px rgba(10,4,40,.4), inset 0 1px 0 rgba(255,255,255,.35)`,
+                border: '1px solid rgba(255,255,255,.18)', boxShadow: `0 ${24 * u}px ${80 * u}px ${alpha(color.bg, 0.55)}, 0 ${4 * u}px ${12 * u}px ${alpha(color.bg, 0.4)}, inset 0 1px 0 rgba(255,255,255,.35)`,
                 opacity: cardP, transform: `translateY(${(1 - cardP) * 40 * u}px)`,
               }}>
                 {scene.kicker && <Kicker text={scene.kicker} start={20} />}
@@ -136,24 +139,25 @@ export const CounterScene: React.FC<{scene: SceneSpec; rtl: boolean}> = ({scene,
   const ringP = interpolate(f, [6, 70], [0, 0.78], {easing: ease.outExpo, extrapolateRight: 'clamp'});
   const R = 330 * u, C = 2 * Math.PI * R;
   const pulse = interpolate(f, [70, 84], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const {color, font, glow} = useTheme();
   return (
     <AbsoluteFill>
-      <Backdrop colors={[color.cyan, color.violet, color.pink]} speed={0.005} />
+      <Backdrop colors={[color.accent, color.primary, color.secondary]} speed={0.005} />
       <CameraRig from={{dolly: -40}} to={{dolly: 60}} handheld={1.4}>
         <Layer depth={0} bleed={0.1}>
           <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
             <div style={{position: 'relative', width: R * 2 + 80 * u, height: R * 2 + 80 * u, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
               <svg width={R * 2 + 80 * u} height={R * 2 + 80 * u} style={{position: 'absolute', transform: 'rotate(-90deg)', overflow: 'visible'}}>
-                <defs><linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={color.cyan} /><stop offset="1" stopColor={color.pink} /></linearGradient></defs>
-                <circle cx="50%" cy="50%" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={14 * u} />
+                <defs><linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={color.accent} /><stop offset="1" stopColor={color.highlight} /></linearGradient></defs>
+                <circle cx="50%" cy="50%" r={R} fill="none" stroke={alpha(color.ink, 0.08)} strokeWidth={14 * u} />
                 <circle cx="50%" cy="50%" r={R} fill="none" stroke="url(#ring)" strokeWidth={14 * u} strokeLinecap="round"
-                  strokeDasharray={C} strokeDashoffset={C * (1 - ringP)} style={{filter: `drop-shadow(0 0 ${16 * u}px ${color.violet}) drop-shadow(0 0 ${44 * u}px ${color.pink}88)`}} />
+                  strokeDasharray={C} strokeDashoffset={C * (1 - ringP)} style={{filter: glow ? `drop-shadow(0 0 ${16 * u}px ${alpha(color.primary, glow * 2)}) drop-shadow(0 0 ${44 * u}px ${alpha(color.secondary, glow)})` : 'none'}} />
               </svg>
               <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 * u}}>
                 {scene.kicker && <Kicker text={scene.kicker} start={4} />}
                 <CounterNumber to={c.to} from={c.from} start={6} duration={70} suffix={c.suffix}
                   style={{fontFamily: font.latin, fontWeight: 800, fontSize: (portrait ? 128 : 150) * u, letterSpacing: '-0.04em', color: color.ink,
-                    textShadow: `0 ${6 * u}px ${50 * u}px rgba(124,92,255,.55)`, transform: `scale(${1 + pulse * 0 + Math.sin(pulse * Math.PI) * 0.035})`}} />
+                    textShadow: glow ? `0 ${6 * u}px ${50 * u}px ${alpha(color.primary, glow * 1.4)}` : 'none', transform: `scale(${1 + pulse * 0 + Math.sin(pulse * Math.PI) * 0.035})`}} />
                 <KineticTitle text={c.label} rtl={rtl} size={52 * u} weight={500} start={14} gradient={false} />
               </div>
             </div>

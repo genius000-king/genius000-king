@@ -66,6 +66,9 @@ description: Code-driven motion graphics and kinetic typography with Remotion (R
 - **No linear easing on anything visible.** Linear is allowed only for opacity cross-fades, rotation loops, tickers, grain and glitch. (→ 05§1 r1, 04§1 r2) [E4]
 - **Spring overshoot is exact.** %OS = exp(−ζπ/√(1−ζ²)) with ζ = c/(2√(km)). Remotion's default spring (m 1, c 10, k 100) gives ζ 0.5, 16.3 % overshoot, 1 % settle in 0.92 s = 28 frames @30. (→ C-05, motion_math self-test) [T]
 - **Beat sync.** `beatFrame(n) = round(n·fps·60/BPM)`, computed from the start and never accumulated. The *arrival or impact* lands on the beat, so start the move `attack` frames earlier. (→ 05§5.5) [T arithmetic]
+- **Identity comes from the theme, not the kit.** Components read colour ROLES from `useTheme()` (`src/lib/theme.tsx`): bg, surface, ink, mute, primary, secondary, accent, highlight, plus fonts, grade, glow, accent gradient and light leaks. Set `spec.theme = {preset, color?, font?, grade?}` from the G2 decision. Never hard-code a hex in a component. With no theme the kit falls back to `draft` (grey), on purpose. Presets: `filmlab`, `editorial`, `timeline` (from the POC style frames), `neon` (the old default, kept only for old specs). [T]
+- **Colour is not identity.** A theme recolours the kit's scene vocabulary (glass cards, parallax mountains, gradient blobs); it does not change it. For a flat or editorial identity, write scenes in that vocabulary instead of recolouring the neon ones. (T: theme canaries, `editorial` on the parallax scene read wrong.)
+- **Captions page by sentence.** `paginateCaptions` never lets a page span a sentence end (. ! ? ؟ … ؛) or a pause ≥ 350 ms, and merges a one-word last page into the page before it. [T]
 - **Text in code.** Never put text, charts, maps or UI into AI-generated images or video. Build them in code with real data, and cite the source on the frame. (→ 04§1 r12, §6 r8)
 
 ## Motion tokens (Defaults; → 05§14, 04§1)

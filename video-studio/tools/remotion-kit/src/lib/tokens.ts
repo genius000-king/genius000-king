@@ -31,23 +31,5 @@ export const dur = {
 } as const;
 export const scaleFrames = (f: number, fps: number) => Math.round((f * fps) / 30);
 
-export const color = {
-  bg: '#07060d',
-  ink: '#f6f4ff',
-  mute: '#a29fc2',
-  violet: '#7c5cff',
-  pink: '#ff4d8d',
-  cyan: '#33d1ff',
-  amber: '#ffb84d',
-} as const;
+// Colour, fonts and grade moved to ./theme.tsx (identity is per project, chosen at G2).
 
-export const font = {
-  arabic: '"IBM Plex Sans Arabic", "Noto Sans Arabic", sans-serif',
-  latin: '"Inter", "IBM Plex Sans Arabic", sans-serif',
-} as const;
-
-export const grade = {
-  grainOpacity: 0.09,
-  grainFrequency: 0.85,
-  vignette: 0.55,
-} as const;

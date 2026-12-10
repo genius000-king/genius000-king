@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {ThemeSchema} from './theme';
 
 export const SceneSchema = z.object({
   id: z.string(),
@@ -14,6 +15,8 @@ export const SceneSchema = z.object({
 
 export const SpecSchema = z.object({
   rtl: z.boolean().default(true),
+  /** identity chosen at G2: {preset, color?, font?, grade?}. Missing -> 'draft' (grey, on purpose). */
+  theme: ThemeSchema.optional(),
   transitionFrames: z.number().default(12),
   captions: z.array(z.object({
     text: z.string(), startMs: z.number(), endMs: z.number(),

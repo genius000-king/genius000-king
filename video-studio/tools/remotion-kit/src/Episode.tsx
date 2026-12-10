@@ -4,7 +4,7 @@ import {fade} from '@remotion/transitions/fade';
 import {CaptionTrack, GrainOverlay, LightLeak, Vignette, circleReveal, pushBlur, zoomThrough} from './components';
 import {CounterScene, ParallaxScene, TitleScene} from './scenes';
 import type {Spec, SceneSpec} from './lib/schema';
-import {color} from './lib/tokens';
+import {ThemeProvider, alpha, resolveTheme} from './lib/theme';
 import './lib/fonts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,6 +32,7 @@ const Scene: React.FC<{scene: SceneSpec; rtl: boolean}> = ({scene, rtl}) => {
 
 export const Episode: React.FC<{spec: Spec}> = ({spec}) => {
   const fps = 30;
+  const theme = resolveTheme(spec.theme);
   const frames = sceneFrames(spec, fps);
   const els: React.ReactNode[] = [];
   spec.scenes.forEach((s, i) => {
@@ -54,21 +55,23 @@ export const Episode: React.FC<{spec: Spec}> = ({spec}) => {
   spec.scenes.forEach((s, i) => {
     const hasTr = i < spec.scenes.length - 1 && s.transitionOut !== 'cut';
     cursor += frames[i] - (hasTr ? spec.transitionFrames : 0);
-    if (hasTr && (s.transitionOut === 'zoomThrough' || s.transitionOut === 'pushBlur')) {
+    if (theme.lightLeaks && hasTr && (s.transitionOut === 'zoomThrough' || s.transitionOut === 'pushBlur')) {
       leaks.push(
         <Sequence key={s.id + '-leak'} from={cursor - 6} durationInFrames={28} layout="none">
-          <LightLeak dur={28} color={s.transitionOut === 'zoomThrough' ? '#ff9a4d' : '#6fb7ff'} />
+          <LightLeak dur={28} color={s.transitionOut === 'zoomThrough' ? theme.color.highlight : theme.color.accent} tail={alpha(theme.color.secondary, 0.55)} />
         </Sequence>,
       );
     }
   });
   return (
-    <AbsoluteFill style={{background: color.bg}}>
+    <ThemeProvider theme={theme}>
+    <AbsoluteFill style={{background: theme.color.bg}}>
       <TransitionSeries>{els}</TransitionSeries>
       {leaks}
       <CaptionTrack captions={spec.captions} rtl={spec.rtl} />
       <Vignette />
       <GrainOverlay />
     </AbsoluteFill>
+    </ThemeProvider>
   );
 };

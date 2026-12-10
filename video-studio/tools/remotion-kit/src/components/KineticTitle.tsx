@@ -1,5 +1,6 @@
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {dur, font, color, spr, scaleFrames} from '../lib/tokens';
+import {dur, spr, scaleFrames} from '../lib/tokens';
+import {alpha, useTheme} from '../lib/theme';
 
 /**
  * Per-WORD masked rise reveal.
@@ -17,6 +18,7 @@ export const KineticTitle: React.FC<{
 }> = ({text, rtl: rtlProp, size, weight = 700, start = 0, gap = dur.wordStagger, accentWords = [],
   align = 'center', maxWidth, fontFamily: fontProp, lineHeight: lhProp, gradient = true}) => {
   // Direction follows the text unless forced: an Arabic string must never render LTR in a Latin face.
+  const {color, font, accentGradient, glow} = useTheme();
   const rtl = rtlProp ?? hasArabic(text);
   const fontFamily = fontProp ?? (rtl ? font.arabic : font.latin);
   const lineHeight = lhProp ?? (rtl ? 1.45 : 1.08);
@@ -32,7 +34,7 @@ export const KineticTitle: React.FC<{
       maxWidth, fontFamily, fontWeight: weight, fontSize: size, lineHeight,
       letterSpacing: rtl ? 0 : '-0.025em', color: color.ink,
       // glow on the OUTER box: a text-shadow inside the overflow:hidden mask would be clipped into visible rectangles
-      filter: `drop-shadow(0 ${size * 0.04}px ${size * 0.25}px rgba(124,92,255,.38))`, textAlign: align === 'center' ? 'center' : 'start',
+      filter: glow ? `drop-shadow(0 ${size * 0.04}px ${size * 0.25}px ${alpha(color.primary, glow)})` : 'none', textAlign: align === 'center' ? 'center' : 'start',
     }}>
       {words.map((w, i) => {
         const s = spring({frame: frame - start - i * g, fps, config: spr.smooth, durationInFrames: scaleFrames(dur.hero, fps)});
@@ -43,10 +45,10 @@ export const KineticTitle: React.FC<{
               display: 'inline-block',
               transform: `translateY(${(1 - s) * 115}%) rotate(${(1 - s) * 2.5}deg)`,
               opacity: interpolate(s, [0, 0.25], [0, 1], {extrapolateRight: 'clamp'}),
-              ...(accent && gradient ? {
-                background: `linear-gradient(100deg, ${color.cyan}, ${color.violet} 55%, ${color.pink})`,
+              ...(accent && gradient && accentGradient ? {
+                background: `linear-gradient(100deg, ${color.accent}, ${color.primary} 55%, ${color.secondary})`,
                 WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              } : {}),
+              } : accent && gradient ? {color: color.accent} : {}),
             }}>{w}</span>
           </span>
         );

@@ -12,7 +12,7 @@ cues.json: {"fps":30,"cues":[{"file":"whoosh.wav","time_s":2.5 | "frame":150,
  end: file's last sample lands on time (risers).  Times are on the FINAL timeline.
 Exit code 1 if QC fails.
 """
-import argparse, json, re, subprocess, sys, os, tempfile
+import argparse, json, re, shutil, subprocess, sys, os, tempfile
 
 def run(cmd, check=True):
     p = subprocess.run(cmd, capture_output=True, text=True)
@@ -64,8 +64,16 @@ def main():
     a.add_argument("--duck-ms", type=float, default=600, help="release ms")
     a.add_argument("--vo-offset", type=float, default=0.5); a.add_argument("--tail", type=float, default=2.0)
     a.add_argument("--no-vo-chain", action="store_true"); a.add_argument("--mp4-video")
+    a.add_argument("--keep-tmp", action="store_true", help="keep the intermediate WAVs for debugging")
     a = a.parse_args()
     tmp = tempfile.mkdtemp(prefix="mix_")
+    try:
+        _mix(a, tmp)
+    finally:
+        if not a.keep_tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+def _mix(a, tmp):
     P = lambda n: os.path.join(tmp, n)
     vo = P("vo.wav")
     if a.no_vo_chain: run(["ffmpeg","-v","error","-y","-i",a.vo,"-ar","48000","-ac","1",vo])
@@ -100,7 +108,8 @@ def main():
     run(["ffmpeg","-v","error","-y"] + inputs + ["-filter_complex", ";".join(chains), "-map", "[mix]", "-ar","48000","-c:a","pcm_s24le", pre])
     j = loudnorm_two_pass(pre, a.out, a.target_lufs, a.tp)
     rep = qc(a.out, a.target_lufs, a.tp)
-    rep.update({"premaster_measure": j, "vo_gain_db": round(vo_gain, 2), "duration_s": round(D, 2), "sfx_cues": n_sfx, "tmpdir": tmp})
+    rep.update({"premaster_measure": j, "vo_gain_db": round(vo_gain, 2), "duration_s": round(D, 2), "sfx_cues": n_sfx})
+    if a.keep_tmp: rep["tmpdir"] = tmp
     if a.mp4_video:
         mp4 = os.path.splitext(a.out)[0] + ".mp4"
         run(["ffmpeg","-v","error","-y","-i",a.mp4_video,"-i",a.out,"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-shortest","-movflags","+faststart",mp4])

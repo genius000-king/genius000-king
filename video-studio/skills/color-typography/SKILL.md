@@ -130,6 +130,7 @@ Phone or webcam full-range input: `-vf "scale=in_range=pc:out_range=tv" -color_r
 
 ## Quality gate
 - [ ] `brand.json` exists; every token pair passes the contrast script.
+- [ ] Each style frame passes `design_audit.py` hard checks; the chosen palette is written as `spec.theme` (preset + `color` roles: bg, surface, ink, mute, primary, secondary, accent, highlight). [T]
 - [ ] Per shot: luma P0.5 at 3–6 % of range, P99.5 at 92–97 %, clipping < 0.5 % of pixels in any channel, ΔE to the hero < 12, skin hue within roughly 15–35° HSV where faces appear.
 - [ ] ffprobe shows yuv420p, tv range, bt709 ×3. The range check on an extracted frame gives black ≈ 0–3 and white ≈ 252–255.
 - [ ] Arabic canary still viewed: joined, RTL, harakat not clipped, punctuation on the correct side, one numeral system.
@@ -154,6 +155,7 @@ Phone or webcam full-range input: `-vf "scale=in_range=pc:out_range=tv" -color_r
 - `python3 -I tools/color/grade.py IN OUT --look teal_orange|bleach|kodak2383|faded|noir|none [--lut x.cube --lut-strength 0.8] [--grain 12] [--halation 0.3] [--vignette 1] [--dry]` [T]
 - `python3 -I tools/color/lut.py ...` — `.cube` generator and identity check. See the file header. [T]
 - `PLAYWRIGHT_PATH=/opt/node-tools/node_modules/playwright node tools/type/arabic_text_test.mjs` — Arabic shaping canary in Chromium. [T]
+- `python3 -I tools/qc/design_audit.py FRAME.png audit.json --out audit.report.json [--strict]` — contrast, palette share in Lab, 60-30-10, modular scale, zones, squint. [T]
 - Token template (EN + AR): research/14 §7. Python shot-matching (Reinhard, normalize_clip): research/14 §3.9.
 
 ## References

@@ -1,9 +1,15 @@
 import {AbsoluteFill} from 'remotion';
-import {grade} from '../lib/tokens';
+import {alpha, isLight, useTheme} from '../lib/theme';
 
-export const Vignette: React.FC<{strength?: number; tint?: string}> = ({strength = grade.vignette, tint = '3,2,10'}) => (
-  <AbsoluteFill style={{
-    pointerEvents: 'none',
-    background: `radial-gradient(ellipse 125% 105% at 50% 46%, rgba(${tint},0) 52%, rgba(${tint},${strength}) 100%)`,
-  }} />
-);
+export const Vignette: React.FC<{strength?: number; tint?: string}> = ({strength, tint}) => {
+  const t = useTheme();
+  const s = strength ?? t.grade.vignette;
+  // dark identities darken toward black; light (paper) identities toward their ink, so paper never goes grey-blue
+  const c = tint ?? (isLight(t.color.bg) ? t.color.ink : '#000000');
+  return (
+    <AbsoluteFill style={{
+      pointerEvents: 'none',
+      background: `radial-gradient(ellipse 125% 105% at 50% 46%, ${alpha(c, 0)} 52%, ${alpha(c, s)} 100%)`,
+    }} />
+  );
+};

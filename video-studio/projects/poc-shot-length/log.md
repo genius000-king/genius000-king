@@ -52,3 +52,11 @@ One line per decision: what, why, reference.
 - faster-whisper + current PyAV: `metadata_errors` TypeError → vo_check.py decodes with ffmpeg and passes an array.
 - vo_check.py (new): beat regex picked up `- id:` lines from the sources list → restricted to the `beats:` section.
 - Kit: Kicker, KineticTitle direction, caption safe zone (see Picture).
+
+## Fix pass after the report (kit + tools)
+- Kit is themeable: `src/lib/theme.tsx` (roles bg/surface/ink/mute/primary/secondary/accent/highlight + fonts, grade, glow, accent gradient, light leaks). `spec.theme` picks a preset and overrides roles. No theme → `draft` grey on purpose. Canary stills of this POC in draft/filmlab/editorial/timeline: same spec, four identities. Root cause (2) above is closed.
+- Canaries exposed two older layout bugs, fixed: the 9:16 camera pan (±140u) pushed the title card past x=0; the sun orb sat behind «160» (contrast). Both now portrait-aware.
+- Honest limit: recolouring does not change the scene vocabulary. `editorial` on the parallax/mountain scene still reads wrong; root cause (3) needs new scenes per identity, not colours.
+- Captions: `paginateCaptions` breaks pages at sentence ends and pauses and merges one-word orphans. «عشر ثوان. بعد» can no longer share a page. Remaining weakness: a page may still end on a function word («نحو»).
+- design_audit: hard (contrast, zones) vs advisory (60-30-10, scale, squint). Fixed a bug that silently widened the right margin from 920 to 1020 px. Re-audit with the fix: all three style frames FAIL hard checks (text past x=920; caption contrast 2.59 in B; ruler 4.2 in C). They were made before the gate existed; any continuation of this project must fix them first.
+- mix.py now deletes its temp folder (`--keep-tmp` to keep it).

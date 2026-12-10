@@ -306,6 +306,23 @@ def pbr_from_maps(name, maps: dict, scale=1.0, disp_strength=0.0, rough_range=No
     return mat
 
 
+def tint(mat, hue=0.5, saturation=1.0, value=1.0):
+    """Re-colour a texture-driven material without new maps: HueSaturation between whatever feeds
+    Base Color and the BSDF. hue 0.5 = no shift (0..1 wraps the wheel), saturation/value multiply."""
+    nt = mat.node_tree
+    p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    sock = p.inputs["Base Color"]
+    if not sock.links:
+        return mat
+    src = sock.links[0].from_socket
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Hue"].default_value, hs.inputs["Saturation"].default_value = hue, saturation
+    hs.inputs["Value"].default_value = value
+    nt.links.new(src, hs.inputs["Color"])
+    nt.links.new(hs.outputs["Color"], sock)
+    return mat
+
+
 def assign(obj, mat):
     if obj.data.materials:
         obj.data.materials[0] = mat
@@ -432,6 +449,32 @@ def place_on_surface(root, surface_objs, offset=(0.0, 0.0), max_footprint=None):
     root.location.z += smx.z - mn.z
     bpy.context.view_layer.update()
     return root
+
+def rest_on(root, x, y, from_z=3.0, ignore=()):
+    """Drop an asset straight down at (x, y) until it touches the first surface below (ray cast).
+    Use for props on irregular furniture (cushion on a seat) where a bbox top would be wrong."""
+    bpy.context.view_layer.update()
+    kids = group_objects(root)
+    skip = set(kids) | set(ignore)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    origin, hit_z = Vector((x, y, from_z)), None
+    for _ in range(16):
+        hit, loc, _n, _i, obj, _m = bpy.context.scene.ray_cast(depsgraph, origin, Vector((0, 0, -1)))
+        if not hit:
+            break
+        if obj.original in skip or obj in skip:
+            origin = loc + Vector((0, 0, -1e-4))
+            continue
+        hit_z = loc.z
+        break
+    if hit_z is None:
+        raise RuntimeError(f"rest_on: no surface under ({x}, {y})")
+    mn, mx = world_bbox(kids)
+    root.location.x += x - (mn.x + mx.x) / 2
+    root.location.y += y - (mn.y + mx.y) / 2
+    root.location.z += hit_z - mn.z
+    bpy.context.view_layer.update()
+    return hit_z
 
 # ---------------------------------------------------------------- camera
 
