@@ -38,7 +38,7 @@ $q -f lavfi -i "testsrc2=s=1280x720:r=25:d=6" -f lavfi -i "$TONE" $ENC "$O/odd_r
 $q -f lavfi -i "$V:d=6" -f lavfi -i "$TONE" -vf "scale=1920:800,setsar=1,pad=1920:1080:0:140:black" $ENC "$O/letterboxed.mp4"
 # 10 multi-cut: 5 distinct scenes x 2s (cuts at 2,4,6,8)
 $q -f lavfi -i "mandelbrot=s=$S:r=$R" -f lavfi -i "$V" -f lavfi -i "color=c=0x2255aa:s=$S:r=$R" \
-  -f lavfi -i "smptebars=s=$S:r=$R" -f lavfi -i "gradients=s=$S:r=$R:speed=0.05" -f lavfi -i "$TONE" \
+  -f lavfi -i "smptebars=s=$S:r=$R" -f lavfi -i "gradients=s=$S:r=$R:speed=0.05" -f lavfi -i "sine=f=1000:r=48000:d=12,volume=+6.5dB,aformat=channel_layouts=stereo" \
   -filter_complex "[0]trim=0:2,setpts=PTS-STARTPTS[a];[1]trim=0:2,setpts=PTS-STARTPTS[b];[2]trim=0:2,setpts=PTS-STARTPTS,drawtext=text='SCENE C':fontsize=140:fontcolor=white:x=(w-tw)/2:y=(h-th)/2[c];[3]trim=0:2,setpts=PTS-STARTPTS[d];[4]trim=0:2,setpts=PTS-STARTPTS[e];[a][b][c][d][e]concat=n=5:v=1:a=0,format=yuv420p[v]" \
   -map "[v]" -map 5:a $ENC "$O/multicut.mp4"
 ls -la "$O"

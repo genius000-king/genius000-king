@@ -560,7 +560,7 @@ def make_scatter_group(name="Scatter"):
 
     N = ng.nodes; L = ng.links
     gin = N.new("NodeGroupInput"); gout = N.new("NodeGroupOutput")
-    dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "POISSON"
+    dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "RANDOM"
     coll = N.new("GeometryNodeCollectionInfo"); coll.transform_space = "RELATIVE"
     coll.inputs["Separate Children"].default_value = True
     coll.inputs["Reset Children"].default_value = True

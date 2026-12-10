@@ -5,5 +5,5 @@ Config.setCodec('h264');
 Config.setCrf(16);
 Config.setPixelFormat('yuv420p');
 Config.setColorSpace('bt709');
-Config.setChromiumOpenGlRenderer('angle');  // WebGL / HTML-in-canvas friendly
+Config.setChromiumOpenGlRenderer('swangle'); // no GPU in sandbox; use 'angle' on a GPU machine
 Config.setOverwriteOutput(true);

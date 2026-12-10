@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "fonts": "node scripts/fetch-fonts.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Demo16x9 out/demo-16x9.mp4",
     "render:vertical": "remotion render src/index.ts Demo9x16 out/demo-9x16.mp4",
@@ -12,6 +13,7 @@
   "dependencies": {
     "@remotion/captions": "4.0.549",
     "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
     "@remotion/google-fonts": "4.0.549",
     "@remotion/layout-utils": "4.0.549",
     "@remotion/media": "4.0.549",

@@ -1,0 +1,22 @@
+# G3 — Machine-readable script. One entry per BEAT (a beat = one idea = usually 1–4 shots).
+# Durations are derived from VO word count ÷ WPM (research/01§3), then locked from real TTS timing.
+meta:
+  title: ""
+  language: ar
+  dialect: white-gulf
+  wpm_target: 150            # calibrate on the first 3 beats of real TTS output (01§3: Arabic WPM is low-confidence)
+  structure: hook-setup-mechanism-payoff   # from 01§4
+  total_target_s: 90
+beats:
+  - id: B01
+    role: hook               # hook | setup | context | mechanism | turn | payoff | rehook | cta
+    vo: "النص المنطوق كما سيُقرأ — مشكَّل عند الحاجة للنطق"
+    vo_direction: "pace=fast, energy=high, emphasis on 'ثلاث ثوانٍ'"   # → 06§3
+    on_screen_text: "≤ 5 words; composited in code"  # optional
+    visual: "Concrete description of what we SEE (not abstractions)"
+    method_hint: code        # code | ai_video | blender | hybrid | puppet | live | stock  (director routes at G2)
+    music_cue: "build starts"          # optional
+    sfx: ["whoosh-in@0.0", "hit@1.2"]  # optional; placement rules → 06§6
+    est_s: 4.0
+    retention_device: "open loop: promise answer at B06"   # → 01§5 / 13§4
+    sources: []              # fact-check citations for any claim in vo

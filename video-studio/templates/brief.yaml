@@ -1,0 +1,26 @@
+# G0 — Creative brief. Every field is required unless marked optional.
+# The director fills what the user gave, infers sensible defaults, and LOGS each inference in log.md.
+project: example-slug
+goal: "What should the viewer think/feel/do after watching? One sentence."
+audience:
+  who: "e.g., Saudi university students interested in tech"
+  knowledge_level: beginner        # beginner | intermediate | expert
+  language: ar                     # ar | en | ar+en
+  dialect: white-gulf              # msa | white-gulf | najdi | hijazi | egyptian | n/a  (→ research/01§7)
+platforms: [youtube_long]          # youtube_long | youtube_shorts | tiktok | reels | x | ad_meta | ad_tiktok | broadcast
+duration_s: 90
+aspect: "16:9"                     # 16:9 | 9:16 | 1:1 | 4:5  (multi-platform → design for 9:16 safe zone first, see 13§5)
+tone: [curious, confident]         # adjectives the VO and visuals must embody
+format_hint: animated-explainer    # optional; else director chooses from research/16§2
+references:                        # optional: links/paths + what exactly to take from each
+  - url: ""
+    take: "pacing / color / type / camera"
+must_include: []                   # facts, product shots, logos, claims that must appear
+must_avoid: []                     # e.g., music (religious content → music_policy), faces, competitor names
+music_policy: normal               # normal | ambience-only | vocal-only | percussion-only  (→ 06§8)
+cta: "subscribe / visit link / none"
+budget:
+  usd_max: 20                      # hard cap for paid generations
+  max_generations_per_shot: 3
+deadline: "YYYY-MM-DD"
+approval_gates: [G1, G2, G4]       # where the user wants to see and approve

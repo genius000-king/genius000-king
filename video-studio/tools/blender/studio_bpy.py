@@ -54,6 +54,7 @@ def setup_render(engine="CYCLES", res=(1920, 1080), fps=24, samples=128, look="A
         s.cycles.caustics_reflective = False
         s.cycles.caustics_refractive = False
         s.cycles.blur_glossy = 1.0                 # kills fireflies cheaply
+        s.cycles.sample_clamp_indirect = 10.0      # clamps volume/transmission fireflies (T: nook v3 noise)
         if threads:
             s.render.threads_mode = "FIXED"
             s.render.threads = threads

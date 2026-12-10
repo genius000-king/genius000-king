@@ -30,8 +30,11 @@ CACHE = os.environ.get("STUDIO_ASSET_CACHE", os.path.expanduser("~/.cache/studio
 os.makedirs(OUT, exist_ok=True)
 
 S.reset_scene()
-S.setup_render("CYCLES", res=(1920, 1080), fps=24, samples=64 if PREVIEW else 192,
-               percent=50 if PREVIEW else 100, look="AgX - Medium High Contrast", exposure=0.0)
+def _arg(name, default):
+    return type(default)(argv[argv.index(name) + 1]) if name in argv else default
+
+S.setup_render("CYCLES", res=(1920, 1080), fps=24, samples=_arg("--samples", 64 if PREVIEW else 192),
+               percent=_arg("--percent", 50 if PREVIEW else 100), look="AgX - Medium High Contrast", exposure=0.0)
 scene = bpy.context.scene
 scene.frame_start, scene.frame_end = 1, 96
 scene.cycles.max_bounces = 6
@@ -40,7 +43,7 @@ scene.cycles.max_bounces = 6
 floor_mat = S.pbr_from_maps("Parquet", ph.get_texture("herringbone_parquet", CACHE, "2k"), scale=3.0,
                             rough_range=(0.38, 0.75))
 wall_mat = S.pbr_from_maps("Plaster", ph.get_texture("beige_wall_001", CACHE, "2k"), scale=2.0,
-                           rough_range=(0.7, 0.95), normal_strength=0.6)
+                           rough_range=(0.7, 0.95), normal_strength=0.3)
 ceil_mat = S.principled("Ceiling", base=(0.78, 0.76, 0.72), roughness=0.9, rough_variation=0.05)
 trim_mat = S.preset("TrimPaint", "ceramic", base=(0.82, 0.80, 0.75), roughness=0.4)
 
@@ -74,7 +77,7 @@ def asset(aid, loc, rot=0.0, scale=1.0):
     return root
 
 chair = asset("ArmChair_01", (0.35, 1.55, 0), rot=180 + 25)
-stand = asset("ClassicNightstand_01", (1.45, 2.3, 0), rot=180)
+stand = asset("ClassicNightstand_01", (1.2, 2.3, 0), rot=180)
 asset("potted_plant_02", (-1.9, 2.25, 0), rot=40)
 asset("Lantern_01", (-0.6, 1.95, 0), rot=30)
 
@@ -82,7 +85,28 @@ stand_meshes = [o for o in S.group_objects(stand) if o.type == "MESH"]
 vase = S.import_gltf(ph.get_model("ceramic_vase_01", CACHE, "1k", "gltf"), name="vase")[0]
 S.place_on_surface(vase, stand_meshes, offset=(-0.12, 0.0), max_footprint=0.3)
 books = S.import_gltf(ph.get_model("decorative_book_set_01", CACHE, "1k", "gltf"), name="books")[0]
-S.place_on_surface(books, stand_meshes, offset=(0.1, 0.0), max_footprint=0.45)
+S.place_on_surface(books, stand_meshes, offset=(0.1, 0.0), max_footprint=0.65)
+
+# sheer curtain beside the window: thin translucent fabric diffuses the sun and adds a depth layer
+curtain_mat = S.principled("Sheer", base=(0.95, 0.92, 0.86), roughness=0.8, sheen=0.5, rough_variation=0.0)
+cp = curtain_mat.node_tree.nodes["Principled BSDF"]
+cp.inputs["Transmission Weight"].default_value = 0.6
+cp.inputs["Alpha"].default_value = 0.85
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-2.82, 1.95, 1.5), rotation=(1.5708, 0, 1.5708))
+curtain = bpy.context.active_object
+curtain.name = "Curtain"
+curtain.scale = (0.7, 2.9, 1)
+bpy.ops.object.transform_apply(scale=True)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.subdivide(number_cuts=40)
+bpy.ops.object.mode_set(mode="OBJECT")
+wave = curtain.modifiers.new("Folds", "WAVE")          # soft vertical folds
+wave.use_x, wave.use_y = True, False
+wave.height, wave.width, wave.speed = 0.035, 0.18, 0.0
+curtain.modifiers.new("Thick", "SOLIDIFY").thickness = 0.002
+for poly in curtain.data.polygons:
+    poly.use_smooth = True
+S.assign(curtain, curtain_mat)
 
 # ---------- light: low golden sun through the window = KEY; sky = soft fill through the same opening
 S.world_sky(sun_elevation=16, sun_rotation=195, strength=1.0, sun_lamp_strength=7.0, sun_angle=0.7)
@@ -93,10 +117,10 @@ S.point_light("LanternGlow", (-0.6, 1.95, 0.22), energy=6, radius=0.03, kelvin=1
 focus = bpy.data.objects.new("FocusTarget", None)
 scene.collection.objects.link(focus)
 focus.location = (0.35, 1.5, 0.7)
-cam = S.camera("Cam", lens=40, location=(2.0, -2.2, 1.05), target=(-0.35, 1.4, 0.95), fstop=2.8, focus=focus)
+cam = S.camera("Cam", lens=40, location=(2.0, -2.2, 1.05), target=(-0.1, 1.4, 0.95), fstop=2.8, focus=focus)
 aim = bpy.data.objects.new("CamAim", None)
 scene.collection.objects.link(aim)
-aim.location = (-0.35, 1.4, 0.95)
+aim.location = (-0.1, 1.4, 0.95)
 S.animate_move(cam, [(1, (2.0, -2.2, 1.05)), (96, (1.6, -1.55, 1.0))], target=aim)
 S.handheld(cam, strength=0.002, scale=30)
 
@@ -104,9 +128,10 @@ S.enable_ai_passes()
 print("SCENE_REPORT", S.scene_report())
 
 if "--frames" in argv:
-    S.render_frames(os.path.join(OUT, "frames"), 1, 96)
+    step = int(argv[argv.index("--step") + 1]) if "--step" in argv else 1
+    S.render_frames(os.path.join(OUT, "frames"), 1, 96, step=step)
 else:
     for f in (1, 96):
-        S.render_still(os.path.join(OUT, f"nook_v2_f{f:03d}.png"), frame=f)
+        S.render_still(os.path.join(OUT, f"nook_v4_f{f:03d}.png"), frame=f)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "reading_nook.blend"))
 print("DONE", OUT)

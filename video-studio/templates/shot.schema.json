@@ -1,0 +1,48 @@
+{
+  "$comment": "G4 — Shot spec. One file per shot: projects/<slug>/shots/<shot_id>/spec.json. Vocabulary → research/02§3–§13. Methods → studio-director routing table.",
+  "shot_id": "S01",
+  "beat_id": "B01",
+  "duration_s": 3.5,
+  "fps": 30,
+  "aspect": "16:9",
+  "method": "code | ai_video | blender | hybrid | puppet | live | stock",
+  "framing": {
+    "size": "ECU | CU | MCU | MS | MWS | WS | EWS",
+    "angle": "eye | low | high | overhead | dutch | pov",
+    "lens_mm": 35,
+    "fstop": 2.8,
+    "composition": "subject on right third, negative space left for title",
+    "depth_layers": ["FG: plant leaves blur", "MG: subject", "BG: window glow"]
+  },
+  "camera_move": {
+    "type": "static | push_in | pull_out | pan | tilt | truck | orbit | crane | handheld | whip",
+    "distance_or_angle": "0.6 m",
+    "easing": "cubic-bezier(0.65,0,0.35,1)",
+    "speed_note": "slow, ~0.15 m/s"
+  },
+  "subject_action": "what moves, how, when (in seconds within the shot)",
+  "lighting": {
+    "key": "low golden sun through window camera-left, 3600K",
+    "ratio": "4:1",
+    "mood": "warm, quiet"
+  },
+  "palette_ref": "bible/tokens.json#palette.warm",
+  "on_screen_text": [{"text": "", "lang": "ar", "in_s": 0.4, "out_s": 3.0, "style": "tokens.type.title"}],
+  "transition_in": "cut | match_cut | whip | dissolve | mask_wipe",
+  "transition_out": "cut",
+  "audio": {"vo_beat": "B01", "sfx": ["riser end at out"], "music": "bed"},
+  "refs": ["bible/refs/style_frame_01.png"],
+  "ai": {
+    "model_route": "see research/07 §2 routing table (V3 — re-verify)",
+    "prompt": "",
+    "negative": "",
+    "keyframe": "shots/S01/v001/keyframe.png",
+    "seed": null,
+    "max_generations": 3
+  },
+  "acceptance": [
+    "subject readable in 0.5 s (silhouette clear)",
+    "no text artifacts; text composited in code",
+    "matches bible palette and character sheet"
+  ]
+}

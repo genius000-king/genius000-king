@@ -1,0 +1,28 @@
+{
+  "rtl": true,
+  "transitionFrames": 12,
+  "scenes": [
+    {"id": "title", "type": "title", "seconds": 4.6, "transitionOut": "zoomThrough",
+     "kicker": "REMOTION KIT  ·  4.0.549", "title": "صناعة الفيديو بالكود",
+     "subtitle": "Premium motion graphics, written in code."},
+    {"id": "depth", "type": "parallax", "seconds": 4.2, "transitionOut": "pushBlur",
+     "kicker": "TRUE 2.5D PARALLAX", "title": "عمق حقيقي، لا طبقات مسطحة"},
+    {"id": "numbers", "type": "counter", "seconds": 4.0, "transitionOut": "cut",
+     "kicker": "LIVE METRIC", "counter": {"to": 1284000, "label": "مشاهدة هذا الشهر", "suffix": ""},
+     "lowerThird": {"name": "سارة الأحمد", "role": "مديرة الإنتاج"}}
+  ],
+  "captions": [
+    {"text": "الحركة", "startMs": 400, "endMs": 900, "timestampMs": 650, "confidence": 1},
+    {"text": " الجيدة", "startMs": 900, "endMs": 1400, "timestampMs": 1150, "confidence": 1},
+    {"text": " تُصنع", "startMs": 1400, "endMs": 2000, "timestampMs": 1700, "confidence": 1},
+    {"text": " بالتفاصيل", "startMs": 2000, "endMs": 3000, "timestampMs": 2500, "confidence": 1},
+    {"text": "عمق", "startMs": 4700, "endMs": 5200, "timestampMs": 4950, "confidence": 1},
+    {"text": " وإضاءة", "startMs": 5200, "endMs": 5900, "timestampMs": 5550, "confidence": 1},
+    {"text": " وحبيبات", "startMs": 5900, "endMs": 6700, "timestampMs": 6300, "confidence": 1},
+    {"text": " فيلم", "startMs": 6700, "endMs": 7500, "timestampMs": 7100, "confidence": 1},
+    {"text": "أرقام", "startMs": 8500, "endMs": 9100, "timestampMs": 8800, "confidence": 1},
+    {"text": " تتحرك", "startMs": 9100, "endMs": 9800, "timestampMs": 9450, "confidence": 1},
+    {"text": " بدقة", "startMs": 9800, "endMs": 10400, "timestampMs": 10100, "confidence": 1},
+    {"text": " الإطار", "startMs": 10400, "endMs": 11400, "timestampMs": 10900, "confidence": 1}
+  ]
+}
