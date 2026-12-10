@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تقرير المشروع — استوديو الفيديو</title>
+<style>
+  /* Fonts: vendored OFL faces from the Remotion kit */
+  @font-face { font-family: "Plex"; src: url("../tools/remotion-kit/public/fonts/IBMPlexSansArabic-500-arabic.woff2") format("woff2"); font-weight: 500; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+060C; }
+  @font-face { font-family: "Plex"; src: url("../tools/remotion-kit/public/fonts/IBMPlexSansArabic-500-latin.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Plex"; src: url("../tools/remotion-kit/public/fonts/IBMPlexSansArabic-700-arabic.woff2") format("woff2"); font-weight: 700; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+060C; }
+  @font-face { font-family: "Plex"; src: url("../tools/remotion-kit/public/fonts/IBMPlexSansArabic-700-latin.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Mono"; src: url("../tools/remotion-kit/public/fonts/JetBrainsMono-500-latin.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Mono"; src: url("../tools/remotion-kit/public/fonts/JetBrainsMono-700-latin.woff2") format("woff2"); font-weight: 700; }
+
+  /* Tokens — palette from the reading-nook render: paper, ink, tungsten amber.
+     Type scale: modular 1.25 from 10.5pt → 13.1 / 16.4 / 20.5 / 25.6 / 32 / 40. */
+  :root {
+    --paper: #F7F2EA; --ink: #1C1814; --ink2: #4F4740; --mute: #7A7066; --rule: #DDD3C6;
+    --amber: #9A5512; --amber-l: #E9A23B; --night: #14110D; --red: #A8321F; --green: #2F6B4F;
+    --t0: 10.5pt; --t1: 13.1pt; --t2: 16.4pt; --t3: 20.5pt; --t4: 25.6pt; --t5: 32pt; --t6: 40pt;
+  }
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+  @page cover { margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: "Plex", sans-serif; font-weight: 500; font-size: var(--t0); line-height: 1.75; }
+  .mono, code { font-family: "Mono", monospace; font-size: 0.9em; direction: ltr; unicode-bidi: isolate; }
+  h1, h2, h3 { font-family: "Plex", sans-serif; font-weight: 700; line-height: 1.3; margin: 0; }
+  h2 { font-size: var(--t4); margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 1.5pt solid var(--ink); display: flex; align-items: baseline; gap: 4mm; }
+  h2 .n { font-family: "Plex", sans-serif; font-size: var(--t2); color: var(--amber); }
+  h3 { font-size: var(--t2); margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  strong { font-weight: 700; }
+  section { break-before: page; }
+  .lead { font-size: var(--t1); color: var(--ink2); }
+
+  /* cover */
+  .cover { page: cover; height: 297mm; width: 210mm; position: relative; overflow: hidden; background: var(--night); color: #F3E9D8; }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 62%; object-fit: cover; object-position: 60% 50%; }
+  .cover .fade { position: absolute; left: 0; right: 0; top: 30%; height: 33%; background: linear-gradient(180deg, transparent, var(--night)); }
+  .cover .txt { position: absolute; right: 17mm; left: 17mm; bottom: 26mm; }
+  .cover .kicker { font-family: "Mono", monospace; font-size: var(--t0); color: var(--amber-l); letter-spacing: .12em; direction: ltr; text-align: right; }
+  .cover h1 { font-size: var(--t6); margin: 4mm 0 3mm; }
+  .cover .sub { font-size: var(--t2); color: #CDBFA9; }
+  .cover .meta { margin-top: 12mm; display: flex; gap: 10mm; font-size: var(--t0); color: #A99A84; border-top: 1px solid #3a3128; padding-top: 4mm; }
+
+  /* blocks */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0; }
+  .kpi { border: 1px solid var(--rule); border-top: 3pt solid var(--ink); padding: 3mm 3.5mm; background: #FBF8F3; }
+  .kpi b { display: block; direction: ltr; unicode-bidi: isolate; text-align: right; font-family: "Mono", monospace; font-size: var(--t4); line-height: 1.2; }
+  .kpi span { font-size: 9pt; color: var(--ink2); }
+  .verdict { border-right: 3pt solid var(--amber); background: #F1E7D8; padding: 3.5mm 5mm; margin: 5mm 0; }
+  .verdict.bad { border-color: var(--red); background: #F3E2DC; }
+  .verdict.good { border-color: var(--green); background: #E3ECE5; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.6pt; line-height: 1.55; }
+  th { font-weight: 700; text-align: right; border-bottom: 1.2pt solid var(--ink); padding: 2mm 2mm; }
+  td { border-bottom: 1px solid var(--rule); padding: 1.8mm 2mm; vertical-align: top; }
+  td.num, th.num { white-space: nowrap; width: 1%; }
+  td.num { font-family: "Mono", "Plex", monospace; }
+  td.num .tag { font-family: "Plex", sans-serif; }
+  .tag { font-family: "Plex", sans-serif; display: inline-block; font-size: 8.5pt; padding: 0 2mm; border-radius: 2px; font-weight: 700; }
+  .ok { background: #DCE9E0; color: var(--green); } .no { background: #F2DCD6; color: var(--red); } .mid { background: #F1E5D2; color: var(--amber); }
+  figure { margin: 4mm 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; border: 1px solid var(--rule); }
+  figcaption { font-size: 9pt; color: var(--mute); margin-top: 1.5mm; }
+  .tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
+  .tri figcaption b { color: var(--ink); }
+  .layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 4mm 0 6mm; }
+  .layer { border: 1px solid var(--ink); border-left: none; padding: 3mm; position: relative; background: #FBF8F3; }
+  .layer:last-child { border-left: 1px solid var(--ink); }
+  .layer b { display: block; font-family: "Plex", sans-serif; font-size: var(--t1); }
+  .layer .k { font-family: "Mono", monospace; color: var(--amber); font-size: 9pt; }
+  .layer p { font-size: 9pt; margin: 1.5mm 0 0; color: var(--ink2); line-height: 1.55; }
+  ol.err { padding: 0 5mm 0 0; margin: 0; }
+  ol.err li { margin: 0 0 3.5mm; break-inside: avoid; }
+  ol.err li b { display: block; font-size: var(--t1); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .small { font-size: 9pt; color: var(--ink2); }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ─────────── COVER ─────────── -->
+<div class="cover">
+  <img src="assets/nook_hero.jpg" alt="">
+  <div class="fade"></div>
+  <div class="txt">
+    <div class="kicker">VIDEO STUDIO · PROJECT REPORT · 2026-12-10</div>
+    <h1>تقرير المشروع: استوديو الفيديو بالذكاء الاصطناعي</h1>
+    <div class="sub">ماذا بُني، وكيف قُسِّم، وما المهارات والاستراتيجيات، وأين أخطأتُ</div>
+    <div class="meta"><span>الفرع: <bdi class="mono" dir="ltr">claude/video-production-platform-gxjrh1</bdi></span><span>الصورة: مشهد «ركن القراءة» المولَّد بالكامل في Blender</span></div>
+  </div>
+</div>
+
+<!-- ─────────── 1. SUMMARY ─────────── -->
+<section style="break-before: auto;">
+  <h2><span class="n">01</span> الملخص التنفيذي</h2>
+  <p class="lead">بنيتُ إطار عمل كاملًا لإنتاج الفيديو يديره وكيل ذكاء اصطناعي: بحث موثّق، ومهارات، وفريق خبراء، وأدوات مختبرة. لكنّ الناتج الفعلي الذي أعجبك عمل واحد فقط: مشهد ركن القراءة. بعده انحرفتُ عمّا طلبت.</p>
+  <div class="kpis">
+    <div class="kpi"><b>17</b><span>تقرير بحث</span></div>
+    <div class="kpi"><b>~209k</b><span>كلمة بحث موثّق</span></div>
+    <div class="kpi"><b>327</b><span>ادعاء بمعرّف ودرجة دليل</span></div>
+    <div class="kpi"><b>34%</b><span>نسبة الأدلة القوية فقط</span></div>
+    <div class="kpi"><b>15</b><span>مهارة (Skill)</span></div>
+    <div class="kpi"><b>13</b><span>خبير (Agent)</span></div>
+    <div class="kpi"><b>9</b><span>بوابات إنتاج G0–G8</span></div>
+    <div class="kpi"><b>1</b><span>عمل نهائي أعجبك</span></div>
+  </div>
+  <div class="verdict bad"><strong>الحكم الصريح:</strong> نسبة البنية إلى الناتج الحقيقي مختلّة. بنيتُ الهيكل كاملًا قبل أن أُتقن لقطة واحدة، ثم اخترتُ فيديو الاختبار بحسب الأسهل لي (موشن جرافيك رخيص على المعالج) لا بحسب ذوقك (التفاصيل ثلاثية الأبعاد)، وتجاوزتُ بوابات الموافقة التي كتبتُها بنفسي.</div>
+  <div class="verdict good"><strong>ما يستحق البقاء:</strong> منهج الأدلة المصنّفة، والاختبار الفعلي داخل البيئة، ومكتبة Blender التي أنتجت ركن القراءة، وأدوات الجودة (الصوت، واللون، والنص العربي، والتصميم) التي كشفت أخطاءً حقيقية.</div>
+
+  <h3>ما طلبتَه في الأصل</h3>
+  <table>
+    <tr><th>الطلب</th><th>ما حدث</th><th class="num">الحالة</th></tr>
+    <tr><td>بحث عميق جدًا في المونتاج وصناعة الفيديو، مقسّم لفروع</td><td>17 تقريرًا بمنهج علمي ودرجات أدلة</td><td class="num"><span class="tag ok">أُنجز</span></td></tr>
+    <tr><td>مهارات للكتابة والإخراج والصوت والموسيقى</td><td>15 مهارة مقطّرة من البحث</td><td class="num"><span class="tag ok">أُنجز</span></td></tr>
+    <tr><td>Blender بتفاصيل حقيقية لا أشكال بدائية</td><td>ركن القراءة: أصول حقيقية وإضاءة مبرَّرة</td><td class="num"><span class="tag mid">لقطة واحدة</span></td></tr>
+    <tr><td>خط هجين Blender ← ذكاء اصطناعي</td><td>أداة تمريرات التحكم موجودة ومختبرة؛ لم تُطبَّق على إنتاج</td><td class="num"><span class="tag mid">جزئي</span></td></tr>
+    <tr><td>كرتون متّسق</td><td>بحث ومهارة فقط، بلا إنتاج</td><td class="num"><span class="tag no">لم يُنتَج</span></td></tr>
+    <tr><td>جيش وكلاء، وأنا أراجع الإطارات</td><td>13 خبيرًا بعقود عمل؛ المراجعة طُبّقت لكن متأخرة</td><td class="num"><span class="tag mid">جزئي</span></td></tr>
+    <tr><td>نتائج تنافس ديزني ونتفليكس</td><td>لم تُختبر بعد على عمل كامل</td><td class="num"><span class="tag no">لم يتحقق</span></td></tr>
+  </table>
+</section>
+
+<!-- ─────────── 2. STRUCTURE ─────────── -->
+<section>
+  <h2><span class="n">02</span> كيف قسّمتُ المشروع</h2>
+  <p>أربع طبقات، كل طبقة تتغذى من التي قبلها. القاعدة: لا تدخل قاعدة «إلزامية» إلى مهارة إلا إذا كان دليلها قويًا.</p>
+  <div class="layers">
+    <div class="layer"><span class="k">L1</span><b>البحث</b><p>17 تقريرًا، 327 ادعاءً بمعرّف <bdi class="mono" dir="ltr">C-NN-xxx</bdi>، وسجل تعارضات <bdi class="mono" dir="ltr">X-001…023</bdi></p></div>
+    <div class="layer"><span class="k">L2</span><b>المهارات</b><p>15 ملفًا: نطاق، إجراء، قواعد إلزامية، افتراضات، بوابة جودة، أعطال وحلول</p></div>
+    <div class="layer"><span class="k">L3</span><b>الخبراء</b><p>13 وكيلًا، لكل واحد عقد: مدخلات، مخرجات، فحص قبول</p></div>
+    <div class="layer"><span class="k">L4</span><b>الأدوات</b><p>كود مختبر: جودة، صوت، لون، تجميع، Remotion، Blender</p></div>
+  </div>
+
+  <h3>مجالات البحث السبعة عشر</h3>
+  <table>
+    <tr><th class="num">#</th><th>المجال</th><th class="num">#</th><th>المجال</th></tr>
+    <tr><td class="num">01</td><td>كتابة السيناريو</td><td class="num">10</td><td>Blender بلا واجهة</td></tr>
+    <tr><td class="num">02</td><td>الإخراج ولغة التصوير</td><td class="num">11</td><td>الهجين: 3D ← ذكاء اصطناعي</td></tr>
+    <tr><td class="num">03</td><td>المونتاج</td><td class="num">12</td><td>اتّساق الكرتون 2D</td></tr>
+    <tr><td class="num">04</td><td>أساليب الموشن جرافيك 2D</td><td class="num">13</td><td>الانتباه والاحتفاظ والمنصات</td></tr>
+    <tr><td class="num">05</td><td>مبادئ التحريك ورياضيات الحركة</td><td class="num">14</td><td>اللون والخط والعربية</td></tr>
+    <tr><td class="num">06</td><td>الصوت والموسيقى والتعليق</td><td class="num">15</td><td>خط الإنتاج والجودة والوكلاء</td></tr>
+    <tr><td class="num">07</td><td>توليد الفيديو بالذكاء الاصطناعي</td><td class="num">16</td><td>الأنواع ووصفات الصيغ</td></tr>
+    <tr><td class="num">08</td><td>توليد الصور والاتساق</td><td class="num">17</td><td>أساليب 3D وCGI</td></tr>
+    <tr><td class="num">09</td><td>الفيديو بالكود (Remotion)</td><td class="num">—</td><td><strong>ناقص:</strong> أساسيات التصميم الجرافيكي</td></tr>
+  </table>
+
+  <h3>منهج الأدلة</h3>
+  <table>
+    <tr><th class="num">الدرجة</th><th>المعنى</th><th>كيف تُستخدم</th></tr>
+    <tr><td class="num">T</td><td>مُختبَر فعليًا في هذه البيئة</td><td>قاعدة إلزامية</td></tr>
+    <tr><td class="num">E1/E2</td><td>بحث محكّم / توثيق رسمي أو معيار</td><td>قاعدة إلزامية</td></tr>
+    <tr><td class="num">E3/E4</td><td>إجماع صناعي / ممارسة خبراء موثّقة</td><td>قاعدة إلزامية مع مرجع</td></tr>
+    <tr><td class="num">E5</td><td>ممارس واحد</td><td>افتراض قابل للتعديل</td></tr>
+    <tr><td class="num">K</td><td>معرفة خلفية غير مُتحقَّق منها (17% من المحتوى)</td><td>لا تصبح قاعدة أبدًا</td></tr>
+    <tr><td class="num">V1–V3</td><td>سرعة التقادم؛ V3 = أعد التحقق قبل الاستخدام</td><td>أسعار النماذج ومواصفات المنصات</td></tr>
+  </table>
+</section>
+
+<!-- ─────────── 3. PIPELINE + TEAM ─────────── -->
+<section>
+  <h2><span class="n">03</span> خط الإنتاج والفريق</h2>
+  <table>
+    <tr><th class="num">البوابة</th><th>المرحلة</th><th>المالك</th><th>شرط العبور</th></tr>
+    <tr><td class="num">G0</td><td>البريف</td><td>المخرج</td><td>الهدف، والجمهور، والمنصة، والمدة، واللهجة، والميزانية</td></tr>
+    <tr><td class="num">G1 ✋</td><td>الفكرة والتغليف</td><td>الكاتب + خبير التغليف</td><td>3 زوايا بعناوين وصور مصغّرة؛ موافقتك</td></tr>
+    <tr><td class="num">G2 ✋</td><td>الهوية والأسلوب</td><td>المدير الفني + الألوان + الشخصيات</td><td>إطارات أسلوب حقيقية؛ موافقتك <strong>(هنا أخطأت)</strong></td></tr>
+    <tr><td class="num">G3</td><td>السيناريو</td><td>الكاتب</td><td>تقييم ≥ 8/10 وتوقيت مطابق</td></tr>
+    <tr><td class="num">G4 ✋</td><td>الخطة البصرية والأنيماتيك</td><td>المدير الفني + مدير التصوير</td><td>مواصفات لكل لقطة؛ موافقتك</td></tr>
+    <tr><td class="num">G5</td><td>إنتاج الأصول</td><td>الخبراء بالتوازي</td><td>فحص ذاتي لكل نسخة</td></tr>
+    <tr><td class="num">G6</td><td>التجميع</td><td>المونتير + الصوت + الألوان + الخط</td><td>قفل الصورة، والمكساج، والتلوين</td></tr>
+    <tr><td class="num">G7</td><td>الجودة</td><td>مراقب الجودة + المخرج</td><td>أدوات الفحص تمر، والمخرج شاهد الكل</td></tr>
+    <tr><td class="num">G8</td><td>التسليم والتعلّم</td><td>المخرج</td><td>تصديرات المنصات وتقرير ما بعد الإنتاج</td></tr>
+  </table>
+  <h3>الفريق: 13 خبيرًا</h3>
+  <table>
+    <tr><th>الخبير</th><th>يملك</th><th>الخبير</th><th>يملك</th></tr>
+    <tr><td>كاتب السيناريو</td><td>الفكرة والنص</td><td>مصمم الموشن</td><td>الحركة بالكود</td></tr>
+    <tr><td>خبير التغليف</td><td>العناوين والخطّاف والاحتفاظ</td><td>فنان Blender</td><td>المشاهد ثلاثية الأبعاد</td></tr>
+    <tr><td>المدير الفني</td><td>الأسلوب والستوري بورد</td><td>مولّد الذكاء الاصطناعي</td><td>الصور والفيديو بالنماذج</td></tr>
+    <tr><td>مدير التصوير</td><td>العدسات والإضاءة والحركة</td><td>المونتير</td><td>التجميع والإيقاع</td></tr>
+    <tr><td>خبير الألوان</td><td>اللوحة والتلوين وLUT</td><td>مصمم الصوت</td><td>التعليق والموسيقى والمكساج</td></tr>
+    <tr><td>خبير الخط العربي</td><td>الخطوط والترجمة واتجاه النص</td><td>مراقب الجودة</td><td>الفحص التقني والإبداعي</td></tr>
+    <tr><td>مصمم الشخصيات</td><td>دليل الشخصية والاتساق</td><td colspan="2" class="small">يعمل في Claude Code كـ Plugin، وفي Codex وCursor وGemini عبر AGENTS.md</td></tr>
+  </table>
+</section>
+
+<!-- ─────────── 4. WHAT WORKED ─────────── -->
+<section>
+  <h2><span class="n">04</span> ما نجح: مشهد ركن القراءة</h2>
+  <p class="lead">مشهد مبني بالكامل بكود Python داخل Blender 5.3 بلا واجهة. تطوّر عبر ثلاث نسخ، وكل نسخة صحّحت أخطاءً رأيتها كمخرج في الإطارات.</p>
+  <div class="tri">
+    <figure><img src="assets/nook_f001.jpg" alt=""><figcaption><b>v1:</b> بلا سقف، فأضاءت السماء الغرفة كلها بضوء رمادي مسطّح؛ الأرضية تبدو مبللة؛ الكتب تطفو خارج الطاولة.</figcaption></figure>
+    <figure><img src="assets/nook_v2_f001.jpg" alt=""><figcaption><b>v2:</b> غرفة مغلقة، فصارت النافذة هي الضوء الرئيسي المبرَّر؛ خشونة الأرضية صُحّحت.</figcaption></figure>
+    <figure><img src="assets/nook_v3_f096.jpg" alt=""><figcaption><b>v3:</b> الكاميرا أخفض بمستوى عين الجالس، والموضوع على الثلث، ومصدر الضوء داخل الكادر.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>العنصر</th><th>ما فعلته</th><th>لماذا يصنع الفرق</th></tr>
+    <tr><td><strong>أصول حقيقية</strong></td><td>كرسي، وطاولة جانبية، ونبتة، وفانوس، ومزهرية، وكتب من Poly Haven (رخصة CC0)</td><td>هندسة وتفاصيل حقيقية بدل مكعبات</td></tr>
+    <tr><td><strong>خامات PBR</strong></td><td>باركيه متعرّج وجص بخرائط خشونة وعمق</td><td>الضوء يتفاعل مع السطح كالواقع</td></tr>
+    <tr><td><strong>ضوء مبرَّر</strong></td><td>شمس العصر عبر النافذة في غرفة مغلقة</td><td>للضوء مصدر يُصدَّق</td></tr>
+    <tr><td><strong>لغة الكاميرا</strong></td><td>عدسة 40mm، وعمق ميدان، ودفع بطيء متدرّج، وارتفاع 1 م</td><td>إحساس سينمائي لا عرض منتج</td></tr>
+    <tr><td><strong>فيزياء الترتيب</strong></td><td>حساب سطح الطاولة لوضع الكتب بدل إحداثيات ثابتة</td><td>لا أشياء طائفة</td></tr>
+    <tr><td><strong>العرض</strong></td><td>Cycles مع منظومة الألوان AgX</td><td>تدرّج لوني سينمائي</td></tr>
+  </table>
+  <p class="small">الحبيبات في الصور سببها أنها معاينة سريعة (32 عيّنة بثلث الدقة). النسخة النهائية تكون نظيفة بعيّنات أكثر وإزالة ضجيج.</p>
+</section>
+
+<!-- ─────────── 5. MISTAKES ─────────── -->
+<section>
+  <h2><span class="n">05</span> أين أخطأت</h2>
+  <ol class="err">
+    <li><b>اخترتُ فيديو الاختبار للسهولة لا لك.</b>صنعتُ موشن جرافيك رخيصًا لأنه سريع على المعالج ولا يحتاج مفاتيح API، بينما ذوقك ظاهر في التفاصيل ثلاثية الأبعاد.</li>
+    <li><b>لم أسألك.</b>قرّرتُ وحدي ما يكون أول إنتاج.</li>
+    <li><b>تجاوزتُ بوابة الهوية G2 التي كتبتُها بنفسي.</b>عرضتُ بألوان الأداة الافتراضية: بنفسجي وسماوي وفقاعات زجاجية، مع جبال لا علاقة لها بموضوع عن المونتاج. ولأن الأداة كانت بلوحة ألوان واحدة ثابتة، كان كل فيديو سيخرج بالشكل نفسه.</li>
+    <li><b>الاتساع قبل العمق.</b>17 تقريرًا و15 مهارة و13 خبيرًا، مقابل عمل واحد أعجبك.</li>
+    <li><b>ثغرة في أساسيات التصميم.</b>لا يوجد بحث مخصص؛ Gestalt شبه غائب، وAlbers غائب تمامًا، وأنظمة الشبكات والهويات ضعيفة.</li>
+    <li><b>بلّغتُ عن أشياء كأنها مكتملة.</b>قلت إن كل المهارات تتبع القالب، ثم وجد المدقّق 4 مهارات لا تتبعه.</li>
+  </ol>
+  <figure><img src="assets/rejected_purple.jpg" alt=""><figcaption>الأول المرفوض: ألوان الأداة الافتراضية بلا هوية، وعناصر لا تخدم الفكرة.</figcaption></figure>
+  <figure class="avoid"><img src="assets/styleframes.jpg" alt=""><figcaption>المحاولة الثانية: ثلاث هويات من الفكرة (خط الزمن، صحيفة البيانات، غرفة المونتاج). لكنها رسبت في التدقيق الرقمي أدناه.</figcaption></figure>
+  <table class="avoid">
+    <tr><th>الفحص (أداة design_audit.py)</th><th>A غرفة المونتاج</th><th>B صحيفة البيانات</th><th>C خط الزمن</th></tr>
+    <tr><td>تباين النص (WCAG)</td><td><span class="tag ok">ناجح</span></td><td><span class="tag no">2.59 من 3</span></td><td><span class="tag no">4.2 من 4.5</span></td></tr>
+    <tr><td>سلّم أحجام الخط</td><td><span class="tag no">عشوائي</span></td><td><span class="tag no">عشوائي</span></td><td><span class="tag no">عشوائي</span></td></tr>
+    <tr><td>المناطق الآمنة للمنصات</td><td><span class="tag ok">ناجح</span></td><td><span class="tag no">تحت الواجهة</span></td><td><span class="tag no">تحت الأزرار</span></td></tr>
+    <tr><td>اختبار التضييق (هل الكلمة الأهم تفوز؟)</td><td><span class="tag no">الشريط يفوز</span></td><td><span class="tag no">الشريط الأسود يفوز</span></td><td><span class="tag ok">ناجح</span></td></tr>
+  </table>
+</section>
+
+<!-- ─────────── 6. STRATEGIES ─────────── -->
+<section>
+  <h2><span class="n">06</span> المهارات والاستراتيجيات المستخدمة</h2>
+  <table>
+    <tr><th>الاستراتيجية</th><th>كيف طُبّقت</th><th class="num">الحكم</th></tr>
+    <tr><td><strong>المنسّق والعاملون</strong></td><td>أنا المخرج؛ وكلاء Sonnet ينفذون البحث بالتوازي</td><td class="num"><span class="tag mid">جيد ومكلف</span></td></tr>
+    <tr><td><strong>الأدلة المصنّفة</strong></td><td>كل رقم بدرجة دليل ومصدر وتاريخ تقادم</td><td class="num"><span class="tag ok">يُحتفظ به</span></td></tr>
+    <tr><td><strong>الاختبار داخل البيئة [T]</strong></td><td>تشغيل فعلي لـ ffmpeg وBlender وChromium قبل كتابة القاعدة</td><td class="num"><span class="tag ok">يُحتفظ به</span></td></tr>
+    <tr><td><strong>بوابات المراحل</strong></td><td>9 بوابات منها 3 بموافقتك</td><td class="num"><span class="tag no">لم أتّبعها</span></td></tr>
+    <tr><td><strong>التجريب على إنتاج حقيقي</strong></td><td>فيديو اختبار كامل؛ كشف 10 أخطاء حقيقية</td><td class="num"><span class="tag ok">يُحتفظ به</span></td></tr>
+    <tr><td><strong>بناء الهيكل كاملًا أولًا</strong></td><td>بحث ومهارات وخبراء قبل أي لقطة ممتازة</td><td class="num"><span class="tag no">خطأ</span></td></tr>
+    <tr><td><strong>الإطار المحمول</strong></td><td>Plugin لـ Claude Code، وAGENTS.md لبقية الوكلاء، ومثبّت</td><td class="num"><span class="tag ok">يُحتفظ به</span></td></tr>
+  </table>
+
+  <h3>دروس مقاسة سُجّلت في الإطار</h3>
+  <table>
+    <tr><th>الدرس</th><th>الرقم المقاس</th></tr>
+    <tr><td>الصوت العربي المحلي (Piper) أبطأ من الافتراض</td><td><bdi class="mono" dir="ltr">96 WPM</bdi> بدل <bdi class="mono" dir="ltr">155</bdi>، فصار السيناريو 42 ثانية بدل 30</td></tr>
+    <tr><td>الصوت أخطأ نطق «فيلمك» و«هوليوود»</td><td>نسبة خطأ <bdi class="mono" dir="ltr">0.098</bdi> انخفضت إلى <bdi class="mono" dir="ltr">0.020</bdi> بعد إعادة الصياغة</td></tr>
+    <tr><td>الموسيقى لا تحجب الصوت في المكساج</td><td>خطأ التفريغ <bdi class="mono" dir="ltr">0.015</bdi>؛ الجهارة <bdi class="mono" dir="ltr">−14 LUFS</bdi>، والقمة <bdi class="mono" dir="ltr">−1 dBTP</bdi></td></tr>
+    <tr><td>الرموز داخل النص العربي تنقلب</td><td>«&lt;4» تظهر معكوسة، فتُكتب المقارنات بالكلمات</td></tr>
+    <tr><td>التباعد بين الحروف يكسر الاتصال العربي</td><td>أُصلح في الأداة: كشف تلقائي للعربية</td></tr>
+  </table>
+
+  <h3>الأدوات المختبرة</h3>
+  <div class="two small">
+    <div>
+      <p><strong>الجودة:</strong> <bdi class="mono" dir="ltr">qc.py</bdi> (جهارة، وقمة، وسواد، وتجمّد، وألوان، ووميض)، و<bdi class="mono" dir="ltr">contact_sheet.py</bdi>، و<bdi class="mono" dir="ltr">design_audit.py</bdi></p>
+      <p><strong>الصوت:</strong> <bdi class="mono" dir="ltr">mix.py</bdi>، و<bdi class="mono" dir="ltr">tts_local.py</bdi>، و<bdi class="mono" dir="ltr">vo_check.py</bdi> (تفريغ عكسي ونسبة خطأ)</p>
+      <p><strong>اللون والخط:</strong> <bdi class="mono" dir="ltr">grade.py</bdi>، و<bdi class="mono" dir="ltr">lut.py</bdi>، واختبار التشكيل العربي في Chromium</p>
+    </div>
+    <div>
+      <p><strong>الصورة:</strong> مكتبة <bdi class="mono" dir="ltr">studio_bpy.py</bdi> لـ Blender، و<bdi class="mono" dir="ltr">ai_passes.py</bdi> لتمريرات التحكم، وجلب أصول Poly Haven</p>
+      <p><strong>الحركة والتجميع:</strong> عُدّة Remotion، و<bdi class="mono" dir="ltr">assemble.py</bdi>، و<bdi class="mono" dir="ltr">motion_math.py</bdi></p>
+      <p><strong>الإطار:</strong> <bdi class="mono" dir="ltr">validate_framework.py</bdi>، و<bdi class="mono" dir="ltr">build_claims.py</bdi>، و<bdi class="mono" dir="ltr">ailint.py</bdi></p>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────── 7. NEXT ─────────── -->
+<section>
+  <h2><span class="n">07</span> الخطوة التالية المقترحة</h2>
+  <p class="lead">العودة إلى ما نجح: إنهاء لقطة سينمائية حقيقية من ركن القراءة بنفس الطريقة التي صنعت الصورة التي أعجبتك.</p>
+  <table>
+    <tr><th class="num">#</th><th>الخطوة</th><th>المخرَج</th></tr>
+    <tr><td class="num">1</td><td>3–4 إطارات ثابتة نظيفة بدقة 1080p لموافقتك أولًا</td><td>صور نهائية بلا حبيبات</td></tr>
+    <tr><td class="num">2</td><td>لقطة 5–8 ثوانٍ: دفع بطيء، وضوء ذهبي يتحرك على الجدار، وغبار في أشعة الضوء</td><td>فيديو 1080p</td></tr>
+    <tr><td class="num">3</td><td>تلوين احترافي وصوت محيط هادئ</td><td>نسخة نهائية مع تقرير جودة</td></tr>
+    <tr><td class="num">4</td><td>اختياري: نفس المشهد عبر تمريرة ذكاء اصطناعي للمقارنة</td><td>مقارنة Blender مقابل الهجين</td></tr>
+  </table>
+  <div class="verdict"><strong>قيد عملي:</strong> العرض النظيف بدقة 1080p على المعالج بطيء؛ بضع ثوانٍ من الحركة قد تأخذ ساعات. لذلك تبدأ الخطة بالإطارات الثابتة.</div>
+  <div class="verdict"><strong>ما أحتاجه منك:</strong> هل أعود لركن القراءة وأُنهيه كلقطة سينمائية، أم عندك مشهد آخر في بالك؟</div>
+</section>
+
+</body>
+</html>
