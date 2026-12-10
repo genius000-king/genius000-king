@@ -68,61 +68,17 @@ Practitioners divide the work by **what is moving** and **what the motion must d
 - H2 Blender 5 Python: keyframe interpolation and handle types, easing modes, F-curve modifiers (Noise, Cycles), drivers, per-object randomization.
 - H3 Feel library — one named feel = one curve in both tools, with frame counts at 24/30 fps.
 
-## 0. Phase A decision questions (answered in §3–§6; ids referenced in rules)
+### Decision questions (Phase A, written before searching; ids are referenced by rules and procedures)
 
-**Fundamentals / timing**
-- Q1 Given a beat and an emotion, which timing and easing? (feel → curve → frames at 24/30 fps)
-- Q2 When do I use a spring vs a bezier curve?
-- Q3 How long must a hold be so the viewer can read what just arrived?
-- Q4 How big is anticipation and overshoot for a given object size/mass/tone?
-- Q5 How do I stagger a group so it reads as one gesture and not N copies? What offset, what order?
-- Q6 How do I lock motion to VO and music without making it mechanical "on every beat"?
-- Q7 Entrances vs exits: what's different about their easing and duration?
-- Q8 Animate on 1s vs 2s — when does stepping help?
-
-**Weight / physics**
-- Q9 How do I show mass (heavy book vs sheet of paper) purely through timing and spacing?
-- Q10 How much squash & stretch for "realistic", "stylised", "cartoon"?
-- Q11 How do I make paper and pages move believably: flutter, curl, drift, ignite?
-- Q12 When is noise life and when is it jitter? Amplitude/frequency limits?
-- Q13 What is overlapping action on a non-character (card, logo, book)?
-
-**2D styles**
-- Q14 Which motion-design style fits which message, and what craft does each demand?
-- Q15 What does a premium motion piece have that a template does not?
-- Q16 How do I animate kinetic type so it reads (and when NOT to animate every word)?
-- Q17 How do I animate Arabic text expressively without breaking it?
-- Q18 How do I make a data/number beat land?
-
-**Transitions**
-- Q19 How do I design a transition system for a piece so it is consistent and meaningful?
-- Q20 When is a plain cut better than any transition?
-- Q21 How do I build a match/carrier transition between two unrelated scenes?
-
-**Explaining visually**
-- Q22 How do I turn an abstract principle into a visual explanation sequence? (procedure)
-- Q23 How do I choose (and test) a visual metaphor?
-- Q24 How much goes on screen per beat; how is a diagram built over time?
-- Q25 How do I signal the eye with motion without decorating?
-- Q26 On-screen text vs narration: when to show words, when not?
-- Q27 How much motion is too much? When do I hold still?
-
-**Acting**
-- Q28 How do I give an object (book, page, prop) personality and intention?
-- Q29 What moves first in a gesture, and why does that read as "thought"?
-- Q30 Pose-to-pose vs straight-ahead vs procedural — which for which shot?
-
-**3D**
-- Q31 How do I make 400 flying objects feel organic, not a uniform particle system, and still have a hero?
-- Q32 Keyed vs procedural vs simulated — decision rule?
-- Q33 What F-curve shapes cause CG floatiness, and how do I fix them in the graph editor?
-- Q34 Motion blur: shutter angle for which feel; when to turn it off?
-- Q35 How should a 3D camera move to feel operated, not mechanical?
-
-**Code translation**
-- Q36 What Remotion spring config / bezier and Blender handle setup reproduce each named feel?
-- Q37 How do I randomize per-instance in code reproducibly (seeded) so renders are deterministic?
-- Q38 Which defaults in Remotion/Blender produce "mechanical" motion out of the box?
+- **Fundamentals / timing:** Q1 Given a beat and an emotion, which timing and easing? (feel → curve → frames at 24/30 fps) · Q2 When do I use a spring vs a bezier curve? · Q3 How long must a hold be so the viewer can read what just arrived? · Q4 How big is anticipation and overshoot for a given object size/mass/tone? · Q5 How do I stagger a group so it reads as one gesture and not N copies? What offset, what order? · Q6 How do I lock motion to VO and music without making it mechanical "on every beat"? · Q7 Entrances vs exits: what's different about their easing and duration? · Q8 Animate on 1s vs 2s — when does stepping help?
+- **Weight / physics:** Q9 How do I show mass (heavy book vs sheet of paper) purely through timing and spacing? · Q10 How much squash & stretch for "realistic", "stylised", "cartoon"? · Q11 How do I make paper and pages move believably: flutter, curl, drift, ignite? · Q12 When is noise life and when is it jitter? Amplitude/frequency limits? · Q13 What is overlapping action on a non-character (card, logo, book)?
+- **2D styles:** Q14 Which motion-design style fits which message, and what craft does each demand? · Q15 What does a premium motion piece have that a template does not? · Q16 How do I animate kinetic type so it reads (and when NOT to animate every word)? · Q17 How do I animate Arabic text expressively without breaking it? · Q18 How do I make a data/number beat land?
+- **Transitions:** Q19 How do I design a transition system for a piece so it is consistent and meaningful? · Q20 When is a plain cut better than any transition? · Q21 How do I build a match/carrier transition between two unrelated scenes?
+- **Explaining visually:** Q22 How do I turn an abstract principle into a visual explanation sequence? (procedure) · Q23 How do I choose (and test) a visual metaphor? · Q24 How much goes on screen per beat; how is a diagram built over time? · Q25 How do I signal the eye with motion without decorating? · Q26 On-screen text vs narration: when to show words, when not? · Q27 How much motion is too much? When do I hold still?
+- **Acting:** Q28 How do I give an object (book, page, prop) personality and intention? · Q29 What moves first in a gesture, and why does that read as "thought"? · Q30 Pose-to-pose vs straight-ahead vs procedural — which for which shot?
+- **3D:** Q31 How do I make 400 flying objects feel organic, not a uniform particle system, and still have a hero? · Q32 Keyed vs procedural vs simulated — decision rule? · Q33 What F-curve shapes cause CG floatiness, and how do I fix them in the graph editor? · Q34 Motion blur: shutter angle for which feel; when to turn it off? · Q35 How should a 3D camera move to feel operated, not mechanical?
+- **Code translation:** Q36 What Remotion spring config / bezier and Blender handle setup reproduce each named feel? · Q37 How do I randomize per-instance in code reproducibly (seeded) so renders are deterministic? · Q38 Which defaults in Remotion/Blender produce "mechanical" motion out of the box?
+- **Documentary 3D (added when the next job was known):** Q39 How do I reveal an interior without losing the exterior? · Q40 How does an exploded/disassembly view explain instead of decorate? · Q41 How do I show what is known vs hypothesised in a reconstruction?
 
 **Application contexts** where this must transfer: 2D motion graphics (Remotion), 3D (Blender), AI-video plates composited with code motion, UI/product promos, social verticals (9:16, sound-off), identity/logo animation, Arabic/RTL kinetic type, print-to-motion (animating editorial layouts).
 
@@ -247,6 +203,17 @@ Score each candidate 0/1 on five questions; keep only 4–5/5.
 5. **Vary amplitude**: the first/hero item travels farthest; followers 70–90 %.
 6. **One cascade per beat.**
 
+### DP11 — What a premium piece has that a template does not  (Q15)
+Run as a pass/fail list on the animatic; a template typically fails 5+.
+1. A decided subject per beat and designed stillness (P1, P6) — templates move everything.
+2. At least three distinct feels tied to mass/role (R1) — templates use one ease or one spring.
+3. Motion designed in the boards: each panel states its change and hand-off (STY-01) — templates bolt motion on.
+4. A transition grammar of ≤ 4 moves with meaning (TRN-02) — templates rotate presets.
+5. Overlap, lead/follow and varied stagger (TIM-08, TIM-09, ACT-02) — templates use `i × delay` and twins.
+6. Physical honesty where the audience knows physics (gravity, contact, paper) (WGT-02/03/08).
+7. Palette, shapes and metaphors derived from the subject, none of T1–T20 (§5.2).
+8. Restraint: effects (bounce, shake, glow, particles) spent once, on the hero (P12).
+
 ## 4. Rules
 
 Format: `RULE <id> [MUST|DEFAULT]`. MUST = E4 or better; DEFAULT = tunable starting point. Frame counts are given as `@24 / @30`.
@@ -273,7 +240,7 @@ RULE TIM-02 [DEFAULT]: Judge a curve by its perceptual length (t90), not its nom
 
 RULE TIM-03 [MUST]: Ease asymmetrically — arrivals decelerate long, exits accelerate away, and exits are shorter.
   Cue: in and out moves are mirror images; things leave as slowly as they arrived.
-  Action: arrivals: decelerate curve (`(0,0,0.2,1)` M1 / `(0.05,0.7,0.1,1)` M3 emphasized decelerate / spring ζ 0.8–1). Exits: accelerate (`(0.4,0,1,1)` M1 / `(0.3,0,0.8,0.15)` M3) and ~15–35 % shorter (M1 enter 225 ms vs exit 195 ms). On-screen moves A→B: short accel, long decel `(0.4,0,0.2,1)` or `(0.2,0,0,1)`.
+  Action: arrivals: decelerate curve (`(0,0,0.2,1)` M1 / `(0.05,0.7,0.1,1)` M3 emphasized decelerate / spring ζ 0.8–1). Exits: accelerate (`(0.4,0,1,1)` M1 / `(0.3,0,0.8,0.15)` M3) and shorter (M1: enter 225 ms vs exit 195 ms ≈ 13 %; up to ~35 % for exits that never return — E5). On-screen moves A→B: short accel, long decel `(0.4,0,0.2,1)` or `(0.2,0,0,1)`.
   Why: "Elements leaving the screen require less attention" (M1); asymmetric acceleration/deceleration "feel more natural" (M1); exits that decelerate pull the eye back to what is leaving.
   Boundary: heavy objects start slowly (TIM-01, WGT-01) — their arrival curve has a real ease-in; camera moves use near-symmetric in/out (3D-06).
   Contrast: ✓ card arrives with emphasized-decelerate over 12 f, leaves with accelerate over 8 f / ✗ both use `ease-in-out` 15 f.
@@ -462,7 +429,7 @@ RULE STY-03 [MUST]: Animate Arabic by word or line, right-to-left, with intact s
   Boundary: a calligraphic "writing" animation that reveals strokes with a mask over an intact, pre-shaped word is allowed (stroke order follows the pen, right→left).
   Contrast: ✓ «المعرفة قوّة» — «المعرفة» slides in from the right with a soft mask, «قوّة» lands 8 f later heavier and larger / ✗ letters of «المعرفة» drop in one by one, shown disconnected.
   Check: In a canary frame mid-animation, are all Arabic words fully joined and does the reveal travel right-to-left?
-  Source: [E4·V1] repo hard rule (AGENTS.md) + text-shaping mechanism; Framer "Shape-Safe Text Kit" note that per-letter animation "breaks Arabic" (E5).
+  Source: [E4·V1] contextual-joining mechanism of Arabic shaping (Unicode/OpenType, E2-class) + repo hard rule (AGENTS.md); Framer "Shape-Safe Text Kit" note that per-letter animation "breaks Arabic" (E5). No S1 practitioner source found (§10).
 
 RULE STY-04 [DEFAULT]: Make a number land: baseline first, one comparison per beat, count-up only when the change is the story, final value held.
   Cue: dashboards of animated numbers, pie charts spinning in, count-ups on every figure.
@@ -527,7 +494,7 @@ RULE TRN-03 [MUST]: For match and carrier transitions, cut at the fastest frame 
   Boundary: graphic matches on still images (shape-to-shape) can cut on a hold if the shapes overlap exactly.
   Contrast: ✓ a spinning coin cuts at max spin to a spinning planet at the same spot / ✗ the coin stops, then a planet appears elsewhere.
   Check: Does the attention point stay within ~5 % of frame width across each match cut?
-  Source: [E4·V1] SOM match cuts & six transitions (S2); editing convention "cut on action" (SOM).
+  Source: [E4·V1] SOM match cuts & six transitions (S2), editing convention "cut on action"; the 5 % attention-point tolerance is [E5].
 
 ### 4.5 Explaining visually (E1–E6)
 
@@ -744,7 +711,7 @@ RULE 3D-04 [MUST]: A swarm needs structure (path, flock rules, density gradient)
 
 RULE 3D-05 [MUST]: Set motion blur deliberately: 180° (Blender shutter 0.5 frame) by default; 45–90° for crisp/staccato; off or stretched for graphic clarity.
   Cue: CG renders with no motion blur strobe on fast moves; or a heavy 360° blur smears text and UI.
-  Action: Blender `scene.render.use_motion_blur=True`, `motion_blur_shutter=0.5` (= 180°, the default value); action/impact sequences 0.25 (90°) or 0.125 (45°) for a hard, staccato look; Remotion: `@remotion/motion-blur` `<CameraMotionBlur shutterAngle={180} samples={10}>` for fast moves only; text/UI: no blur, or stretch (WGT-04) to avoid strobing.
+  Action: Blender `scene.render.use_motion_blur=True`, `motion_blur_shutter=0.5` (= 180°, the default value); action/impact sequences 0.25 (90°) or 0.125 (45°) for a hard, staccato look; Remotion: `@remotion/motion-blur` `<CameraMotionBlur shutterAngle={180} samples={10}>` for fast moves only (component and props verified present in 4.0.549); text/UI: no blur, or stretch (WGT-04) to avoid strobing.
   Why: 180° is the cinema convention audiences read as natural; narrower angles give "less blur and a staccato quality"; without blur, fast objects strobe when positions do not overlap frame to frame (LAS).
   Boundary: stepped (on twos) styles normally use no blur.
   Contrast: ✓ flying books at 180° blur, title card crisp / ✗ title card smeared by global 360° blur.
@@ -1057,14 +1024,212 @@ Parameters [E5 — start values from observation; the trajectory form is E1]: A 
 Remotion mask: `burnt(p) = dist(p, ignition) * dirFactor(p) + noise2D('burn', p.x*4, p.y*4) * 0.08 < front(t)`; ember band `front − 0.015 < … < front`; char band `< front − 0.015`. Blender: shader mix driven by an animated threshold on (gradient distance + noise texture); emission for the ember band; Simple Deform curl on char pieces; particle flakes with upward force.
 Verify: the front is never a perfect circle; upward spread is visibly faster; no flame starts in the middle of the sheet; char curls and lifts; frames at 1 s intervals show monotonic progress.
 
-<!-- R4+ -->
+### R4 — 60 s explainer of an abstract principle (Q22)
+Template: one row per beat; VO words drive timing (EXP-02); one change + one signal per beat; holds per TIM-05.
+Worked example — principle: "Knowledge compounds: each new book connects to everything you already know." Metaphor (passed DP5): **a network** — books = nodes, understanding = links; links grow faster than nodes (relation match: compounding = connections to all prior items). Rejected: staircase (linear), mountain (cliché, wrong structure).
+
+| # | t (s) | VO (stressed word) | Single visual change | Signal | Motion / feel | Hold |
+|---|---|---|---|---|---|---|
+| 1 | 0–5 | "Sara reads *one* book." | one book on a calm ground; it opens (cover leads, pages drag) | none (only element) | heavy-ish arrival, gentle | 1.5 s |
+| 2 | 5–11 | "It becomes an *idea*." | the book collapses into a node (container transform: book → dot) | node accent colour | morph 14 f (STY-07: same entity) | 1 s |
+| 3 | 11–18 | "Second book: *one* connection." | second node arrives, one line draws between them on "one" | the new line | snappy arrival; line draw 10 f `(0.2,0,0,1)` | 1.5 s |
+| 4 | 18–26 | "Third: *two* new links. Fourth: *three*." | nodes 3 and 4, links drawing on "two"/"three"; counter label "links: 6" at the network | only new links bright, rest 35 % | stagger links 3 f, eased delays | 1.5 s |
+| 5 | 26–34 | "Compare a reader who *doesn't connect*." | split: left = same books on a shelf (no links), right = network | the gap between counts | contrast case (EXP-10), same pace both sides | 2 s |
+| 6 | 34–44 | "After *twenty* books…" | camera pulls back (camera feel); 20 nodes, 190 links fill in as a wave from the centre | the dense core | procedural cascade ≤ 2 s, wave ordering | 1.5 s |
+| 7 | 44–52 | "…understanding grows *faster* than reading." | network becomes a curve: nodes slide to x = books, y = links; the curve draws | curve vs straight reference line | transform on persistent canvas (EXP-08) | 2 s |
+| 8 | 52–60 | "So read *a little*, *every day*." | back to Sara's one book, now with faint links behind it | the one book | gentle settle, moving hold | 3 s |
+Checks: each beat introduces one new thing; every hero change within ±2 f of its stressed word; no sentence on screen; one metaphor throughout; segment boundaries at beats 5 and 7.
+
+### R5 — 3D documentary explainer of a monument (Great Pyramid): aerial → push-in → interior → exploded view → chambers
+Use with the cinematography playbook for lens/light. Architectural facts below are **[K — verify with the script research]**; the motion grammar is what this recipe supplies.
+**Style bible decisions (before any shot):** (a) canonical frame = vertical axis + the north–south meridian plane (the passages lie in/near this plane, so the classic section view is the canonical view — EXP-12); (b) certainty legend (EXP-13): measured = stone materials; reconstructed = desaturated clay; hypothesis/undetermined voids = amber ghost with dashed edges; (c) transition grammar (TRN-02): exterior→interior = cutaway (never a blind fly-in); part→detail = shared-axis push along the passage axis; new chapter = cut; (d) one accent colour for "the thing being explained now".
+**Beat plan (≈ 3 min, 24 fps, 180° shutter):**
+| # | Shot | Motion parameters | Signal / text | Hold |
+|---|---|---|---|---|
+| 1 | Aerial establishing, low raking sun | slow orbit ≤ 10–15° over 8–10 s, `CURVE.aerial`; no pan faster than 1 frame width / 7 s (AP-17); tiny human figures/camels at the base for scale | none; VO names the place | 2 s at end |
+| 2 | Push-in toward the north face | dolly 8–12 s, camera spring (`FEEL.camera`) arriving as the entrance fills ~1/3 frame; camera decelerates as it nears (weight) | entrance gets a faint accent on its name | 1 s |
+| 3 | Cutaway reveal (instead of entering) | a cutting plane along the meridian sweeps through over 60–72 f, `CURVE.gentle`; the near half of the casing ghosts to 20 % with edge outline; inset cuts for inner layers; edge shadow along cut | interior passages light up outer → inner, 12–18 f apart | 2 s |
+| 4 | Vocabulary (pre-training) | camera static; each element isolated in turn: others dim to 35 %; label at the element (spatial contiguity), 1–3 words | one label per 3–5 s, in descent order: descending passage, subterranean chamber, ascending passage, Grand Gallery, Queen's chamber, King's chamber, relieving chambers | 0.5 + 0.3 s/word each |
+| 5 | Inside (POV) along ascending passage → Grand Gallery | only after beat 4; camera on the passage axis, constant speed middle (≈ walking pace at real scale, 1–1.5 m/s), eased ends; torchlight-style key; 3–6 s max, then cut back to section | none | — |
+| 6 | Exploded view: shell | casing lifts straight up as one shell by 12–20 % of height, `CURVE.heavyPush` 36–48 f; zero overshoot (stone never bounces) | VO: what the casing was | 1.5 s |
+| 7 | Exploded view: core tiers | core separates vertically into 4–6 tier bands, outer→inner and top→bottom, each 24–36 f, stagger 8–12 f, compact gaps (≈ 3–6 % of height) | the tier being named = accent | 1.5 s |
+| 8 | Exploded view: King's chamber assembly | the chamber block slides out along the N–S axis (unblocked direction), then the relieving compartments separate vertically, 24 f each, stagger 10 f | load-path arrows (discrete steps, EXP-09): weight from above → diverted around the chamber, 3 held states | 2 s per state |
+| 9 | Uncertainty | undetermined voids/hypotheses appear as amber ghost volumes, `CURVE.enter` opacity 0→0.6 over 18 f, dashed edges; VO says "detected / one theory" in sync | ghost style only | 2 s |
+| 10 | Reassemble + pull-out | collapse in reverse order (inner → outer), exit curve `CURVE.exit`, faster than the explode (≈ 60–70 % duration); casing seats with heavyLand + 1 % compression on contact; pull back to aerial | none | 3 s final hold |
+Blender exploded-view helper:
+```python
+def explode(groups, start, per=30, stagger=10, gap_axis_scale=1.0):
+    """groups: list of levels (outer→inner); each level = list of (obj, direction_vector, distance).
+    Directions must be canonical (±Z, ±Y for N–S, ±X for E–W) and unblocked."""
+    f = start
+    for level in groups:
+        for k, (obj, d, dist) in enumerate(level):
+            f0 = f + k * stagger
+            obj.keyframe_insert("location", frame=f0)
+            home = obj.location.copy()
+            obj.location = home + d.normalized() * dist * gap_axis_scale
+            obj.keyframe_insert("location", frame=f0 + per)
+            b2b.apply_css_bezier(obj, "location", f0, f0 + per, (0.6, 0, 0.25, 1))   # heavy push
+        f = f0 + per + 12                                   # next level after a 12-frame read beat
+    return f
+# collapse: iterate levels reversed (inner→outer) with (0.3,0,0.8,0.15) and per*0.65.
+```
+Verify: (1) every moving part uses ≤ 3 directions; (2) at each level's end, all parts of interest visible and gaps compact; (3) the exterior silhouette is readable whenever the interior is shown; (4) hypotheses visually distinct from measured parts; (5) no stone overshoots; (6) pans/orbits within judder limits; (7) labels within one label-width of their element.
+
+### R6 — Transition system for a piece (Q19)
+Deliverable in the style bible (example for a 3-min explainer, 24 fps):
+```yaml
+transitions:
+  default: cut
+  next_step:      {move: shared_axis_push, axis: reading_direction, frames: 14, easing: [0.83,0,0.17,1]}
+  zoom_to_detail: {move: scale_through_subframe, frames: 18, easing: [0.83,0,0.17,1], carrier: element_being_detailed}
+  same_entity:    {move: container_transform, frames: 12, easing: [0.2,0,0,1]}
+  new_chapter:    {move: cut_to_ground_colour, hold_frames: 6}
+  time_passes:    {move: dissolve, frames: 10}
+rules: [cut_at_peak_velocity_for_matches, attention_point_within_5pct, max_one_break_of_grammar_at_climax]
+```
+Steps: label every scene change (DP6 step 1) → map to the table → anything unlabeled = cut → render a "transitions only" contact sheet (frames −2, 0, +2 around each change) → check the attention point position before/after.
+
+### R7 — Kinetic Arabic headline (Q17)
+Headline «المعرفة تتراكم» ("knowledge accumulates"), 1080p, 30 fps, VO stress on «تتراكم».
+```tsx
+const words = ['المعرفة', 'تتراكم'];                 // split on spaces only, never letters
+export const ArabicHeadline: React.FC<{start: number}> = ({start}) => {
+  const frame = useCurrentFrame(); const {fps} = useVideoConfig();
+  return (
+    <div dir="rtl" lang="ar" style={{display: 'flex', gap: '0.35em', fontFamily: 'var(--font-ar)',
+         fontSize: 120, lineHeight: 1.4, justifyContent: 'center'}}>
+      {words.map((w, i) => {
+        const s = start + i * 9 + (i === 1 ? 4 : 0);   // RTL: first word (rightmost) first; stressed word later
+        const p = spring({frame: frame - s, fps, config: FEEL.crisp});
+        const reveal = interpolate(frame - s, [0, 14], [100, 0], {easing: CURVE.enter,
+                         extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        return (
+          <span key={i} style={{display: 'inline-block', paddingInline: '0.05em',
+                clipPath: `inset(0 0 0 ${reveal}%)`,       // mask opens right → left (clip from the left)
+                transform: `translateY(${(1 - p) * 24}px) scale(${i === 1 ? 1 + 0.08 * p : 1})`,
+                transformOrigin: '50% 80%',               // near the baseline, not the box centre
+                fontWeight: i === 1 ? 800 : 500}}>{w}</span>);
+      })}
+    </div>);
+};
+```
+Rules applied: word units, RTL order, right→left mask, baseline-anchored scale, no letter-spacing, no per-letter split, stressed word heavier and later, then the line holds still ≥ 0.5 + 0.3 × 2 = 1.1 s. Verify with a canary still at `start + 6` (mid-reveal): letters joined, no clipped diacritics (keep `lineHeight` ≥ 1.4 and padding so marks above/below aren't cut by `clipPath`).
 ## 7. Transfer across contexts
-PENDING
+| Context | Stays the same | Changes |
+|---|---|---|
+| 2D motion graphics (Remotion) | P1–P12; feel library; holds; stagger; transition grammar | springs/beziers in code; stepping by `Math.floor`; no physics engine — fake follow-through with delayed copies |
+| 3D (Blender) | same feels via bezier handles or baked springs; gravity timing | graph editor discipline (3D-01); arcs need explicit paths (3D-02); motion blur (3D-05); scene scale must be real for gravity |
+| AI-video plates + code overlay | timing and hierarchy are set by the code layer | AI plates carry no reliable physics: keep hero objects keyed (Blender/code), use AI for atmosphere; text/labels never generated (AI-tell T20) |
+| UI / product promos | asymmetric easing, container transforms, offsets | durations shorter (UI 150–400 ms) because viewers are *not* reading a story; in video, add read holds after each state |
+| Social verticals (9:16, sound-off) | one subject per moment | larger type, labels may duplicate key words because sound is off (redundancy boundary, EXP-03); first 1–2 s must show the hero move; captions as a separate layer |
+| Identity / logo animation | anticipation, settle, overshoot budget | the mark's geometry must never squash (WGT-04 boundary); morphs allowed because the mark is the content (STY-07 boundary) |
+| Print-to-motion (editorial layouts) | grid, hierarchy, reading order | motion follows the reading path; holds per text length; parallax only with real depth layers |
+| Arabic / RTL | all physics and timing rules | reading direction flips: cascades and "next step" pushes run right→left (new content enters from the left), masks open right→left, words never split (STY-03); time-axis graphs: decide once per piece whether time runs right→left (Arabic reading) or left→right (scientific convention) and keep it (§10) |
+| Documentary 3D reconstruction | explanation rules (EXP) | certainty legend (EXP-13), canonical section views, slow monumental camera (R5) |
+
 ## 8. Critique rubric
-PENDING
+Ordered by impact; each is answerable from frames, a contact sheet or the timeline.
+1. Is there exactly one primary move per beat, and can a viewer name the subject of every shot within 1 s? (P1, EXP-01, AP-03)
+2. Does each hero visual change land within ±2 frames of its VO referent word? (EXP-02)
+3. Is any on-screen sentence a verbatim copy of the narration outside the caption track? (EXP-03 — fail if yes)
+4. Do mass classes have visibly different timing, and do heavy objects start slowly and stop hard? (TIM-01, WGT-01)
+5. Are falls within ±20 % of physical fall time for the scene scale, and are contacts hard (no eased landing)? (WGT-02, WGT-03, 3D-07)
+6. Is overshoot used on ≤ 1 element per beat, never on body text, and does any `spring(` lack a config? (TIM-07, COD-01)
+7. Is every text/graphic held ≥ 0.5 + 0.3 s/word after settling, and still while being read? (TIM-05, STY-02)
+8. Are sibling staggers non-uniform, ordered by meaning, and shorter in total than the hero move? (TIM-08)
+9. Is every non-cut transition mapped to a declared relationship in the grammar? (TRN-01/02)
+10. Do match cuts keep the attention point within ~5 % of frame width? (TRN-03)
+11. Is there any moving decoration the idea never refers to (particles, blobs, bobbing)? (EXP-05, WGT-07, AP-07/09)
+12. Are any two comparable parts or objects moving identically without intent (twins)? (ACT-02)
+13. In swarms, is the hero findable within 1 s in every frame and do neighbours differ in timing? (3D-04)
+14. Do exploded views use ≤ 3 canonical directions, compact offsets, outer→inner order? Is the exterior context visible when the interior is first shown? (EXP-11, EXP-12)
+15. Does each metaphor pass the relation test and persist across its beats? (EXP-07)
+16. Are any AI-tells T1–T20 present? (§5.2 — each one is a note)
+17. Do fast actions have an anticipation and do holds contain a slowing drift (characters/props) or perfect stillness (text)? (TIM-06, ACT-03)
+18. Is Arabic text joined in a mid-animation canary frame and revealed right→left? (STY-03)
+19. Does any pan/orbit cross a frame width in < 7 s at 24 fps? (AP-17)
+20. Are hypotheses visually distinct from established facts in reconstructions? (EXP-13)
+
 ## 9. Intake diagnostics
-PENDING
+Problems detectable in a request, brief or script before production.
+| ID | Signal in the text | Rule broken | One-sentence explanation to the client | 3 alternatives to offer |
+|---|---|---|---|---|
+| D1 | "Make everything animated / dynamic / energetic", "nothing should be static" | P1, P6, DP3 | "When everything moves, nothing is the subject — energy comes from contrast between stillness and one decisive move." | (a) one hero move per beat + fast cutting rhythm; (b) bold scale/colour contrast with holds; (c) a single continuous camera move with still graphics inside it |
+| D2 | The script is a list ("5 reasons…", bullets) with no causal links | EXP-01, DP4 | "A list gives us nothing to *show* changing; we need one mechanism the visuals can build." | (a) restructure into a cause→effect chain; (b) keep the list but give each item one concrete case and a shared canvas; (c) a countdown with a single recurring metaphor where each item changes it |
+| D3 | An abstract principle with no image ("synergy", "resilience", "compounding") | EXP-06, EXP-07, DP5 | "Abstract words have no picture; we'll start from one concrete case and a metaphor whose structure matches." | (a) concrete person/case first; (b) structural metaphor (network, flow, lever) tested with DP5; (c) a diagram that literally plots the quantity |
+| D4 | VO script and on-screen text are identical ("show the script on screen") | EXP-03 | "Text that repeats the voice competes with the picture; labels at the parts teach better." | (a) labels + keywords only; (b) separate caption track for accessibility; (c) for sound-off social, a kinetic-type cut with no VO |
+| D5 | "Use cool transitions between every scene" | TRN-01, AP-08 | "Transitions should tell how scenes relate; random ones show the seams." | (a) a 3-move transition grammar; (b) match cuts designed in boards; (c) a persistent canvas with no scene changes |
+| D6 | "Hundreds of X flying around" (books, coins, particles) with no story line | 3D-04, AP-10 | "A swarm needs a path and a hero, or it reads as a screensaver." | (a) swarm + hero (R2); (b) fewer, larger hero objects with acting; (c) a structured formation that breaks at the story beat |
+| D7 | "Bouncy, playful, fun" on a serious/premium brand | TIM-07, P12 | "Bounce reads as toy-like; we'll put playfulness in timing and one hero moment." | (a) bounce 0–0.15 everywhere + one 0.3 moment; (b) playfulness through stagger rhythm; (c) character/prop acting instead of bounce |
+| D8 | Reference board = trending AI aesthetics (purple gradient, glass cards, blobs, 3D icons) | §5.2 T1–T6 | "This look is the AI default — it will make the film interchangeable." | (a) palette and shapes derived from the subject; (b) editorial/collage treatment; (c) schematic diagram style with one accent |
+| D9 | A long VO sentence must be "illustrated" in 2 s | TIM-05, EXP-01 | "There isn't time to show and read it; split the sentence or cut the visual load." | (a) split into two beats; (b) one visual for the sentence's key noun; (c) slow the VO / add a hold |
+| D10 | "3D documentary — fly inside the monument" with no map shot | EXP-12, R5 | "Flying inside first loses the viewer; we reveal the interior in a cutaway, then go in." | (a) section cutaway → push-in; (b) ghosted exterior with lit interior; (c) a miniature model on a table that opens |
+| D11 | "Show it falling apart / exploding to explain the parts" | EXP-11, AP-16 | "An explanatory exploded view moves parts along a few axes, in order, a short distance." | (a) canonical-axis exploded view; (b) layer-by-layer peel; (c) cut section + labels without explosion |
+| D12 | Reconstructed or contested history presented as "show exactly how it was" | EXP-13 | "We'll show what's known as solid and what's theory as a ghost, so the film stays credible." | (a) certainty legend; (b) "one theory" visual tag + VO; (c) side-by-side competing theories |
+| D13 | Arabic headline "letter by letter like the English version" | STY-03 | "Arabic letters change shape when joined; we animate words, not letters." | (a) word-by-word RTL reveal; (b) calligraphic stroke-mask reveal of intact words; (c) weight/scale contrast on the stressed word |
+| D14 | "Sync everything to the music beat" under a narrated explainer | TIM-10, P12 | "If everything hits the beat, the beat stops meaning anything and competes with the voice." | (a) cuts on bar lines, hero hits on VO stresses; (b) music-led sections without VO; (c) beat-sync only in the hook/outro |
+| D15 | Unrealistic duration for scale ("the pyramid assembles in 2 seconds", "explain 10 chambers in 20 s") | TIM-05, DP3 | "At this length each element gets under a second — nobody will read it; cut the count or add time." | (a) fewer elements, deeper; (b) chapters; (c) a summary shot + a link to a longer cut |
+
 ## 10. Open questions and contradictions
-PENDING
+1. **UI durations vs video durations.** Material says transitions > 400 ms feel slow; motion-graphics explainers routinely use 0.5–1 s moves. *Decision:* UI numbers apply to interface-type elements in product demos; explanatory/cinematic moves follow the feel library and read holds — the viewer is watching, not operating (§7).
+2. **Redundancy vs sound-off social.** Mayer's redundancy effect is small (d = 0.10) and reverses for short/reworded text, second-language viewers, slow pace. Social feeds are often watched muted. *Decision:* captions on a separate layer always; in-frame duplicated sentences only for sound-off-first deliverables, as keywords not full sentences.
+3. **Overshoot numbers per style tier** (WGT-04 squash 0–5/5–15/20–40 %, TIM-07 tiers) rest on practitioner convention plus Apple's bounce guidance; no controlled source for squash percentages — treated as DEFAULTS [E5].
+4. **Paper flutter parameters** (period, amplitude, descent speed) come from observation; the APW experiments are aluminium plates in water at Re ≈ 10³ ("typical for a leaf or business card falling in air") — the trajectory *form* is E1, the numbers in R3 are E5. The printed APW vertical term uses a phase convention that differs from R3's; R3 follows APW's observed behaviour (slowest/rising at turning points).
+5. **Hitstop/freeze frame counts** for film (2–4 f @24) are extrapolated from game practice (Sakurai gives no numbers in the column) [E5].
+6. **Arabic progression direction for timelines and "next" pushes** — no source found on whether Arabic viewers read time axes right→left in data graphics; scientific convention is left→right. *Decision:* pick one per piece and keep it; for "next step" pushes follow reading direction.
+7. **Williams' *Animator's Survival Kit*** and **Whitaker & Halas** could not be read from legitimate sources this cycle (only pirated uploads were found and rejected). Rules that would cite them (TIM-11 stepping) are DEFAULTS; LAS (which carries Thomas & Johnston) is the canonical anchor.
+8. **Material 3 Expressive spring tokens** could not be verified from Google's pages (JS-rendered); third-party values (e.g. stiffness 380/ζ 0.73) were rejected. Apple's (duration, bounce) model is used instead.
+9. **Apple's spring damping formula** appears garbled in the transcript fetched; COD-03 uses the standard damped-oscillator relation (ζ = 1 − bounce), which reproduces Apple's described behaviour and the repo's `fromDurationBounce` [T].
+10. **Blender `BACK` easing = Penner formula** — assumed, not verified by render this cycle.
+11. **Camera noise amplitudes** (0.002–0.006 m) come from a repo tool comment, never measured against reference footage [K].
+12. **Pyramid architecture facts** in R5 are background knowledge [K]; the script/research agent must verify names, dimensions and which voids are confirmed before production.
+13. **Gap:** no strong source found on kinetic-type reading speed under motion beyond one small study; holds are derived from subtitle reading rates (static text), which likely *underestimate* the time needed for moving text — add 10–20 % if text is still moving when it appears.
+14. **Gap:** collage, cel and liquid styles (C4, C8, C9) have thinner evidence than explainers and physics; their rules are mostly synthesis.
+15. **Red-team record (Phase E).** Changes made after a hostile reread: EXP-13 downgraded from MUST to DEFAULT (evidence E5); STY-03 source line now states it rests on the shaping mechanism + house rule, not a practitioner canon; TRN-03's 5 % tolerance marked E5; TIM-03's exit-shortening corrected to the sourced 13 % (larger values marked E5); a dangling RTL note in TRN-02 resolved; template-marketplace tutorials removed from evidence; every MUST re-checked for an E4+ tag (script check: 0 MUSTs without E1/E2/E4/T, 0 rules missing a CTA field). Remaining weakest MUSTs: TIM-05 (subtitle rate cited via secondary summaries) and TIM-06 frame counts (rule E4, numbers E5).
+
 ## Appendix: search log
-PENDING
+
+**Method.** Phase A (taxonomy + Q1–Q38) written before searching. 42 web searches (practitioner / failure / mechanism phrasings per question family), 24 successful source reads (PDFs extracted locally with `pdftotext` when the fetch tool returned binary), plus local tests in `tools/remotion-kit` (remotion 4.0.549): `measureSpring` and frame-sampled `spring()` for 14 configs, a cubic-bezier solver for 11 curves, Penner back-overshoot, gravity frame table. Scripts: scratchpad only (not committed).
+
+**Query families used (examples).**
+- Practitioner: "Timing for Animation spacing heavy light", "Survival Kit on twos ease", "moving hold CG", "graph editor value vs speed graph", "Material easing tokens", "WWDC Animate with springs", "Remotion spring config measureSpring", "Blender 5 channelbag fcurves", "crowd animation hero variation offset", "Arabic kinetic typography word-level", "match cut motion design", "exploded view conventions", "cutaway illustration conventions".
+- Failure: "why motion graphics look amateur easy ease default", "AI slop purple gradient glassmorphism critique", "floaty animation fix", "Juice it or lose it / Don't juice it", "panning judder 24 fps".
+- Mechanism: "Mayer multimedia principles effect sizes boundary", "Tversky animation can it facilitate congruence apprehension", "Gentner structure mapping", "falling paper flutter tumble aerodynamics", "physics of animation odd rule", "flame spread thin paper upward downward", "kinetic typography readability study", "subtitle reading rate wpm", "180-degree shutter".
+
+**Sources kept (tier — why).**
+- S1 — Lasseter 1987, *Principles of Traditional Animation Applied to 3D Computer Animation* (SIGGRAPH; full text read; carries Thomas & Johnston's canon with Pixar production examples) — backbone of TIM/WGT/ACT/3D rules.
+- S1/S3 — Reynolds 1987, *Flocks, Herds, and Schools* (abstract-level via course copies and summaries) — flock rules.
+- S2/E2 — Apple WWDC23 "Animate with springs" transcript — spring vs curve mechanism, bounce guidance.
+- S2/E2 — Material Design 1 "Duration & easing" (fetched) and Material Components Android `Motion.md` (tokens, transition patterns).
+- S2/E2 — Remotion docs (spring, measureSpring) + local API verification; Blender 5.0 Python API (Keyframe, FModifierNoise, PreferencesEdit, RenderSettings, change log).
+- S2 — School of Motion: "Six essential motion design transitions", match-cuts article — transition grammar.
+- S2 — 3Blue1Brown FAQ (Sanderson's own explainer advice); Kurzgesagt "Our video process"; Bret Victor "Up and Down the Ladder of Abstraction".
+- S2 — A. Garcia (physics of animation: Animator Island article; SIGGRAPH 2012 course notes via summary — Odd Rule).
+- S2 — Sakurai hitstop column (Source Gaming translation); Nijman "Art of Screenshake" (via a public step-by-step recreation); Jonasson & Purho GDC Europe 2012 (listing only).
+- S2 — Disney "Populating the World of Kumandra" SIGGRAPH 2021 talk (full text); Golaem/ON Animation Playmobil case (search summary; vendor page redirected).
+- S2 — Li, Ritter, Agrawala, Curless, Salesin 2007 (cutaways) and Li, Agrawala, Curless, Salesin 2008 (exploded views) — conventions distilled from technical illustration corpora (Biesty, anatomy atlases, manuals); full text read.
+- S2 — RED "Panning Speed Best Practices" (7 s per frame width @24 fps, 180°) and shutter-angle tutorials.
+- S2 (weak) — Animation Mentor (S. Kelly) moving-hold article (summary only; page returned 403); Willenskomer "UX in Motion" (via Adobe blog interview).
+- S3 — Mayer 2021 review (UNH-hosted PDF; effect sizes and boundary conditions for coherence, signalling, redundancy, contiguity, segmenting, pre-training, modality).
+- S3 — Tversky, Morrison & Betrancourt 2002, *Animation: can it facilitate?* (full text).
+- S3 — Andersen, Pesavento & Wang 2005, *Unsteady aerodynamics of fluttering and tumbling plates* (JFM; full text) + Cornell press summary.
+- S3 — Gentner structure-mapping (OECS 2025 entry and papers, via search summaries — not read in full).
+- S3 (weak) — Zagreb 2024 kinetic-typography study (full text; small sample); FAA thin-material flame-spread report (via summary); Internet Archaeology 72 (uncertainty in reconstruction, design framework).
+- E2 (via secondary) — BBC/Ofcom subtitle reading rate 160–180 wpm (original guideline not fetched).
+- S4 (weak) — AI-slop critiques: Built In "AI makes bad design look good enough"; uxdesign.cc "AI design isn't ugly, it's fluent" (403 on fetch; search summary).
+
+**Tally.** S1: 2 · S2 (incl. official docs): 20 · S3: 8 · S4: 2 · Local tests (T): 4 measurement sets.
+
+**Rejected (reason).**
+- Scribd uploads of *Timing for Animation*, *Animator's Survival Kit*, Lasseter, Garcia — unofficial/copyright uploads.
+- archive.org text of *The Animator's Survival Kit* — pirated copy.
+- motionarray.com, filmora, pixflow, nobledesktop, cursa.app, rebusfarm, linearity, digitalsilk, capcut, open-design.ai — template/vendor/SEO tutorials or AI-generated course pages; no mechanism.
+- gamejuice.pages.dev summary — misattributes the "Juice it or lose it" talk.
+- GitHub "anti-AI-slop ban lists" and npm slop catalogues — tooling prompts, not critique.
+- Third-party Material 3 Expressive token packages — values not traceable to Google.
+- Wikipedia/wikiwand/Fiveable/Medium listicles on the 12 principles — tertiary.
+- Ordinary Folk/School of Motion interview landing page — no craft content in the accessible part.
+- Apple HIG motion page and m2/m3.material.io pages — JS-rendered, no content retrievable (not cited for content).
+
+**Saturation.** Reached for: timing/weight (Lasseter + Garcia + Apple + Material converge), explainer learning principles (Mayer + Tversky + 3B1B + Victor + Gentner converge; three further explainer-practice pages added nothing new), transitions (MDC + SoM). **Not reached** for: collage/cel/liquid style craft, kinetic-type reading under motion, Arabic kinetic typography practice, camera-feel numbers, paper-flutter parameters in air, film hitstop frame counts (see §10).

@@ -7,6 +7,7 @@ import {getInfo as reemKufi} from '@remotion/google-fonts/ReemKufi';
 import {getInfo as amiri} from '@remotion/google-fonts/Amiri';
 import {getInfo as mono} from '@remotion/google-fonts/JetBrainsMono';
 import {getInfo as alexandria} from '@remotion/google-fonts/Alexandria';
+import {getInfo as readex} from '@remotion/google-fonts/ReadexPro';
 import fs from 'node:fs';
 
 const jobs = [
@@ -17,6 +18,8 @@ const jobs = [
   [amiri(), 'Amiri', ['400', '700'], ['arabic', 'latin']],
   [mono(), 'JetBrainsMono', ['500', '700'], ['latin']],
   [alexandria(), 'Alexandria', ['400', '800'], ['arabic', 'latin']],
+  // house face (knowledge/playbooks/type.md): every reading role
+  [readex(), 'ReadexPro', ['400', '500', '700'], ['arabic', 'latin']],
 ];
 const manifest = [];
 for (const [info, name, weights, subsets] of jobs) {
