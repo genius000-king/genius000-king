@@ -251,8 +251,9 @@ def preset(name, key, **over):
     return principled(name, **kw)
 
 
-def pbr_from_maps(name, maps: dict, scale=1.0, disp_strength=0.0):
-    """maps: {'diffuse','rough','normal','ao','disp'} -> paths (from polyhaven.get_texture)."""
+def pbr_from_maps(name, maps: dict, scale=1.0, disp_strength=0.0, rough_range=None, normal_strength=1.0):
+    """maps: {'diffuse','rough','normal','ao','disp'} -> paths (from polyhaven.get_texture).
+    rough_range=(lo, hi) remaps the roughness map (e.g. (0.35, 0.8) to tame a mirror-like floor)."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -284,9 +285,16 @@ def pbr_from_maps(name, maps: dict, scale=1.0, disp_strength=0.0):
         else:
             nt.links.new(d.outputs["Color"], p.inputs["Base Color"])
     if "rough" in maps:
-        nt.links.new(tex(maps["rough"], True).outputs["Color"], p.inputs["Roughness"])
+        r = tex(maps["rough"], True).outputs["Color"]
+        if rough_range:
+            mr = nt.nodes.new("ShaderNodeMapRange")
+            mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = rough_range
+            nt.links.new(r, mr.inputs["Value"])
+            r = mr.outputs["Result"]
+        nt.links.new(r, p.inputs["Roughness"])
     if "normal" in maps:
         n = nt.nodes.new("ShaderNodeNormalMap")
+        n.inputs["Strength"].default_value = normal_strength
         nt.links.new(tex(maps["normal"], True).outputs["Color"], n.inputs["Color"])
         nt.links.new(n.outputs["Normal"], p.inputs["Normal"])
     if "disp" in maps and disp_strength > 0:
@@ -354,9 +362,22 @@ def plane(name, size, location=(0, 0, 0), mat=None, uv_scale=1.0):
 
 
 def import_gltf(path, location=(0, 0, 0), rotation_z_deg=0.0, scale=1.0, name=None):
+    """Import .gltf/.glb, .blend (appends all objects) or .fbx; returns (root, new_objects)."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".gltf", ".glb"):
+        bpy.ops.import_scene.gltf(filepath=path)
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=path)
+    elif ext == ".blend":
+        with bpy.data.libraries.load(path, link=False) as (src, dst):
+            dst.objects = list(src.objects)
+        for o in dst.objects:
+            if o is not None and o.type in {"MESH", "EMPTY", "CURVE", "ARMATURE"}:
+                bpy.context.scene.collection.objects.link(o)
+    else:
+        raise ValueError(f"unsupported asset format: {ext}")
+    new = [o for o in bpy.data.objects if o not in before and o.name in bpy.context.scene.objects]
     roots = [o for o in new if o.parent is None or o.parent not in new]
     if len(roots) > 1:  # group under an empty so it moves as one
         root = bpy.data.objects.new(name or os.path.basename(path), None)
@@ -385,6 +406,31 @@ def drop_to_floor(root, objs, floor_z=0.0):
     bpy.context.view_layer.update()
     mn, _ = world_bbox(objs)
     root.location.z += floor_z - mn.z
+
+def group_objects(root):
+    return [root] + list(root.children_recursive)
+
+
+def place_on_surface(root, surface_objs, offset=(0.0, 0.0), max_footprint=None):
+    """Put an asset ON another (table top, shelf): centre it on the surface's bbox (+offset in metres),
+    rest its lowest point on the surface's highest point, and optionally scale it down so its XY
+    footprint is <= max_footprint * surface footprint (prevents props hanging in the air)."""
+    bpy.context.view_layer.update()
+    smn, smx = world_bbox(surface_objs)
+    kids = group_objects(root)
+    if max_footprint:
+        mn, mx = world_bbox(kids)
+        ratio = max((mx.x - mn.x) / max(1e-6, smx.x - smn.x), (mx.y - mn.y) / max(1e-6, smx.y - smn.y))
+        if ratio > max_footprint:
+            root.scale = root.scale * (max_footprint / ratio)
+            bpy.context.view_layer.update()
+    mn, mx = world_bbox(kids)
+    cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
+    root.location.x += (smn.x + smx.x) / 2 + offset[0] - cx
+    root.location.y += (smn.y + smx.y) / 2 + offset[1] - cy
+    root.location.z += smx.z - mn.z
+    bpy.context.view_layer.update()
+    return root
 
 # ---------------------------------------------------------------- camera
 
@@ -502,6 +548,8 @@ def scene_report():
     rep = {"objects": 0, "tris": 0, "missing_images": [], "no_material": [], "lights": 0, "camera": None}
     deps = bpy.context.evaluated_depsgraph_get()
     for o in bpy.context.scene.objects:
+        if o.hide_render:
+            continue
         rep["objects"] += 1
         if o.type == "LIGHT":
             rep["lights"] += 1

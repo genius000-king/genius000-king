@@ -209,6 +209,8 @@ def render_lineart(scene, out, mp4, thickness=1.5, invert=False):
     ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new("AIP_L")
     ls.select_silhouette = ls.select_border = ls.select_crease = True
     ls.select_by_visibility = True
+    if ls.linestyle is None:                      # 5.x: new linesets can have no linestyle
+        ls.linestyle = bpy.data.linestyles.new("AIP_LS")
     ls.linestyle.color = fg
     ls.linestyle.thickness = thickness
     mat = _emission_mat("AIP_LA_FILL", bg)         # fill matches background so only lines remain
@@ -259,6 +261,16 @@ def export_camera(scene, out):
             "frames": frames}
     p = os.path.join(out, "camera.json")
     json.dump(data, open(p, "w"), indent=1)
+    # RealEstate10K / CameraCtrl style text (used by ComfyUI-WanVideoWrapper Fun-camera nodes): per line
+    # "idx fx fy cx cy 0 0 <12 floats = row-major 3x4 world-to-camera, OpenCV>", intrinsics normalised by W/H.
+    # Relative-to-first-frame normalisation is done by the consumer (get_relative_pose); we keep absolute w2c.
+    with open(os.path.join(out, "camera_re10k.txt"), "w") as fh:
+        fh.write("synthetic_blender\n")
+        for fr in frames:
+            K = fr["K"]
+            row = [fr["frame"] - scene.frame_start, K[0][0] / W, K[1][1] / H, K[0][2] / W, K[1][2] / H, 0, 0]
+            row += [v for r in fr["w2c_opencv"][:3] for v in r]
+            fh.write(" ".join("%.9g" % v for v in row) + "\n")
     return p
 
 # OpenPose COCO-18

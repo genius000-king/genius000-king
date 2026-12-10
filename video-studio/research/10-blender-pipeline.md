@@ -2,18 +2,18 @@
 
 Research date: December 2026. Target: Claude Code as director, driving Blender headlessly (`blender -b -P`, `pip install bpy`) and/or via Blender MCP, to produce real scenes (not cubes) and render stills / image sequences / conditioning passes for a video studio.
 
-**Evidence labels used below:** `[VERIFIED]` = confirmed against current docs/search in this research pass; `[KNOWLEDGE]` = established Blender behaviour from long-standing API (stable across 4.x/5.x, but test it); `[VERIFY-ON-TARGET]` = API that changed around 5.0/5.2 and must be probed at runtime (code below uses `try/except` or `hasattr` guards). All numeric "render time" figures are rough engineering estimates, not benchmarks.
+**Evidence tags (per `00-methodology/RESEARCH-METHOD.md` §2):** `[T·V2·bpy5.3.1]` = executed in this repo on bpy 5.3.1 (pip module, CPU); `[E2·Vn·2026-12]` = official docs/primary page seen this cycle; `[E1]` = peer-reviewed/arXiv; `[E5]` = vendor claim or single opinion; `[K·Vn]` = background knowledge, **unverified this cycle — probe before relying** (all `[K·V3]` items are 4.x→5.x API-drift risks and are written with runtime guards). Numeric render-time figures are engineering estimates `[E5·V3]`, not benchmarks.
 
 ---
 
 ## 1. TL;DR — Operating Rules
 
 1. **Version reality (Dec 2026):** Blender 5.0 shipped Nov 2025; **5.2 LTS** shipped July 2026 (node-based physics, online asset libraries, EEVEE screen-space raytracing overhaul, Geometry Nodes modifier property access changed); 5.3 is in development. PyPI `bpy` 5.0.0 exists (CPython 3.11); older versions (4.2.x LTS, 4.5.x LTS) are at `download.blender.org/pypi/bpy/`. **Always start the session by printing `bpy.app.version_string` and probing capabilities**, never assume.
-2. **Prefer the real `blender` binary (`blender -b -P script.py -- args`) over `pip install bpy`** for production: official build, GPU backends (OptiX/CUDA/HIP/Metal) and bundled add-ons (Rigify, ANT Landscape, Sapling were moved to Extensions in 4.2 — see §3.6) behave as documented. `pip bpy` is great for unit-testing helper functions and for notebooks; PyPI wheels may not cover every platform/version (5.0.0 listing showed Windows/macOS wheels; check Linux availability `[VERIFIED partially]`).
+2. **Prefer the real `blender` binary (`blender -b -P script.py -- args`) over `pip install bpy`** for production: official build, GPU backends (OptiX/CUDA/HIP/Metal) and bundled add-ons (Rigify, ANT Landscape, Sapling were moved to Extensions in 4.2 — see §3.6) behave as documented. `pip bpy` is great for unit-testing helper functions and for notebooks; PyPI wheels may not cover every platform/version (5.0.0 listing showed Windows/macOS wheels; check Linux availability `[E2·V2·2026-12]`).
 3. **The "no cubes" doctrine:** every scene is built from three layers: (a) **downloaded CC0 assets** (Poly Haven models/HDRIs/textures, ambientCG materials, Kenney kits, Sketchfab CC0/CC-BY, AI-generated meshes), (b) **procedural fill** (Geometry Nodes scatter, terrain displacement, lathe/bevel/subdiv-modeled hero props), (c) **imperfection** (roughness variation, edge wear, dirt, noise on camera, asymmetry). If a scene has fewer than ~40 distinct objects or any default-grey material, it is not done.
 4. **Lighting makes 80% of realism.** HDRI or Nishita/Multiple-Scattering sky + one key (sun/area) + subtle volumetric haze + AgX view transform + a little filmic contrast. Never ship the default white-world.
 5. **Always use physically plausible scale** (metres; door 2.0 m, human 1.7 m, table 0.75 m). Wrong scale ruins DOF, bevels, SSS, fog density and light falloff.
-6. **Every smooth surface gets: Subdivision (or enough segments) + Bevel/Weighted Normal + smooth shading by angle.** In 4.1+ `mesh.use_auto_smooth` is gone — use `bpy.ops.object.shade_auto_smooth()` / "Smooth by Angle" modifier `[KNOWLEDGE]`.
+6. **Every smooth surface gets: Subdivision (or enough segments) + Bevel/Weighted Normal + smooth shading by angle.** In 4.1+ `mesh.use_auto_smooth` is gone — use `bpy.ops.object.shade_auto_smooth()` / "Smooth by Angle" modifier `[K·V2]`.
 7. **Verify by looking.** After each build stage: render 3 low-res (480p, 24–32 samples, denoised) previews from different cameras, make a contact sheet, inspect with vision, run the scene-stats checker (§9/§12), then iterate. Max 3 build→look→fix loops before final render.
 8. **Final render path:** Cycles + OpenImageDenoise (OIDN) (GPU if available), AgX, 1080p/1440p, 128–512 samples with adaptive sampling, save lossless PNG sequence or multilayer EXR; ffmpeg to MP4. EEVEE is the fast path for previews, NPR/toon and bulk animation.
 9. **Capture conditioning passes** (depth/mist, normal, object index/cryptomatte, line-art/Freestyle) from the same render when downstream AI video models need control signals. Multilayer EXR is the compatibility-safe way across 4.x/5.x (compositor API changed in 5.0).
@@ -25,7 +25,7 @@ Research date: December 2026. Target: Claude Code as director, driving Blender h
 
 ## 2. Headless Blender Setup
 
-### 2.1 Invocation patterns `[KNOWLEDGE]`
+### 2.1 Invocation patterns `[K·V2]`
 
 ```bash
 # Run a script, no UI. Everything after "--" goes to the script (sys.argv).
@@ -51,7 +51,7 @@ Notes:
 - `-noaudio` avoids audio init failures in containers.
 - Parse script args: `argv = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []`.
 
-### 2.2 `pip install bpy` `[VERIFIED partially]`
+### 2.2 `pip install bpy` `[E2·V2·2026-12]`
 
 - `pip install bpy` installs Blender-as-a-Python-module; each Blender release supports exactly one CPython version (5.0 → 3.11). PyPI keeps only versions inside the LTS window; others live at `https://download.blender.org/pypi/bpy/`.
 - The docs state it is equivalent to running a script in background mode (`-b`) with some differences (no UI, no startup file load unless you call `bpy.ops.wm.read_factory_settings(use_empty=True)`).
@@ -105,7 +105,7 @@ def enable_cycles_gpu(prefer=("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL")):
 
 ### 2.5 Render settings: preview vs final
 
-Cycles (property paths `[KNOWLEDGE]`):
+Cycles (property paths `[K·V2]`):
 
 | Setting | Preview (agent check) | Final 1080p | Hero/stills |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Cycles (property paths `[KNOWLEDGE]`):
 | Persistent data (`render.use_persistent_data`) | True for animation | True | — |
 | Tile size | auto (4.x+ ignores) | | |
 
-EEVEE (4.2+ "EEVEE Next"; engine id `BLENDER_EEVEE_NEXT` in 4.2–4.5, **`BLENDER_EEVEE` in 5.0+** `[VERIFIED]`):
+EEVEE (4.2+ "EEVEE Next"; engine id `BLENDER_EEVEE_NEXT` in 4.2–4.5, **`BLENDER_EEVEE` in 5.0+** `[E2·V2·2026-12]`):
 
 | Setting | Preview | Final |
 |---|---|---|
@@ -154,19 +154,21 @@ def set_engine(scene, want="CYCLES"):
 ### 2.6 Color management
 
 - View transform options (4.2+): `Standard`, `Khronos PBR Neutral` (good for product/albedo-faithful), `AgX` (default since 4.0; handles bright emissives/sun without clipping), `Filmic` (legacy), `ACES` only with OCIO config, `Raw`.
-- Recommended: **AgX** with look `None` or a punchy look; in 4.x looks are named like `AgX - Punchy`; 5.x renamed/reorganised looks `[VERIFY-ON-TARGET]` — enumerate `scene.view_settings.bl_rna.properties['look'].enum_items`.
+- Recommended: **AgX** with look `None` or a punchy look; looks are named `AgX - Punchy`, `AgX - Medium High Contrast`, etc. (prefix required) `[T·V2·bpy5.3.1]`; `bl_rna...enum_items` is NOT enumerable for these dynamic enums in 5.3 — assign and catch `TypeError`.
 - Exposure: leave 0 and expose via lights/world strength; use ±1 `view_settings.exposure` only for time-of-day shifts. `gamma` 1.0.
 - Display device `sRGB`; for HDR output formats use EXR (linear).
 - Textures: colour maps `Color Space = sRGB`; roughness/metal/normal/AO/displacement `Non-Color`. Single biggest PBR bug.
 
 ```python
 def set_color_management(scene, view="AgX", look=None, exposure=0.0):
+    """look: e.g. "Punchy" -> tries "AgX - Punchy" then "Punchy". NB: bl_rna enum_items is empty/static
+    for view_transform/look (dynamic enums) in 5.3 - do NOT enumerate it; assign and catch TypeError."""
     vs = scene.view_settings
     vs.view_transform = view
     if look:
-        items = [i.identifier for i in vs.bl_rna.properties["look"].enum_items]
-        match = [i for i in items if look.lower() in i.lower()]
-        if match: vs.look = match[0]
+        for cand in (f"{view} - {look}", look):
+            try: vs.look = cand; break
+            except TypeError: continue
     vs.exposure = exposure
     vs.gamma = 1.0
     scene.display_settings.display_device = "sRGB"
@@ -181,7 +183,7 @@ ffmpeg -y -framerate 24 -i out/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf
 # ProRes 4444 for post: -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le
 ```
 
-Blender can encode itself (`render.image_settings.file_format='FFMPEG'`, `render.ffmpeg.format='MPEG4'`, `codec='H264'`), but **PNG/EXR sequences are safer** (resume after crash, re-encode freely). Note 5.x video-output API tweaks possible `[VERIFY-ON-TARGET]`.
+Blender can encode itself (`render.image_settings.file_format='FFMPEG'`, `render.ffmpeg.format='MPEG4'`, `codec='H264'`), but **PNG/EXR sequences are safer** (resume after crash, re-encode freely). Note 5.x video-output API tweaks possible `[K·V3]`.
 
 ---
 
@@ -196,7 +198,7 @@ Blender can encode itself (`render.image_settings.file_format='FFMPEG'`, `render
 5. **Procedural/hand-modelled** (§4) — for hero props that need specific shape, or when nothing fits.
 6. **AI-generated** (Hunyuan3D/TRELLIS/Meshy/Tripo/Rodin) for distinctive one-offs viewed at medium distance.
 
-### 3.2 Poly Haven API `[VERIFIED endpoints exist; response shapes KNOWLEDGE]`
+### 3.2 Poly Haven API `[E2·V2·2026-12]` endpoints; response shapes `[K·V2]`
 
 - Base: `https://api.polyhaven.com`. OpenAPI: `/api-docs/swagger.json`. Docs & ToS: `github.com/Poly-Haven/Public-API`.
 - Requirements: send a descriptive `User-Agent` header; bulk scraping is discouraged; **assets are CC0 (no attribution required)**, but if you build a product on the live API the Public-API terms ask for a small "Powered by Poly Haven" credit and recommend supporting them on Patreon.
@@ -257,7 +259,7 @@ def ph_model(asset_id, res="1k"):
     return main
 ```
 
-### 3.3 ambientCG `[KNOWLEDGE]`
+### 3.3 ambientCG `[K·V2]`
 
 - CC0. API v2: `https://ambientcg.com/api/v2/full_json?type=Material&q=wood&limit=10&include=downloadData` (also `type=HDRI|3DModel|Decal|Atlas`). Each asset: `assetId`, `downloadFolders.default.downloadFiletypeCategories.zip.downloads[]` with `attribute` such as `1K-JPG`, `2K-PNG`, `fullDownloadPath`.
 - Direct pattern: `https://ambientcg.com/get?file=Bricks059_2K-JPG.zip`. Zip contains `{id}_{res}_Color.jpg`, `_NormalGL.jpg`, `_NormalDX.jpg`, `_Roughness.jpg`, `_Metalness.jpg`, `_AmbientOcclusion.jpg`, `_Displacement.jpg`, `_Opacity.jpg` (when relevant).
@@ -278,7 +280,7 @@ def acg_material(asset_id, res="2K", fmt="JPG"):
             "Opacity": pick("_Opacity."+fmt.lower())}
 ```
 
-### 3.4 Sketchfab Download API `[KNOWLEDGE; matches blender-mcp usage]`
+### 3.4 Sketchfab Download API `[K·V2]`
 
 - Search: `GET https://api.sketchfab.com/v3/search?type=models&q=<q>&downloadable=true&archives_flavours=false&sort_by=-likeCount&license=cc0` (licence slugs: `cc0`, `by`, `by-sa`, `by-nd`, `by-nc`, `by-nc-sa`, `by-nc-nd`, `ed`, `st`).
 - Download: `GET https://api.sketchfab.com/v3/models/{uid}/download` with header `Authorization: Token <API_TOKEN>` → JSON with `gltf.url` (temporary signed zip URL, expires in minutes), also `usdz`, `glb`. Download immediately.
@@ -310,7 +312,7 @@ def sf_download(uid, token):
 | Source | Access | Notes |
 |---|---|---|
 | **BlenderKit** | Add-on (Extensions) w/ account; REST API exists but ToS ties to add-on; free & full plan assets; licences Royalty Free or CC0 | Good materials/models/brushes/HDRIs. Automating headlessly is awkward (login). Blender MCP does not integrate it. Use only if user supplies account. |
-| **Blender 5.2 online asset libraries** | Built into Blender (Preferences → Asset Libraries, online libraries) `[VERIFIED via 5.2 coverage]` | Remote asset libs from Blender; UI-centric, scriptable via asset API (`bpy.ops.asset.*`) `[VERIFY-ON-TARGET]` |
+| **Blender 5.2 online asset libraries** | Built into Blender (Preferences → Asset Libraries, online libraries) `[E2·V3·2026-12]` | Remote asset libs from Blender; UI-centric, scriptable via asset API (`bpy.ops.asset.*`) `[K·V3]` |
 | **Kenney** | Direct zip downloads from kenney.nl/assets (CC0); no API | Stylised kits (city, nature, furniture, space, characters). Download list manually into a curated manifest. |
 | **Quaternius** | Direct downloads, CC0 | Low-poly animated characters/animals, nature packs — useful rigged animated characters with CC0 licence. |
 | **Fab (Quixel Megascans)** | Fab.com; login, per-asset licence; Megascans free for UE only unless licensed | **Not automatable/legal for Blender renders by default** — check Fab licence ("Standard" allows DCC use for many, but account-gated). Don't rely on it. |
@@ -321,16 +323,16 @@ def sf_download(uid, token):
 
 ### 3.6 Bundled generator add-ons (Blender 4.2+ Extensions)
 
-As of 4.2, many former bundled add-ons (A.N.T. Landscape, Sapling Tree Gen, Add Curve Extra Objects, Add Mesh Extra Objects, Real Snow...) moved to the Extensions platform (extensions.blender.org); **Rigify, Node Wrangler, Import/Export FBX/glTF/USD** stayed bundled/core `[KNOWLEDGE]`. Headless install: `blender -b --command extension install --enable ant_landscape` (needs network) `[KNOWLEDGE; verify exact id]`. Because it is brittle, this doc recommends writing terrain and trees with **your own Geometry Nodes / bmesh code (§4)**, with Sapling/ANT as optional.
+As of 4.2, many former bundled add-ons (A.N.T. Landscape, Sapling Tree Gen, Add Curve Extra Objects, Add Mesh Extra Objects, Real Snow...) moved to the Extensions platform (extensions.blender.org); **Rigify, Node Wrangler, Import/Export FBX/glTF/USD** stayed bundled/core `[K·V2]`. Headless install: `blender -b --command extension install --enable ant_landscape` (needs network) `[K·V3]`. Because it is brittle, this doc recommends writing terrain and trees with **your own Geometry Nodes / bmesh code (§4)**, with Sapling/ANT as optional.
 
 ### 3.7 AI 3D generation
 
 | Tool | How to run | Strengths | Weaknesses | Licence/cost notes |
 |---|---|---|---|---|
-| **Hunyuan3D (Tencent; 2.0/2.1/2.5 open weights; newer versions API/closed)** | Self-host (needs ≥ ~16–24 GB VRAM for shape+texture), Tencent Cloud API (Blender MCP supports it) | Strong geometry fidelity (a 2026 arXiv comparison found it far above TRELLIS on IoU for CAD-like shapes `[VERIFIED, narrow]`), PBR texture stage | Triangle soup topology, baked lighting sometimes; some versions deprecated in third-party catalogs (e.g. Hunyuan 3D 3.0 variants flagged deprecated in one catalog `[VERIFIED]`) | Open weights licence restricts some regions/large-scale commercial use — read the licence |
-| **TRELLIS / TRELLIS.2 (Microsoft, open)** | Self-host, GPU 16–24 GB+ | Good with complex topologies and stylised characters `[VERIFIED via Scenario guide]`, free | Needs GPU; texture baked, UVs from xatlas | MIT-style; check model licence |
-| **Meshy (API)** | REST; image/text → 3D; has Remesh tool for polycount (separate step) `[VERIFIED]` | Good UX, auto-rig/animate add-ons, Blender plugin lists Poly Haven integration | Vendor benchmark claims (63.8% preference) are self-published — treat sceptically; clean topology only after Remesh | Paid credits |
-| **Tripo (API)** | REST | Fast, "engine-ready" claims, rigging | Tripo 2.5 variants scheduled to be removed from at least one catalog on Dec 1, 2026 `[VERIFIED]` — pin to current model version | Paid |
+| **Hunyuan3D (Tencent; 2.0/2.1/2.5 open weights; newer versions API/closed)** | Self-host (needs ≥ ~16–24 GB VRAM for shape+texture), Tencent Cloud API (Blender MCP supports it) | Strong geometry fidelity (a 2026 arXiv comparison found it far above TRELLIS on IoU for CAD-like shapes `[E1·V3·2026-12]`), PBR texture stage | Triangle soup topology, baked lighting sometimes; some versions deprecated in third-party catalogs (e.g. Hunyuan 3D 3.0 variants flagged deprecated in one catalog `[E2·V2·2026-12]`) | Open weights licence restricts some regions/large-scale commercial use — read the licence |
+| **TRELLIS / TRELLIS.2 (Microsoft, open)** | Self-host, GPU 16–24 GB+ | Good with complex topologies and stylised characters `[E5·V3·2026-12]`, free | Needs GPU; texture baked, UVs from xatlas | MIT-style; check model licence |
+| **Meshy (API)** | REST; image/text → 3D; has Remesh tool for polycount (separate step) `[E2·V2·2026-12]` | Good UX, auto-rig/animate add-ons, Blender plugin lists Poly Haven integration | Vendor benchmark claims (63.8% preference) are self-published — treat sceptically; clean topology only after Remesh | Paid credits |
+| **Tripo (API)** | REST | Fast, "engine-ready" claims, rigging | Tripo 2.5 variants scheduled to be removed from at least one catalog on Dec 1, 2026 `[E2·V2·2026-12]` — pin to current model version | Paid |
 | **Hyper3D Rodin (Deemos)** | API; free trial key in Blender MCP; fal.ai alternative | Good quads option, high detail | Rate limits on free key | Paid/trial |
 
 Quality notes that matter for an agent:
@@ -365,7 +367,7 @@ Keep `assets_manifest.json` with `{id, source, url, licence, author, attribution
 2. `Bevel` modifier: `width=0.002–0.01` m, `segments=2–3`, `limit_method='ANGLE'` (30°) , `harden_normals=True` (needs custom normals; in 4.1+ no auto-smooth prerequisite).
 3. `Weighted Normal` modifier (`keep_sharp=True`, `mode='FACE_AREA'`) — hard-surface shading without extra geometry.
 4. `Subdivision Surface` (`levels=1`, `render_levels=2–3`) for organic forms; place **before** bevel only for organic; for hard-surface put **bevel after** a low-level subsurf or skip subsurf.
-5. Shade smooth (`bpy.ops.object.shade_smooth()` or data API `mesh.polygons.foreach_set("use_smooth",[True]*n)`), plus **Smooth by Angle** (30–40°) `[KNOWLEDGE: `bpy.ops.object.shade_smooth_by_angle(angle=radians(35))` 4.1+]`.
+5. Shade smooth (`bpy.ops.object.shade_smooth()` or data API `mesh.polygons.foreach_set("use_smooth",[True]*n)`), plus **Smooth by Angle** (30–40°) `[K·V2]` `bpy.ops.object.shade_smooth_by_angle(angle=radians(35))` 4.1+.
 6. Real-world dimension scaling; apply scale (`bpy.ops.object.transform_apply(scale=True)`) so bevel widths are uniform.
 
 ```python
@@ -400,7 +402,8 @@ def lathe(name, profile_rz, segments=64, location=(0,0,0), solidify=0.0):
     verts = [bm.verts.new((r, 0, z)) for r, z in profile_rz]
     for a, b in zip(verts, verts[1:]): bm.edges.new((a, b))
     bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0,0,0), axis=(0,0,1),
-                   angle=math.tau, steps=segments, use_merge=True, merge_dist=1e-5)
+                   angle=math.tau, steps=segments)          # 5.3: no use_merge/merge_dist kwargs
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)  # weld the seam instead
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); ob.location = location
@@ -448,7 +451,7 @@ def rock(name="Rock", radius=0.5, seed=0, location=(0,0,0)):
         n = v.co.normalized()
         # layered noise via mathutils.noise
         from mathutils import noise
-        d = noise.fractal(v.co*2.2 + Vector((seed*13.1, 0, 0)), 1.0, 2.0, 5, noise.types.MULTI_FRACTAL if hasattr(noise.types,'MULTI_FRACTAL') else 0)
+        d = noise.fractal(v.co*2.2 + Vector((seed*13.1, 0, 0)), 1.0, 2.0, 5)   # (pos, H, lacunarity, octaves)
         v.co = n * radius * (1 + 0.35*d) * Vector((1.0, 0.8+0.2*random.random(), 0.7+0.2*random.random()))
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); ob.location = location
@@ -495,7 +498,7 @@ def apply_boolean(target, cutter, op="DIFFERENCE", hide_cutter=True):
 
 ### 4.6 Procedural terrain
 
-Option A (data-driven, robust): subdivided grid + Displace modifier using Blender's Musgrave/Noise **texture** (legacy `bpy.data.textures`: types `CLOUDS`, `DISTORTED_NOISE`, `VORONOI`, ...) — note legacy Musgrave texture type was removed in 4.1 `[KNOWLEDGE]`; use `CLOUDS` / `DISTORTED_NOISE` or do displacement with `mathutils.noise` in bmesh, or Geometry Nodes (`ShaderNodeTexNoise` in GN with `Noise Texture` fractal type FBM + `Set Position` along Z).
+Option A (data-driven, robust): subdivided grid + Displace modifier using Blender's Musgrave/Noise **texture** (legacy `bpy.data.textures`: types `CLOUDS`, `DISTORTED_NOISE`, `VORONOI`, ...) — note legacy Musgrave texture type was removed in 4.1 `[K·V2]`; use `CLOUDS` / `DISTORTED_NOISE` or do displacement with `mathutils.noise` in bmesh, or Geometry Nodes (`ShaderNodeTexNoise` in GN with `Noise Texture` fractal type FBM + `Set Position` along Z).
 
 Option B (python height field with numpy — most controllable, enables roads/rivers/flat building pads):
 
@@ -541,7 +544,7 @@ Then a **height/slope-based material** (Geometry node "Position/Normal" → Colo
 
 ### 4.7 Vegetation & scatter with Geometry Nodes (generated from Python)
 
-Geometry Nodes API: create a node group, define interface sockets with `ng.interface.new_socket(...)` (4.0+), add nodes, link, attach via `GeometryNodes` modifier. In 5.2 modifier property access changed `[VERIFIED]` — set inputs through `mod["Socket_2"]` keys discovered at runtime from `ng.interface.items_tree`.
+Geometry Nodes API: create a node group, define interface sockets with `ng.interface.new_socket(...)` (4.0+), add nodes, link, attach via `GeometryNodes` modifier. In 5.2 modifier property access changed `[E2·V2·2026-12]` — set inputs through `mod["Socket_2"]` keys discovered at runtime from `ng.interface.items_tree`.
 
 ```python
 def make_scatter_group(name="Scatter"):
@@ -590,15 +593,21 @@ def make_scatter_group(name="Scatter"):
     L.new(join.outputs[0], gout.inputs["Geometry"])
     return ng
 
+def set_gn_input(mod, identifier, value):
+    """5.2+/5.3: modifier inputs live in mod.properties.inputs[identifier]; <=5.1: mod[identifier]."""
+    props = getattr(mod, "properties", None)
+    if props is not None and hasattr(props, "inputs"):
+        props.inputs[identifier] = value
+    else:
+        mod[identifier] = value
+
 def scatter_on(ground, instances_collection, density=2.0, seed=1, name="Scatter"):
     ng = bpy.data.node_groups.get(name) or make_scatter_group(name)
     mod = ground.modifiers.new(name, "NODES"); mod.node_group = ng
+    vals = {"Instances": instances_collection, "Density": density, "Seed": seed}
     for it in ng.interface.items_tree:
-        if it.item_type == "SOCKET" and it.in_out == "INPUT":
-            key = it.identifier
-            if it.name == "Instances": mod[key] = instances_collection
-            elif it.name == "Density": mod[key] = density
-            elif it.name == "Seed": mod[key] = seed
+        if it.item_type == "SOCKET" and it.in_out == "INPUT" and it.name in vals:
+            set_gn_input(mod, it.identifier, vals[it.name])
     return mod
 ```
 **Caveats (important for an agent):** (1) Node socket names/ordering of Random Value and Distribute Points changed across versions — the code resolves by name where possible and falls back to enabled output; run it once, assert `len(evaluated.vertices) > 0`, and look at a render. (2) Align to normal: Distribute outputs `Rotation` aligning Z to surface normal; for grass want that, for trees want upright → use only random Z rotation (as above). (3) For density control by slope/height, multiply `Density` via a `Selection` input (Position/Normal Z > 0.8). (4) Many instances is cheap: Cycles/EEVEE instance them (millions OK on GPU). (5) Alternative with no node-graph risk: **particle system** with `particle_system.settings.render_type='COLLECTION'`, `count=5000`, `instance_collection=...`, `use_rotation_instance`, still fully supported:
@@ -607,7 +616,8 @@ def scatter_on(ground, instances_collection, density=2.0, seed=1, name="Scatter"
 def scatter_particles(ground, coll, count=3000, scale=1.0, scale_rand=0.4, seed=1):
     ps_mod = ground.modifiers.new("ScatterPS", "PARTICLE_SYSTEM")
     ps = ps_mod.particle_system; s = ps.settings
-    s.type, s.count, s.seed = "HAIR", count, seed
+    s.type, s.count = "HAIR", count
+    ps.seed = seed                       # seed lives on ParticleSystem, not ParticleSettings (5.3)
     s.use_advanced_hair = True
     s.render_type, s.instance_collection = "COLLECTION", coll
     s.use_collection_pick_random = True
@@ -628,13 +638,13 @@ def scatter_particles(ground, coll, count=3000, scale=1.0, scale_rand=0.4, seed=
 - Roads: curves with `bevel_depth=0` + `Curve to Mesh` GN or a flat plane strips with asphalt PBR; lane markings as decals (plane with Opacity texture offset by 0.001 m or Shrinkwrap).
 - City-scale: use the instance-on-points approach to scatter 20–200 modules on a grid with random choice from a "buildings" collection; add street furniture by sampling curve points.
 - Existing generators (Extensions): "Building Tools" / "Archipack" / "Procedural City" — fragile in headless; prefer own code.
-- **Infinigen (Princeton)**: procedural photoreal natural worlds (terrain, trees, creatures, weather, water, indoor scenes in Infinigen Indoors) built as a Blender-bpy pipeline; strong results but heavy: needs its own environment/build (pins a Blender version, long compile), hours per scene, gigabytes, GPU for some terrain steps. Use when you need a *photoreal wide landscape* (mountains, caves, forests, ocean) and can afford a separate worker; export assets/scene to .blend and compose with your own camera/lighting. Not for quick agent loops `[KNOWLEDGE]`.
+- **Infinigen (Princeton)**: procedural photoreal natural worlds (terrain, trees, creatures, weather, water, indoor scenes in Infinigen Indoors) built as a Blender-bpy pipeline; strong results but heavy: needs its own environment/build (pins a Blender version, long compile), hours per scene, gigabytes, GPU for some terrain steps. Use when you need a *photoreal wide landscape* (mountains, caves, forests, ocean) and can afford a separate worker; export assets/scene to .blend and compose with your own camera/lighting. Not for quick agent loops `[K·V2]`.
 
 ---
 
 ## 5. Materials
 
-### 5.1 Principled BSDF reference (Blender 4.x/5.x socket names `[KNOWLEDGE]`)
+### 5.1 Principled BSDF reference (Blender 4.x/5.x socket names `[K·V2]`)
 
 Socket names changed in 4.0: `Subsurface Weight`, `Specular IOR Level` (was Specular), `Coat Weight`, `Sheen Weight`, `Transmission Weight`, `Emission Color`, `Emission Strength`, `Anisotropic`. Use names, not indices.
 
@@ -821,7 +831,7 @@ Tips: 2K HDRI is enough for lighting; use 4K–8K only if HDRI visible in backgr
 
 ### 6.2 Procedural sky and time of day
 
-Sky Texture (`ShaderNodeTexSky`): `sky_type` = `'NISHITA'` (4.x); **5.0 added a Multiple Scattering sky model and Nishita was renamed/reworked `[VERIFY-ON-TARGET]`** — query `sky.bl_rna.properties['sky_type'].enum_items`. Parameters: `sun_elevation` (radians), `sun_rotation` (radians), `sun_size` (rad, default 0.0092 ≈ 0.53°), `sun_intensity` (1.0), `sun_disc` (True), `altitude` (m), `air_density` (1), `dust_density` (1), `ozone_density` (1).
+Sky Texture (`ShaderNodeTexSky`): `sky_type` enum in 5.3.1 = `SINGLE_SCATTERING, MULTIPLE_SCATTERING (default), PREETHAM, HOSEK_WILKIE` — **`'NISHITA'` no longer exists** `[T·V2·bpy5.3.1]` (4.x code using it fails). Parameters (5.3.1, tested): `sun_elevation` (radians), `sun_rotation` (radians), `sun_size` (rad, ≈0.0092 = 0.53°), `sun_intensity`, `sun_disc`, `altitude` (m), `air_density`, **`aerosol_density`** (was `dust_density` in 4.x), `ozone_density`.
 
 ```python
 def set_sky(scene, elevation_deg=45, azimuth_deg=120, strength=1.0, dust=1.0, air=1.0, sun_size_deg=0.53, sun_intensity=1.0):
@@ -831,7 +841,7 @@ def set_sky(scene, elevation_deg=45, azimuth_deg=120, strength=1.0, dust=1.0, ai
     types = [i.identifier for i in sky.bl_rna.properties["sky_type"].enum_items]
     sky.sky_type = "MULTIPLE_SCATTERING" if "MULTIPLE_SCATTERING" in types else ("NISHITA" if "NISHITA" in types else types[0])
     for attr, val in (("sun_elevation", math.radians(elevation_deg)), ("sun_rotation", math.radians(azimuth_deg)),
-                      ("dust_density", dust), ("air_density", air), ("sun_size", math.radians(sun_size_deg)),
+                      ("aerosol_density", dust), ("dust_density", dust), ("air_density", air), ("sun_size", math.radians(sun_size_deg)),
                       ("sun_intensity", sun_intensity), ("altitude", 0.0)):
         if hasattr(sky, attr): setattr(sky, attr, val)
     bg.inputs["Strength"].default_value = strength
@@ -843,7 +853,7 @@ def sun_vector(elevation_deg, azimuth_deg):
     # Blender: sky rotation 0 -> sun toward +Y? Verify with a test render; use this only for placing a matching Sun lamp.
     return Vector((math.cos(e)*math.sin(a), math.cos(e)*math.cos(a), math.sin(e)))
 ```
-**Pitfall:** with the Sky Texture the sun disc lights the scene via Nishita sampling in Cycles (good); in EEVEE it lights via the world/sun extraction (4.2+ `Sun extraction` in World settings: `world.sun_threshold`, `world.use_sun_shadow`, `world.sun_angle`) `[KNOWLEDGE]` — otherwise EEVEE shadows are soft/absent. Safer in EEVEE: add a matching Sun lamp.
+**Pitfall:** with the Sky Texture the sun disc lights the scene via Nishita sampling in Cycles (good); in EEVEE it lights via the world/sun extraction (4.2+ `Sun extraction` in World settings: `world.sun_threshold`, `world.use_sun_shadow`, `world.sun_angle`) `[K·V2]` — otherwise EEVEE shadows are soft/absent. Safer in EEVEE: add a matching Sun lamp.
 
 Time-of-day presets (starting points; tune by eye):
 
@@ -888,7 +898,7 @@ def three_point(subject_loc=(0,0,1), key_energy=800, scale=1.0):
     for l in (key, fill, rim): aim(l, sl)
     return key, fill, rim
 ```
-Energy guide: area/point lights are in Watts; a 1 m area light at 3 m needs ~500–1500 W for key under AgX; scale ∝ distance². Interiors: window "portal" area lights (Cycles: `ld.cycles.is_portal=True` when using HDRI/sky with interiors → massively reduces noise) — 5.x property path `[VERIFY-ON-TARGET]` (`ld.cycles.is_portal`).
+Energy guide: area/point lights are in Watts; a 1 m area light at 3 m needs ~500–1500 W for key under AgX; scale ∝ distance². Interiors: window "portal" area lights (Cycles: `ld.cycles.is_portal=True` when using HDRI/sky with interiors → massively reduces noise) — 5.x property path `[K·V3]` (`ld.cycles.is_portal`).
 
 Colour temperature: Blackbody node (`ShaderNodeBlackbody`, `Temperature`) in light nodes, or approximate sRGB colours:
 
@@ -903,7 +913,7 @@ Colour temperature: Blackbody node (`ShaderNodeBlackbody`, `Temperature`) in lig
 | 7500–9000 | (0.80,0.87,1.0) | shade / blue hour skylight |
 | 12000 | (0.70,0.80,1.0) | moonlight (stylised) |
 
-Light linking (4.0+ Cycles & EEVEE `[KNOWLEDGE]`): `light_obj.light_linking.receiver_collection = coll` (only objects in coll are lit), `blocker_collection` for shadow linking. Great for "key light only on the character", or removing a light from the floor.
+Light linking (4.0+ Cycles & EEVEE `[K·V2]`): `light_obj.light_linking.receiver_collection = coll` (only objects in coll are lit), `blocker_collection` for shadow linking. Great for "key light only on the character", or removing a light from the floor.
 
 Practical lights (lamps in the scene): emissive material strength 20–100 (EEVEE) on the bulb + a real Point/Spot light co-located (energy 20–100 W) because emissive meshes alone don't illuminate in EEVEE without probes/raytracing (5.x raytraced GI helps). Add IES-like spot cones via spot blend.
 
@@ -934,7 +944,7 @@ def set_world_fog(scene, density=0.01, color=(0.8,0.85,0.95), anisotropy=0.3):
 ```
 Mist pass (fake depth fog, cheap, useful for conditioning): `scene.world.mist_settings.start=0; depth=80; falloff='QUADRATIC'`; enable `view_layer.use_pass_mist`.
 
-Cycles 5.0 uses a new volume algorithm (null scattering, unbiased) by default `[VERIFIED]` → results change slightly vs 4.x; volumes are more reliable with large densities.
+Cycles 5.0 uses a new volume algorithm (null scattering, unbiased) by default `[E2·V2·2026-12]` → results change slightly vs 4.x; volumes are more reliable with large densities.
 
 ### 6.5 Weather
 
@@ -1066,12 +1076,12 @@ Rig vocabulary: dolly (location X/Y), crane (Z + arm rotation), orbit, push-in (
 ### 8.2 Mixamo automation
 
 - No official API. Community tools (e.g. `mixamo_anims_downloader`, `mixamo-cli`-style Python projects) call `https://www.mixamo.com/api/v1/...` with an `Authorization: Bearer <token>` from a logged-in browser session: `GET /products?...` (search), `POST /animations/export` (queue), poll `GET /characters/{id}/monitor` for the download URL. Works but is against the spirit of ToS if abused, tokens expire (~hours), CAPTCHA/login blocks headless login. **Recommendation:** pre-download a curated animation pack manually or once (idle, walk, run, talk, sit, wave, jump, dance) with `Without Skin` at 30 fps and store in the asset library; the agent only retargets.
-- Import: `bpy.ops.import_scene.fbx(filepath=..., use_anim=True, automatic_bone_orientation=True)` (FBX importer is core; in 5.x still `import_scene.fbx`; new faster importer in 5.x `[VERIFY-ON-TARGET]`). Use `ignore_leaf_bones=True`.
+- Import: `bpy.ops.import_scene.fbx(filepath=..., use_anim=True, automatic_bone_orientation=True)` (FBX importer is core; in 5.x still `import_scene.fbx`; new faster importer in 5.x `[K·V3]`). Use `ignore_leaf_bones=True`.
 - Scale pitfall: Mixamo FBX often arrives at 100× (cm) — check armature `dimensions`; apply scale 0.01 or set importer `global_scale`.
 
 ### 8.3 Applying/retargeting animation
 
-- **Same skeleton (Mixamo → Mixamo character):** assign action to armature: `arm.animation_data_create(); arm.animation_data.action = bpy.data.actions['Walking']`. In 5.0, actions are **slotted** — after importing, use `arm.animation_data.action_slot = action.slots[0]` if not auto-assigned `[VERIFY-ON-TARGET]`.
+- **Same skeleton (Mixamo → Mixamo character):** assign action to armature: `arm.animation_data_create(); arm.animation_data.action = bpy.data.actions['Walking']`. In 5.0, actions are **slotted** — after importing, use `arm.animation_data.action_slot = action.slots[0]` if not auto-assigned `[K·V3]`.
 - **Different skeleton:** Rigify/Mixamo retarget add-ons (Rokoko Studio Live add-on retargeting, "Auto-Rig Pro" paid, "Blender Animation Retargeting" built into 4.x? no) or code approach: map bones by name table, per-frame copy world-space pose via `COPY_ROTATION`/`COPY_TRANSFORMS` constraints on target bones then `bpy.ops.nla.bake(frame_start, frame_end, only_selected=True, visual_keying=True, clear_constraints=True, bake_types={'POSE'})`.
 - **Root motion/foot sliding:** loop walks in place and move the armature object along a path at stride-matched speed (walk speed ≈ 1.4 m/s; Mixamo "Walking" ~ one stride per 1 s: tune by foot-lock test). Use NLA strips to blend (idle→walk) with `strip.blend_in = 5`.
 - **Looping:** Cycles modifier on fcurves (`fc.modifiers.new('CYCLES')`).
@@ -1098,7 +1108,7 @@ def apply_visemes(ob, cues, mapping, fps=24):
 
 ### 8.5 Crowds
 
-- **Instance a few animated characters** (5–10 variants) with randomised NLA time offset (`strip.frame_start` shifts) & material tints; place via Poisson sampling in code; use `Linked duplicate` of armature+mesh. For 100+ extras: GN instancing of baked **vertex-animation** is not available built-in; alternatives: **Golaem-like** add-ons (paid), "Blender Crowd Sim"/Boids particle system with collection instances (static poses — sliding). Keep extras low-poly and far away; use motion blur and DOF to hide shortcuts. 5.2 node-based physics `[VERIFIED headline]` may help but unproven for crowds.
+- **Instance a few animated characters** (5–10 variants) with randomised NLA time offset (`strip.frame_start` shifts) & material tints; place via Poisson sampling in code; use `Linked duplicate` of armature+mesh. For 100+ extras: GN instancing of baked **vertex-animation** is not available built-in; alternatives: **Golaem-like** add-ons (paid), "Blender Crowd Sim"/Boids particle system with collection instances (static poses — sliding). Keep extras low-poly and far away; use motion blur and DOF to hide shortcuts. 5.2 node-based physics `[E2·V3·2026-12]` may help but unproven for crowds.
 
 ---
 
@@ -1178,7 +1188,7 @@ def set_interpolation(id_block, interp="BEZIER", easing=None, handle="AUTO_CLAMP
 ```
 - Movement feel: ease in-out (`BEZIER` auto-clamped) for camera dollies; `LINEAR` for orbits/rotation loops; `BACK`/`ELASTIC`/`BOUNCE` for overshoot (props, UI-like), `EXPO` ease-out for punchy arrivals.
 - Frame rate: `scene.render.fps=24` (cinematic) / 30 / 60; `fps_base=1.0`; `frame_start/end`.
-- 5.0 slotted actions: `obj.keyframe_insert` still works; direct `action.fcurves` access is gone `[VERIFIED: removed properties incl. fcurves, groups, id_root]` — use `iter_fcurves` and, if needed, `action.layers/strips/channelbag`.
+- 5.0 slotted actions: `obj.keyframe_insert` still works; direct `action.fcurves` access is gone `[E2·V2·2026-12]` (removed: fcurves, groups, id_root) — use `iter_fcurves` and, if needed, `action.layers/strips/channelbag`.
 - Drivers: `fc = obj.driver_add("location", 2); fc.driver.type='SCRIPTED'; fc.driver.expression = "sin(frame/10)*0.2"` — scripted-expression drivers need Auto-Run Python Scripts enabled; in `blender -b` simple expressions (using `frame`, math) run through the safe simple-expression evaluator without needing auto-exec.
 - **NLA:** `track = ad.nla_tracks.new(); strip = track.strips.new("walk", start_frame, action)`; `strip.repeat`, `strip.blend_in/out`, `strip.use_sync_length`, extrapolation `HOLD_FORWARD`.
 - **Procedural animation via drivers/modifiers on F-curves** (Cycles/Noise/Generator) beats keyframing hundreds of values: flickering lights (Noise modifier on `energy`, strength 0.2×energy, scale 3 frames), flames, wind sway, hand-held.
@@ -1192,7 +1202,7 @@ def set_interpolation(id_block, interp="BEZIER", easing=None, handle="AUTO_CLAMP
 | Soft body | `SOFT_BODY` modifier | |
 | Fluid (Mantaflow) | Domain: `fluid_type='DOMAIN'`, `domain_type='GAS' or 'LIQUID'`, `resolution_max` 64 preview / 128–256 final, cache dir, `cache_type='ALL'` ; Flow: `fluid_type='FLOW'`, `flow_type='SMOKE'/'FIRE'/'LIQUID'`, `flow_source='MESH'`; Effector | Bake via `bpy.ops.fluid.bake_all()` (needs `temp_override(object=domain)`); heavy: minutes–hours; for smoke use `use_noise=True`, `noise_scale=2`; render with Principled Volume using density/flame/temperature attributes; Cycles recommended |
 | Particles | emitter/hair/ boids; physics: `ps.settings.physics_type='NEWTON'`, `effector_weights.gravity` | |
-| 5.2 node-based physics | New in 5.2 LTS (Geometry Nodes simulation-style physics) `[VERIFIED headline only]` | evaluate before relying; API unclear |
+| 5.2 node-based physics | New in 5.2 LTS (Geometry Nodes simulation-style physics) `[E2·V3·2026-12]` | evaluate before relying; API unclear |
 
 Baking rule: **bake everything before final render and before sending to a render farm**; ensure caches live on a shared path (`point_cache.use_disk_cache`, `filepath`) so every worker sees them.
 
@@ -1236,7 +1246,7 @@ Enable on `view_layer` (`bpy.context.view_layer`):
 | Line art | Freestyle render layer or Grease Pencil Line Art modifier | Edge/Canny-like control |
 | Position, UV | `use_pass_position`, `use_pass_uv` | |
 
-**Simplest robust output:** `scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER'`, `color_depth='16'` (half), `exr_codec='ZIP'/'DWAA'` → one file per frame with all enabled passes in named layers (`ViewLayer.Depth.Z`, `ViewLayer.Normal.X` ...). Decode downstream with OpenEXR/`imageio`/`oiio`. This avoids the compositor File-Output API, which **changed in 5.0 (scene.node_tree deprecated in favour of `scene.compositing_node_group`, File Output node socket API reworked) `[VERIFY-ON-TARGET]`**.
+**Simplest robust output:** `scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER'`, `color_depth='16'` (half), `exr_codec='ZIP'/'DWAA'` → one file per frame with all enabled passes in named layers (`ViewLayer.Depth.Z`, `ViewLayer.Normal.X` ...). Decode downstream with OpenEXR/`imageio`/`oiio`. This avoids the compositor File-Output API, which **changed in 5.0 (scene.node_tree deprecated in favour of `scene.compositing_node_group`, File Output node socket API reworked) `[K·V3]`**.
 
 Compositor (when needed) in a version-tolerant way:
 ```python
@@ -1248,19 +1258,21 @@ def get_comp_tree(scene):
     scene.use_nodes = True
     return scene.node_tree
 
-def add_post(scene, glare=True, vignette=0.0, lens_dist=0.0, grain=0.0):
+def add_post(scene, glare=True):
+    """5.3: no CompositorNodeComposite; terminate the tree with a Group Output socket 'Image'."""
     nt = get_comp_tree(scene); N, L = nt.nodes, nt.links
     for n in list(N): N.remove(n)
-    rl = N.new("CompositorNodeRLayers"); comp = N.new("CompositorNodeComposite")   # 5.x: output node may be 'NodeGroupOutput'/renamed - verify
+    if not any(i.name == "Image" and i.in_out == "OUTPUT" for i in nt.interface.items_tree if i.item_type == "SOCKET"):
+        nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    rl = N.new("CompositorNodeRLayers"); out = N.new("NodeGroupOutput")
     last = rl.outputs["Image"]
     if glare:
-        g = N.new("CompositorNodeGlare"); g.glare_type = "FOG_GLOW"; g.quality = "HIGH"
-        # properties (threshold/size/mix) moved to inputs in 5.0 -> set via inputs if present
+        g = N.new("CompositorNodeGlare")          # glare_type/quality/size are inputs or props depending on build: probe
         L.new(last, g.inputs["Image"]); last = g.outputs["Image"]
-    # ... color balance, lens distortion, etc.
-    L.new(last, comp.inputs["Image"])
+    L.new(last, out.inputs["Image"])
+    return nt
 ```
-Because the compositor API is in flux (the 5.0 notes mention removed deprecated compositor nodes `[VERIFIED]`), keep post-processing in **ffmpeg / OpenCV / Python** on the saved frames when possible: grading (LUT via ffmpeg `lut3d`), bloom (OpenCV blur + screen), vignette, grain (`noise` filter), chromatic aberration (shift channels). That is deterministic and version-proof.
+Because the compositor API is in flux (the 5.0 notes mention removed deprecated compositor nodes `[E2·V2·2026-12]`), keep post-processing in **ffmpeg / OpenCV / Python** on the saved frames when possible: grading (LUT via ffmpeg `lut3d`), bloom (OpenCV blur + screen), vignette, grain (`noise` filter), chromatic aberration (shift channels). That is deterministic and version-proof.
 
 Film look checklist (cheap): subtle bloom/glare on highlights, vignette 10–20 %, grain 2–4 %, slight chromatic aberration on edges (0.5 px), AgX + small S-curve contrast, teal-orange via split-toning (shadows (0.9,1.0,1.1), highlights (1.1,1.0,0.9)).
 
@@ -1273,7 +1285,7 @@ Film look checklist (cheap): subtle bloom/glare on highlights, vignette 10–20 
 ### 11.3 NPR / stylised
 
 - **Freestyle:** `scene.render.use_freestyle=True; view_layer.use_freestyle=True; scene.render.line_thickness=1.0`; linesets via `view_layer.freestyle_settings.linesets.new("L")`, `select_silhouette/crease/border=True`, `crease_angle=math.radians(120)`; line style thickness 1.5–3 px, colour black. Works in Cycles and EEVEE (post-process overlay). Freestyle is CPU-bound and can be slow on dense meshes.
-- **Grease Pencil Line Art:** add GP object with Line Art modifier (`bpy.ops.object.gpencil_add(type='LRT_SCENE')` in 4.2 and earlier; Grease Pencil v3 (GPv3) in 4.3+/5.x renamed operators `[VERIFY-ON-TARGET]` — `bpy.ops.object.grease_pencil_add(type='LINEART_SCENE')`). Crisper, controllable thickness, more GPU-friendly.
+- **Grease Pencil Line Art:** add GP object with Line Art modifier (`bpy.ops.object.gpencil_add(type='LRT_SCENE')` in 4.2 and earlier; Grease Pencil v3 (GPv3) in 4.3+/5.x renamed operators `[K·V3]` — `bpy.ops.object.grease_pencil_add(type='LINEART_SCENE')`). Crisper, controllable thickness, more GPU-friendly.
 - **Toon shading (EEVEE):** Shader to RGB node → ColorRamp (CONSTANT interpolation, 2–4 stops) → Emission/Mix; Shader to RGB is **EEVEE-only (not Cycles)**. Pair with Freestyle/line art, flat colours, `Look = None`, view transform `Standard`. Cel shadows: key light a single Sun, hard shadows (`ld.angle` ~0, soft shadows off), rim light via Fresnel/Layer Weight ColorRamp.
 - Blender 5.x NPR: I found no confirmed major NPR node additions in the 5.0 notes beyond EEVEE changes; do **not** assume new built-in toon features. (Verify: `developer.blender.org/docs/release_notes/5.x/`.)
 - Alternative stylised: Workbench engine with `shading.light='FLAT'`, `color_type='MATERIAL'`, cavity/outline (`shading.show_object_outline=True`), `scene.display.shading` — very fast, GL-based.
@@ -1542,7 +1554,7 @@ The same outline for a **cozy room at night:** interior shell from boolean-cut b
 
 ## 14. Blender MCP vs Pure bpy
 
-`ahujasid/blender-mcp` `[VERIFIED]`: Blender add-on (socket server inside a running Blender) + MCP server (`uvx blender-mcp`); lets Claude run Python in Blender, inspect scene, take viewport screenshots, and use integrations: **Poly Haven** (HDRIs, textures, models; toggle in add-on sidebar), **Sketchfab** (search + download; needs API key), **Hyper3D Rodin** (text/image-to-3D; free trial key with daily limit; own key from hyper3d.ai/fal.ai), **Hunyuan3D** (Tencent Cloud SecretId/SecretKey). Credentials in add-on preferences or env vars (`BLENDERMCP_SKETCHFAB_API_KEY`, `BLENDERMCP_HYPER3D_API_KEY`, Hunyuan keys). A Glama mirror claims the PyPI package is being renamed (`mcp-for-blender`) — confirm on the repo. Forks add Rodin-direct integration (`DeemosTech/blender-mcp-rodin-integration`) and others.
+`ahujasid/blender-mcp` `[E2·V2·2026-12]`: Blender add-on (socket server inside a running Blender) + MCP server (`uvx blender-mcp`); lets Claude run Python in Blender, inspect scene, take viewport screenshots, and use integrations: **Poly Haven** (HDRIs, textures, models; toggle in add-on sidebar), **Sketchfab** (search + download; needs API key), **Hyper3D Rodin** (text/image-to-3D; free trial key with daily limit; own key from hyper3d.ai/fal.ai), **Hunyuan3D** (Tencent Cloud SecretId/SecretKey). Credentials in add-on preferences or env vars (`BLENDERMCP_SKETCHFAB_API_KEY`, `BLENDERMCP_HYPER3D_API_KEY`, Hunyuan keys). A Glama mirror claims the PyPI package is being renamed (`mcp-for-blender`) — confirm on the repo. Forks add Rodin-direct integration (`DeemosTech/blender-mcp-rodin-integration`) and others.
 
 | Aspect | Blender MCP | Pure bpy (`blender -b`) |
 |---|---|---|
@@ -1678,4 +1690,4 @@ Fetched/searched in this pass (`[S]` = search result seen; others are authoritat
 34. TRELLIS.2 — https://github.com/microsoft/TRELLIS ; Hunyuan3D — https://github.com/Tencent-Hunyuan/Hunyuan3D-2
 35. Blender Guru (Andrew Price) realism/lighting/composition guidance — https://www.blenderguru.com
 
-**Not verified in this pass (flagged `[VERIFY-ON-TARGET]` in text):** exact 5.x names for compositor File Output/Glare inputs, Sky Texture multiple-scattering enum, Grease Pencil v3 operator names, FBX importer changes, AgX look names, `is_portal` path, 5.2 node-physics API, Geometry Nodes modifier property access change in 5.2. Run the probe script (§17.1) and unit-test each helper on the target Blender before production use.
+**Not verified in this pass (flagged `[K·V3]` in text):** exact 5.x names for compositor File Output/Glare inputs, Sky Texture multiple-scattering enum, Grease Pencil v3 operator names, FBX importer changes, AgX look names, `is_portal` path, 5.2 node-physics API, Geometry Nodes modifier property access change in 5.2. Run the probe script (§17.1) and unit-test each helper on the target Blender before production use.

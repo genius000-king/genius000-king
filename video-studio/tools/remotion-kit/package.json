@@ -1,0 +1,30 @@
+{
+  "name": "remotion-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Demo16x9 out/demo-16x9.mp4",
+    "render:vertical": "remotion render src/index.ts Demo9x16 out/demo-9x16.mp4",
+    "still": "remotion still src/index.ts Demo16x9 out/still.png"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/layout-utils": "4.0.549",
+    "@remotion/media": "4.0.549",
+    "@remotion/motion-blur": "4.0.549",
+    "@remotion/noise": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
+}

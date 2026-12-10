@@ -1,23 +1,59 @@
 # 07 — AI Video Generation: Landscape and Craft (as of 9 Dec 2026)
 
 Scope: model-by-model cards, routing, prompting, consistency, control, pro workflows/economics, automation code, agent rules, sources.
-Method note: ~35 sources fetched/searched on 9 Dec 2026. Official docs (Google AI Studio/Gemini API, BytePlus ModelArk, fal.ai, Runway dev docs via secondary) are weighted over blogs. A large share of "comparison" pages are SEO/affiliate content that contradict each other; every claim below carries a confidence tag: **[H]** official doc or multiple independent sources, **[M]** one reasonable secondary source, **[L]** single vendor/affiliate blog or unverified. Prices and model IDs change monthly — the agent must re-verify at call time (see section 7).
+Method note: first pass 9 Dec 2026 (~35 sources), **second pass 10 Dec 2026 (~30 more fetches, official-first)**. Tags follow `research/../00-methodology/RESEARCH-METHOD.md`: **E2** = official/primary page fetched this pass; **E4** = >=3 independent sources agree; **E5** = single secondary source/vendor blog/estimate; **K** = unverified/memory. Volatility **V3** (model/price data; re-verify every 90 days) and date `2026-12` on essentially every claim. Legacy tags were mechanically converted: [H]->E4, [M]->E5, [L]->K (claims upgraded to E2 are listed in the Key-claims table and section 2.5). Prices and model IDs change monthly: the agent must re-verify at call time (section 7).
+
+## 0. Key claims (decision-relevant, verified 2026-12-10)
+
+| id | claim | value | tag | source |
+|---|---|---|---|---|
+| C-07-001 | Sora web/app discontinued | 26 Apr 2026 | [E2·V3·2026-12] | https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation |
+| C-07-002 | Sora API (`sora-2`, `sora-2-pro`, snapshots) shut down; notice 24 Mar 2026; no replacement | 24 Sep 2026 | [E2·V3·2026-12] | https://developers.openai.com/api/docs/deprecations |
+| C-07-003 | Veo 3.1 preview IDs (`veo-3.1-generate-preview`, `-fast-`, `-lite-`) shut down in Gemini API; replacement `gemini-omni-1.2-flash` | 22 Oct 2026 | [E2·V3·2026-12] | https://aistudio.google.com/docs/deprecations |
+| C-07-004 | `veo-3.0-*-001` shut down; GA Veo only via "Gemini Enterprise Agent Platform" | 30 Jun 2026 | [E2·V3·2026-12] | https://aistudio.google.com/docs/deprecations |
+| C-07-005 | `gemini-omni-1.2-flash` released 5 Nov 2026, no shutdown announced; `gemini-omni-1.1-flash` shuts 3 Dec 2026 and routes to 1.2 at 1.2 rates | as stated | [E2·V3·2026-12] | https://aistudio.google.com/docs/deprecations |
+| C-07-006 | Omni 1.2 Flash price: $12.00/1M output video tokens = ~$0.023/s 360p, $0.07/s 720p, $0.104/s 1080p (upsampled), $0.209/s 4K | per s | [E2·V3·2026-12] | https://aistudio.google.com/docs/pricing |
+| C-07-007 | Omni: 3-15 s, 360p/720p(default)/1080p/4k(upscaled), 9:16 or 16:9, <=6 ref images (3/char, 2 chars), stateful edit via `previous_interaction_id`, extend to 30 s, SynthID on all output, no negative prompt, no audio input | as stated | [E2·V3·2026-12] | https://aistudio.google.com/docs/omni |
+| C-07-008 | Omni call = `client.interactions.create(model="gemini-omni-1.2-flash", input=...)`; video in `interaction.output_video.data` (base64) or `.uri` with `response_format={"type":"video","delivery":"uri"}` | see 6.5 | [E2·V3·2026-12] | https://aistudio.google.com/docs/omni |
+| C-07-009 | Seedance 2.5 IDs: `dreamina-seedance-2-5-260628`, `dreamina-seedance-2-5-flash-261115`; 2.0: `dreamina-seedance-2-0-260128` (+fast, mini) | IDs | [E2·V3·2026-12] | https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md |
+| C-07-010 | Seedance 2.5: duration 4-30 s or -1 (auto); resolution 480p/720p(default)/1080p/4k (flash: 480p/720p); refs 30 img/10 vid/10 audio (flash 10/5/5; 2.0: 9/3/3); `generate_audio`, `ratio` incl 21:9 and adaptive, `output_format` mp4/mov | as stated | [E2·V3·2026-12] | same |
+| C-07-011 | Seedance 2.5 rate limits: non-4K 600 RPM/10 concurrent (enterprise), 180 RPM/3 (individual); 4K 15 RPM/1 concurrent; 429 on excess | as stated | [E2·V3·2026-12] | same |
+| C-07-012 | Seedance 2.5 does **not** accept reference images/videos containing real human faces; account needs >USD 30 balance (or plan/pack) to enable 2.5 | policy | [E2·V3·2026-12] | same |
+| C-07-013 | Seedance dialogue syntax: `{}` dialogue, `()` music, `<>` SFX, `【】` subtitles; name language before non-Chinese dialogue; native audio languages include **Arabic** (vendor claim, quality untested) | syntax | [E2·V3·2026-12] | same (+ https://docs.byteplus.com/en/docs/modelark/seedance-2-5-prompt-guide) |
+| C-07-014 | Wan 3.0 model id `wan3.0-video`; 480/720/1080P; <=30 s; text/image/video/audio/document inputs; $0.05/$0.10/$0.20 per s (Singapore intl), $0.0413/$0.0825/$0.165 other regions; billable = input + output seconds; 300 RPM | as stated | [E2·V3·2026-12] | https://www.alibabacloud.com/help/en/model-studio/wan3-0-video |
+| C-07-015 | Wan 3.0 announced 13 Aug 2026; Alibaba admits audio texture and on-screen text still need work; no open-weight statement | text | [E2·V3·2026-12] | https://www.alibabacloud.com/blog/wan3-0-30-second-ai-video-generation-from-any-input_603452 |
+| C-07-016 | Wan-AI HF org shows Wan2.2 family (incl. Animate-2 14B, Aug 2026) as open; no Wan 2.5/2.6/2.7/3.0 visible in the 10 of 27 repos rendered | open status | [E5·V3·2026-12] | https://huggingface.co/Wan-AI |
+| C-07-017 | Kling v4: 3-30 s, 720p/1080p, ratios 16:9/9:16/1:1/21:9; `kling-v4-flash` 3-20 s 720p; `multi_prompt` per-shot (<=512 chars each) exists on AIMLAPI wrapper; official kling.ai doc page for v4 not retrievable | as stated | [E5·V3·2026-12] | https://docs.aimlapi.com/api-references/video-models/kling-ai/v4-text-to-video.md ; https://picsart.com/api-platform/models/kling-v4/llms.txt |
+| C-07-018 | Kling official API: `POST /v1/videos/text2video`, `model_name` field; v2.1-master retired 15 Sep 2026 | endpoint | [E2·V3·2026-12] | https://kling.ai/document-api/api/video/2-1-master/text-to-video.md (partial) |
+| C-07-019 | Kling 4.0 dialogue language list (zh, en, ja, ko, es, pt, de, fr, hi...) does not name Arabic | gap | [E5·V3·2026-12] | https://kling.ai/ar/feature/kling-video-3 (Arabic-language marketing page; search snippet) |
+| C-07-020 | Runway API credits $0.01; gen4.5 12 cr/s; aleph2 28 cr/s (56 min); gen4_turbo 5; veo3.1 40 (audio)/20; veo3.1_fast 15/10; Seedance 2.0 720p 30; Kling 3.0 Std 9/13 | per s | [E2·V3·2026-12] | https://docs.dev.runwayml.com/guides/pricing/ |
+| C-07-021 | Runway API is a multi-model gateway: `POST /v1/image_to_video`, `/v1/text_to_video`; model ids include `gen4.5`, `veo3.1`, `kling3.0_pro`, `seedance2`, `seedance2_5`, `hailuo3`, `wan3`, `gemini_omni_flash_1.2`; poll `GET /v1/tasks/{id}` >=5 s; outputs expire 24-48 h; header `X-Runway-Version: 2024-11-06` | as stated | [E2·V3·2026-12] | https://docs.dev.runwayml.com/api/ |
+| C-07-022 | Luma `ray-3.2`, `ray-3.2+hdr`; 1080p native; 16 keyframes; edit/reframe; credits T2V/I2V 5 s: 20/50/100/400 at 360/540/720/1080p; HDR x2, HDR+EXR x3; Scale plan min 4 units, no-train guarantee | as stated | [E2·V3·2026-12] | https://lumalabs.ai/api |
+| C-07-023 | fal Seedance 2.5 endpoints `bytedance/seedance-2.5/us/{text-to-video,image-to-video,reference-to-video}`, `bytedance/seedance-2.5/draft/complete`; ~$0.22/0.47/1.16/1.84 per s at 480p/720p/1080p/4K (token-billed) | fal list | [E2·V3·2026-12] | https://fal.ai/models/bytedance/seedance-2.5/us/text-to-video |
+| C-07-024 | fal queue API: statuses IN_QUEUE/IN_PROGRESS/COMPLETED, webhooks, retries up to 10, results expire | as stated | [E2·V3·2026-12] | https://fal.ai/docs/model-apis/model-endpoints/queue |
+| C-07-025 | LTX-2.5: 22B DiT, gated HF repo, LTX-2.x Community License (free commercial <$10M revenue), Gemma 4 12B text encoder, frames%8==1, 24 fps, audio+video, 4K via x2 latent upscaler | as stated | [E2·V3·2026-12] | https://huggingface.co/Lightricks/LTX-2.5 ; https://docs.comfy.org/tutorials/video/ltx/ltx-2-5 |
+| C-07-026 | HunyuanVideo-1.5: 8.3B, min 14 GB VRAM with offload, 480p/720p (+SR to 1080p), 121 frames default, tencent-hunyuan-community licence, ComfyUI support | as stated | [E2·V3·2026-12] | https://huggingface.co/tencent/HunyuanVideo-1.5 |
+| C-07-027 | AA with-audio T2V board (v2.1, 9 Dec 2026): top ~12 within ~35 Elo; Wan 3.0 1172, MiniMax H3 1163, Seedance 2.5 1151, Omni Flash 1.2 1150, Kling 4.0 1143 | Elo | [E2·V3·2026-12] | https://artificialanalysis.ai/video/leaderboard/text-to-video |
+| C-07-028 | Real-world yield ~3 generations/keeper (1.2-10 by shot type) | planning | [E5·V3·2026-12] | https://dev.to/watchingyourback1/i-audited-1283-ai-video-pricing-rates-across-53-platforms-heres-the-real-cost-per-usable-clip-e4f |
+| C-07-029 | No independent Arabic text-in-frame or Arabic lip-sync test found (EN + AR searches) | gap | [E5·V3·2026-12] | searches 9-10 Dec 2026 |
+
+Corrections from the second pass: (a) earlier claim "Seedance mangles non-English speech" is a single anecdote; ModelArk docs list Arabic as natively supported, so Arabic must be tested, not assumed bad; (b) Gemini Omni exact Python syntax is now verified (6.5); (c) Seedance dialogue brace syntax conflict resolved: official = `{}` (and double quotes recommended in general ModelArk docs); (d) Kling: `multi_prompt` is exposed by at least one wrapper (AIMLAPI), contradicting SandBase's "single prompt only", so it depends on the host; (e) Seedance 2.5 cost on fal (~$0.47/s 720p) is ~2x the $0.23/s aggregator figure used earlier: **price is host-specific, query it**.
 
 ---
 
 ## 1. TL;DR operating rules
 
-1. **The market reset in 2026.** Sora 2 is dead (app shut 26 Apr 2026, API removed 24 Sep 2026 after OpenAI announced on 24 Mar 2026 it was discontinuing Sora and Disney exited its $1B deal) [H]. Google's Veo 3.1 *Preview* models were shut down in the Gemini API on 22 Oct 2026; the replacement is **Gemini Omni Flash** (`gemini-omni-1.2-flash`), with Veo 3.1 GA only on the Google Cloud "Gemini Enterprise Agent Platform"; Veo 3.1 Fast/Quality retiring from Flow 5 Dec 2026 [H/M]. Do not write any pipeline against Sora or Veo-Preview IDs.
-2. **Current frontier set (Dec 2026):** Gemini Omni Flash 1.2 (Google), Seedance 2.5 / 2.5 Flash (ByteDance), Kling 4.0 / 4.0 Flash (Kuaishou), Wan 3.0 (Alibaba, API-only), MiniMax H3 (Hailuo 3.0), FLUX 3 Video (Black Forest Labs), Grok Imagine Video 1.5, HappyHorse (Alibaba), Runway Gen-4.5 + Aleph 2.0 (editing), Luma Ray 3.2 (HDR/EXR, Modify), LTX-2.5 (open weights), Veo 3.1 (GA, enterprise). Nearly all now generate **native audio** (SFX + ambience + dialogue) in one pass; Runway Gen-4.5 and Luma Ray 3.x are the notable silent/limited-audio holdouts [M].
-3. **Clip length is no longer 5-8 s.** Kling 4.0, Seedance 2.5, Wan 3.0 do up to **30 s** per generation; Omni Flash 15 s (extendable to 30); MiniMax H3 15 s; Veo 3.1 8 s. But "identity and lighting degrade past ~15-30 s on most models" — plan shots of 3-8 s for editorial control; use long takes only when the shot demands it [M].
+1. **The market reset in 2026.** Sora 2 is dead (app shut 26 Apr 2026, API removed 24 Sep 2026 after OpenAI announced on 24 Mar 2026 it was discontinuing Sora and Disney exited its $1B deal) [E4·V3·2026-12]. Google's Veo 3.1 *Preview* models were shut down in the Gemini API on 22 Oct 2026; the replacement is **Gemini Omni Flash** (`gemini-omni-1.2-flash`), with Veo 3.1 GA only on the Google Cloud "Gemini Enterprise Agent Platform"; Veo 3.1 Fast/Quality retiring from Flow 5 Dec 2026 [E4/E5·V3·2026-12]. Do not write any pipeline against Sora or Veo-Preview IDs.
+2. **Current frontier set (Dec 2026):** Gemini Omni Flash 1.2 (Google), Seedance 2.5 / 2.5 Flash (ByteDance), Kling 4.0 / 4.0 Flash (Kuaishou), Wan 3.0 (Alibaba, API-only), MiniMax H3 (Hailuo 3.0), FLUX 3 Video (Black Forest Labs), Grok Imagine Video 1.5, HappyHorse (Alibaba), Runway Gen-4.5 + Aleph 2.0 (editing), Luma Ray 3.2 (HDR/EXR, Modify), LTX-2.5 (open weights), Veo 3.1 (GA, enterprise). Nearly all now generate **native audio** (SFX + ambience + dialogue) in one pass; Runway Gen-4.5 and Luma Ray 3.x are the notable silent/limited-audio holdouts [E5·V3·2026-12].
+3. **Clip length is no longer 5-8 s.** Kling 4.0, Seedance 2.5, Wan 3.0 do up to **30 s** per generation; Omni Flash 15 s (extendable to 30); MiniMax H3 15 s; Veo 3.1 8 s. But "identity and lighting degrade past ~15-30 s on most models" — plan shots of 3-8 s for editorial control; use long takes only when the shot demands it [E5·V3·2026-12].
 4. **Default budget rule: 3 generations per keeper** (range 1.2–5 for easy shots, 5–10 for ads with product/text/hands/lip-sync). Budget cost = sticker price × 3 + upscaling + audio fixes [M — estimates, no rigorous dataset].
 5. **Image first, video second.** Every serious pipeline generates and approves keyframes/character sheets with an image model (Nano Banana Pro/2, Midjourney, FLUX, Soul) before spending video credits; then image-to-video or reference-to-video. Video is the expensive step; images are ~free [H across sources].
 6. **Use reference-to-video ("elements"/"omni reference") for consistency** — Seedance 2.5 (up to 30 images/10 videos/10 audio), Kling 4.0 (up to 15 refs), Omni Flash (up to 6 images, 3/character, 2 characters), MiniMax H3 (9 img/3 vid/3 aud). Name each reference in the prompt ("the woman from @Image1").
-7. **Text in frame is still unreliable.** Spell words letter-by-letter or supply a logo/text as a reference image; keep it large, short, high-contrast; for Arabic, composite text in post (Remotion/Blender/ffmpeg) — never trust generated Arabic glyphs (no independent test found; treat as failing) [M/L].
-8. **Arabic speech:** no rigorous independent evidence. Anecdotal: Seedance lips sync but may produce wrong sounds; Kling and Veo/Omni more reliable on sync; Omni docs say "English fully supported, other languages may work but aren't evaluated" [M]. Safer: generate silent/ambient video, produce Arabic VO with a TTS/voice tool, add lip-sync as a separate step only for close-ups, or avoid on-camera Arabic lip-sync (use OTS/back shots, cutaways).
+7. **Text in frame is still unreliable.** Spell words letter-by-letter or supply a logo/text as a reference image; keep it large, short, high-contrast; for Arabic, composite text in post (Remotion/Blender/ffmpeg) — never trust generated Arabic glyphs (no independent test found; treat as failing) [E5/K·V3·2026-12].
+8. **Arabic speech:** ModelArk docs list Arabic among Seedance 2.5's natively supported prompt/audio languages [E2 vendor claim], while Kling 4.0's published dialogue-language list does not name Arabic [E5] and Omni says non-English is not evaluated [E2]; no independent quality test exists in AR or EN searches (10 Dec 2026). Run a 5-line Arabic test on Seedance 2.5, Omni and Kling, judged by a native speaker, before relying on any. Prior note: Anecdotal: Seedance lips sync but may produce wrong sounds; Kling and Veo/Omni more reliable on sync; Omni docs say "English fully supported, other languages may work but aren't evaluated" [E5·V3·2026-12]. Safer: generate silent/ambient video, produce Arabic VO with a TTS/voice tool, add lip-sync as a separate step only for close-ups, or avoid on-camera Arabic lip-sync (use OTS/back shots, cutaways).
 9. **Always store outputs immediately** — provider URLs are temporary (fal media expiry; Kling URLs; Gemini `uri` requires `store=true`).
 10. **Disclose and label.** SynthID is embedded in all Google outputs; C2PA read by YouTube/TikTok/Meta; still toggle the platform "AI-generated/altered content" flag on every upload (section 5.6).
-11. **Cost control:** draft at 480p/720p or "Flash/Lite/Draft" tiers → select → re-render hero shots at final resolution (only models whose draft & final share a seed/behaviour: Seedance 2.5 Draft↔Standard, Kling 4.0 Flash↔Pro, FLUX 3 Draft↔HD — verify, behaviour is not identical) [M].
+11. **Cost control:** draft at 480p/720p or "Flash/Lite/Draft" tiers → select → re-render hero shots at final resolution (only models whose draft & final share a seed/behaviour: Seedance 2.5 Draft↔Standard, Kling 4.0 Flash↔Pro, FLUX 3 Draft↔HD — verify, behaviour is not identical) [E5·V3·2026-12].
 12. **Content-policy reality:** real-person face references are restricted on Seedance (suspended Feb 2026 after Hollywood cease-and-desists), Omni (no images of minors/certain recognizable people; EEA/UK/CH upload restrictions). Fictional/synthetic characters only unless you hold written likeness releases and the platform allows it.
 
 ---
@@ -48,7 +84,7 @@ Method note: ~35 sources fetched/searched on 9 Dec 2026. Official docs (Google A
 | 21 | Grok Imagine Video 1.5 | 1050 | May 2026 | 15.00 |
 | 23 | PixVerse V6 Max | 1040 | Oct 2026 | 7.47 |
 
-Reading the board: top ~12 models are within ~35 Elo — i.e. statistically close; **pick by control features, price, API stability and policy, not by rank**. The earlier (Aug 2026) board had Omni Flash 1245 / MiniMax H3 1242 / Seedance 2.0 1225 — the scale was re-based in v2.1, so don't compare Elo across dates. Runway Gen-4.5 sat 29th of top-50 on the LMArena text-to-video snapshot (9 Nov 2026), i.e. Runway competes on editing/workflow, not raw generation rank [M]. Veo 3.1 Elo 1098 (Aug board), now clearly behind the 2026 cohort [M]. Artificial Analysis also runs image-to-video, silent, and open-weights boards — check the I2V board when your pipeline is image-first.
+Reading the board: top ~12 models are within ~35 Elo — i.e. statistically close; **pick by control features, price, API stability and policy, not by rank**. The earlier (Aug 2026) board had Omni Flash 1245 / MiniMax H3 1242 / Seedance 2.0 1225 — the scale was re-based in v2.1, so don't compare Elo across dates. Runway Gen-4.5 sat 29th of top-50 on the LMArena text-to-video snapshot (9 Nov 2026), i.e. Runway competes on editing/workflow, not raw generation rank [E5·V3·2026-12]. Veo 3.1 Elo 1098 (Aug board), now clearly behind the 2026 cohort [E5·V3·2026-12]. Artificial Analysis also runs image-to-video, silent, and open-weights boards — check the I2V board when your pipeline is image-first.
 
 ### 2.2 Comparison table (specs/prices, mixed confidence; prices = USD list at 720p unless noted, checked Nov 2026)
 
@@ -62,7 +98,7 @@ Reading the board: top ~12 models are within ~35 Elo — i.e. statistically clos
 | Kling 4.0 Flash | 20 s | 720p | yes | 0.094 | same endpoints | official API since 4 Nov |
 | Kling 3.0 (Pro) | 15 s | 4K, up to 60 fps | optional (0.084 silent / 0.126 audio) | — | multi-shot (≤6 cuts), 5 languages audio | fal `fal-ai/kling-video/v3/pro/...`, O3 edit endpoint |
 | **Wan 3.0** (`wan3.0-video`) | 30 s (2-30) | 1080p | optional | 0.083-0.10 / 0.165-0.20 | T2V, I2V, document-to-video | Alibaba Model Studio/Qwen Cloud; **API-only, no weights** |
-| **MiniMax H3 / Hailuo 3.0** | 15 s | 2K (768p tier) | yes, stereo | 0.08-0.10 / 0.13-0.14 (2K) | 9 img/3 vid/3 aud refs; 24 fps only | MiniMax, fal/WaveSpeed; 33B base weights on HF under community license (768p) [M] |
+| **MiniMax H3 / Hailuo 3.0** | 15 s | 2K (768p tier) | yes, stereo | 0.08-0.10 / 0.13-0.14 (2K) | 9 img/3 vid/3 aud refs; 24 fps only | MiniMax, fal/WaveSpeed; 33B base weights on HF under community license (768p) [E5·V3·2026-12] |
 | FLUX 3 Video | 20 s | HD–4K (720p native, 1080p upscaled) | yes, event-synced; lip-sync dialogue in 14+ languages | 0.15 HD / 0.24 FHD / 0.41 4K / 0.06 draft | keyframes, continuation | BFL API |
 | Grok Imagine Video 1.5 | 15 s | 480p-1080p | yes | 0.14 (Lite 0.03) | T2V, I2V | xAI API |
 | HappyHorse 1.0/1.1 (Alibaba) | 15 s | 1080p | yes | 0.124-0.14 | T2V, I2V | WaveSpeed, Runway API partner model |
@@ -70,7 +106,7 @@ Reading the board: top ~12 models are within ~35 Elo — i.e. statistically clos
 | Runway Gen-4.5 | 2-10 s | 720p class (1280×720, 1104×832 etc.) | **no** | 0.12 | T2V/I2V; HDR/ProRes/EXR outputs (+5 credits/s) | Runway API ($0.01/credit) |
 | **Runway Aleph 2.0** (`aleph2`) | up to 30 s in | 1080p | n/c | 0.28 (56-credit min) | **video-to-video edit** by text + image/keyframes; `/v1/video_to_hdr` | Runway API |
 | Luma Ray 3.2 | 10 s | 720p (1080p $1.20/5 s) | not documented | ~0.06-0.09 | T2V, I2V, **Modify Video**, Reframe; HDR/EXR; 9:16…21:9 | Luma API |
-| LTX-2.5 (open, 22B) | 10-20 s | up to 4K | yes | 0.09-0.12 hosted; local free | T2V, I2V, first/last, multi-shot, IC-LoRA | open weights (LTX-2 Community License, free <$10M ARR) [M]; ComfyUI native |
+| LTX-2.5 (open, 22B) | 10-20 s | up to 4K | yes | 0.09-0.12 hosted; local free | T2V, I2V, first/last, multi-shot, IC-LoRA | open weights (LTX-2 Community License, free <$10M ARR) [E5·V3·2026-12]; ComfyUI native |
 | Pika H3 Flex / 2.5 | 3-15 s | 480-768p | yes | 0.02 / 0.04 | effects-led social | Pika, fal |
 | PixVerse V6 | 15 s | 1080p | yes | — | camera/lens control, multi-image refs | PixVerse API |
 | Vidu Q3 | — | — | yes + subtitles | — | multi-shot narrative | Vidu API |
@@ -80,17 +116,17 @@ Reading the board: top ~12 models are within ~35 Elo — i.e. statistically clos
 
 ### 2.3 Model cards
 
-**Gemini Omni Flash 1.2 (Google).** Strengths: best quality-per-dollar; unified generate+edit model; conversational stateful editing via `previous_interaction_id` ("make the violin invisible" preserves everything not mentioned); extension appends 3-10 s using last 10 s of the clip up to 30 s total; subject references keep two characters apart; SynthID on everything. Weaknesses: only 9:16 and 16:9; 1080p/4K are *upscaled*; defaults to **multiple shots** unless told "single continuous shot"; no negative-prompt field (write "Do not…"); no audio inputs/voice reference; can't add dialogue to an uploaded clip that already contains talking; extension only appends; regional restrictions on uploads (EEA/CH/UK); reported ~15% stutter in dialogue takes [L]. Use for: default workhorse, edits and fixes, product animation, dialogue shots in English, quick iteration. Model-ID caveat: docs show `gemini-omni-1.2-flash`; third-party says 1.1 routed to 1.2 from 3 Dec [L]. Confidence H on doc features.
+**Gemini Omni Flash 1.2 (Google).** Strengths: best quality-per-dollar; unified generate+edit model; conversational stateful editing via `previous_interaction_id` ("make the violin invisible" preserves everything not mentioned); extension appends 3-10 s using last 10 s of the clip up to 30 s total; subject references keep two characters apart; SynthID on everything. Weaknesses: only 9:16 and 16:9; 1080p/4K are *upscaled*; defaults to **multiple shots** unless told "single continuous shot"; no negative-prompt field (write "Do not…"); no audio inputs/voice reference; can't add dialogue to an uploaded clip that already contains talking; extension only appends; regional restrictions on uploads (EEA/CH/UK); reported ~15% stutter in dialogue takes [K·V3·2026-12]. Use for: default workhorse, edits and fixes, product animation, dialogue shots in English, quick iteration. Model-ID caveat: docs show `gemini-omni-1.2-flash`; third-party says 1.1 routed to 1.2 from 3 Dec [K·V3·2026-12]. Confidence H on doc features.
 
-**Seedance 2.5 (ByteDance).** Strengths: best action/physics and dynamic camera in same-prompt tests (Curious Refuge, 2026) [M]; massive multimodal reference system (30/10/10); 30-s coherent shots with whole-second timestamps (2.5 only; 2.0 needs "Shot N"); native audio incl. lip-sync; Draft tier for cheap look-dev. Weaknesses: most expensive of the flagships (≈$0.57-0.90/s 1080p; $122 vs $42 per finished minute in one retry model); style-reference drift and abrupt lighting change; leaf/pattern repetition; mangles speech in non-English (Mandarin "unrecognisable" in one test, Arabic unverified); declines photoreal portraits of real people; yield in a small product test 3/5 [M]; logos small/unreadable at 720p, standard bitrate hurts small text. Use for: action, fights, dynamic camera orbits, product with reference images, music-video-style multi-reference work. Legal: Hollywood (Disney, Paramount, MPA) cease-and-desists Feb 2026 → ByteDance suspended real-person uploads and promised IP safeguards; expect refusals on famous IP/likeness [H].
+**Seedance 2.5 (ByteDance).** Strengths: best action/physics and dynamic camera in same-prompt tests (Curious Refuge, 2026) [E5·V3·2026-12]; massive multimodal reference system (30/10/10); 30-s coherent shots with whole-second timestamps (2.5 only; 2.0 needs "Shot N"); native audio incl. lip-sync; Draft tier for cheap look-dev. Weaknesses: most expensive of the flagships (≈$0.57-0.90/s 1080p; $122 vs $42 per finished minute in one retry model); style-reference drift and abrupt lighting change; leaf/pattern repetition; mangles speech in non-English (Mandarin "unrecognisable" in one test, Arabic unverified); declines photoreal portraits of real people; yield in a small product test 3/5 [E5·V3·2026-12]; logos small/unreadable at 720p, standard bitrate hurts small text. Use for: action, fights, dynamic camera orbits, product with reference images, music-video-style multi-reference work. Legal: Hollywood (Disney, Paramount, MPA) cease-and-desists Feb 2026 → ByteDance suspended real-person uploads and promised IP safeguards; expect refusals on famous IP/likeness [E4·V3·2026-12].
 
-**Kling 4.0 / Flash (Kuaishou).** Strengths: 30-s shots, stereo audio, reference-to-video (≤10 img + ≤5 vid, 30 s combined), true video-edit endpoint (3-30 s in, ≤300 MB, keeps length), best style-match to anime/illustrated references, better typography and multi-shot dialogue in some tests, cheapest 30-s option ($7.05 for 30 s at 1080p), failed runs not charged. Weaknesses: slow (5 s 720p took 339 s; 30 s ≈498 s; another test 19 min queue); API exposes fewer features than announced (no multi-shot per-shot prompts, only image+end_image not 10 keyframes, no 4K at launch, no toggle for audio, no seed/negative prompt) [M]; staged-feeling action; invented near-English neon signs; edits preserve source flaws. Endpoints (SandBase naming): `kwaivgi/kling-video/v4/{text-to-video,image-to-video,reference-to-video,video-edit}`; prompt ≤2,500 chars; set `resolution` explicitly (default 1080p). Camera control is prompt-only on this API.
+**Kling 4.0 / Flash (Kuaishou).** Strengths: 30-s shots, stereo audio, reference-to-video (≤10 img + ≤5 vid, 30 s combined), true video-edit endpoint (3-30 s in, ≤300 MB, keeps length), best style-match to anime/illustrated references, better typography and multi-shot dialogue in some tests, cheapest 30-s option ($7.05 for 30 s at 1080p), failed runs not charged. Weaknesses: slow (5 s 720p took 339 s; 30 s ≈498 s; another test 19 min queue); API exposes fewer features than announced (no multi-shot per-shot prompts, only image+end_image not 10 keyframes, no 4K at launch, no toggle for audio, no seed/negative prompt) [E5·V3·2026-12]; staged-feeling action; invented near-English neon signs; edits preserve source flaws. Endpoints (SandBase naming): `kwaivgi/kling-video/v4/{text-to-video,image-to-video,reference-to-video,video-edit}`; prompt ≤2,500 chars; set `resolution` explicitly (default 1080p). Camera control is prompt-only on this API.
 
-**Wan 3.0 (Alibaba).** Top-3 on AA with-audio board, 30 s, cheap ($0.083-0.10/s 720p). **API-only** — not open weights (several SEO pages claim otherwise; Alibaba hasn't published weights) [M]. For open-weights Wan, the last flagship is Wan 2.2 (Apache 2.0); Wan 2.5-2.7 mostly closed. In ComfyUI Wan 3.0 is only a paid Partner Node. Use for: long shots with sound on a budget.
+**Wan 3.0 (Alibaba).** Top-3 on AA with-audio board, 30 s, cheap ($0.083-0.10/s 720p). **API-only** — not open weights (several SEO pages claim otherwise; Alibaba hasn't published weights) [E5·V3·2026-12]. For open-weights Wan, the last flagship is Wan 2.2 (Apache 2.0); Wan 2.5-2.7 mostly closed. In ComfyUI Wan 3.0 is only a paid Partner Node. Use for: long shots with sound on a budget.
 
-**MiniMax H3 / Hailuo 3.0.** Value at high resolution (2K at $0.13-0.14/s), stereo audio, 15 s, reference system 9/3/3, 24 fps only; Highspeed/Lite tiers $0.06/$0.04 for drafts; 33B base weights on Hugging Face (768p) under community license [M]. Hailuo 2.3 (Oct 2025) remains the budget realistic-human-motion model, silent. Use for: high-res value, human motion, drafts.
+**MiniMax H3 / Hailuo 3.0.** Value at high resolution (2K at $0.13-0.14/s), stereo audio, 15 s, reference system 9/3/3, 24 fps only; Highspeed/Lite tiers $0.06/$0.04 for drafts; 33B base weights on Hugging Face (768p) under community license [E5·V3·2026-12]. Hailuo 2.3 (Oct 2025) remains the budget realistic-human-motion model, silent. Use for: high-res value, human motion, drafts.
 
-**FLUX 3 Video (BFL).** 20 s, event-synced audio, lip-sync dialogue in 14+ languages (claimed), keyframes + continuation, Draft tier $0.06/s, consistent with FLUX 3 image model → good for same-model keyframe-to-video [M]. Open weights announced, not released [M].
+**FLUX 3 Video (BFL).** 20 s, event-synced audio, lip-sync dialogue in 14+ languages (claimed), keyframes + continuation, Draft tier $0.06/s, consistent with FLUX 3 image model → good for same-model keyframe-to-video [E5·V3·2026-12]. Open weights announced, not released [E5·V3·2026-12].
 
 **Grok Imagine Video 1.5 (xAI/"SpaceXAI").** Cheap, fast, audio on by default, lowest arena Elo of charted models; Lite $0.03/s. Use for volume/social drafts. Content rules are laxer than Google's but verify ToS for commercial use.
 
@@ -100,9 +136,27 @@ Reading the board: top ~12 models are within ~35 Elo — i.e. statistically clos
 
 **Luma Ray 3.x.** Ray3 (HDR), Ray3 Modify (18 Dec 2025: reimagine form/environment/identity while keeping actor motion and performance, start/end-frame control) and the unified Ray 3.2 API (Modify Video, I2V, T2V, Reframe; aspect ratios 9:16, 3:4, 1:1, 4:3, 16:9, 21:9). Strong for HDR/EXR post pipelines and re-skinning real footage. Self-hosted source URLs often fail ("Failed to download video") — upload to Luma's storage/public CDN.
 
-**LTX-2.5 (Lightricks, open).** 22B open weights (gated HF repo; LTX-2 Community License, free under $10M ARR), 16 GB+ VRAM stated [M], native multi-shot, synced audio, 4K HDR, first/last-frame, IC-LoRA control (pixel/spatial upscaler LoRA) and official ComfyUI templates. The practical local/offline model; also hosted at $0.03-0.12/s. HunyuanVideo and Wan 2.2 remain usable locally; LoRA training for character consistency happens here, not on closed APIs (details in section 4).
+**LTX-2.5 (Lightricks, open).** 22B open weights (gated HF repo; LTX-2 Community License, free under $10M ARR), 16 GB+ VRAM stated [E5·V3·2026-12], native multi-shot, synced audio, 4K HDR, first/last-frame, IC-LoRA control (pixel/spatial upscaler LoRA) and official ComfyUI templates. The practical local/offline model; also hosted at $0.03-0.12/s. HunyuanVideo and Wan 2.2 remain usable locally; LoRA training for character consistency happens here, not on closed APIs (details in section 4).
 
 **Others.** Pika H3 Flex (cheapest, effects/social, $0.02/s), PixVerse V6 (camera/lens control, ranked #2 earlier on AA, 15 s 1080p), Vidu Q3 (multi-shot, subtitles), Adobe Firefly Video (5 s, licensed-data story, safest for brand IP; includes Topaz Astra), Midjourney Video (V1 only: 5 s, 480p, no API — style exploration, not automation), Higgsfield (aggregator + Cinema Studio 3.5 + Soul ID + Popcorn storyboard; sits on top of Kling/Veo/Seedance/Wan), HeyGen Video 1 (avatar/ads), Agnes/Utopai/MAGI-2 (new entrants; limited track record — test before trusting).
+
+### 2.4b Verified API quick-reference (fetched 2026-12-10; `n/v` = not verified on an official page; all tags V3, re-check every 90 days)
+
+| Provider / model | Model id | Endpoint | Inputs | Max dur. | Resolutions | fps | Audio | Price per s | Rate limits | Commercial / policy | Source (2026-12-10) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Google Gemini Omni 1.2 Flash | `gemini-omni-1.2-flash` | Gemini API Interactions: `client.interactions.create(...)` | text, image (I2V), first+last frame, <=6 subject refs, ref video (<=3 s), edit via `previous_interaction_id`, upload-edit <=15 s, extend | 15 s (extend to 30) | 360p/720p/1080p/4k (1080p+ upsampled); 9:16, 16:9 | 24 (E5) | yes, native; no audio input | $0.023 / 0.07 / 0.104 / 0.209 (360p/720p/1080p/4K) | n/v (no provisioned throughput) | SynthID on all output; EEA/CH/UK upload limits; minors/certain people refused | [E2] https://aistudio.google.com/docs/omni ; https://aistudio.google.com/docs/pricing ; https://aistudio.google.com/docs/deprecations |
+| ByteDance Seedance 2.5 (BytePlus ModelArk) | `dreamina-seedance-2-5-260628`; flash `dreamina-seedance-2-5-flash-261115` | `POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks` (+ task GET/cancel) | text; content roles `first_frame`,`last_frame`,`reference_image`,`reference_video`,`reference_audio`; 30/10/10 refs (flash 10/5/5); `omni_reference_task_type` auto/edit/extend | 30 s (4-30, -1 auto) | 480p/720p/1080p/4k (flash 480/720); ratios 21:9..9:16, adaptive | n/v (24 implied) | `generate_audio` bool; dialogue `{}` | token-billed; table not on page (fal: ~$0.22/0.47/1.16/1.84) | 600 RPM/10 conc. (ent.), 180/3 (indiv.); 4K 15 RPM/1 | no real-human-face refs; balance >USD 30 to enable; commercial ToS n/v | [E2] https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md |
+| Seedance 2.5 on fal | `bytedance/seedance-2.5/us/{text,image,reference}-to-video`, `.../draft/complete` | fal queue (`queue.fal.run`) | prompt, resolution (def. 720p), duration (def. auto), `generate_audio`, `draft` toggle; returns `video.url`, `seed` | 30 s | 480p-4K | 24 (token formula) | yes | $0.2205/0.4730/1.164/1.840 | n/v | fal ToS n/v | [E2] https://fal.ai/models/bytedance/seedance-2.5/us/text-to-video |
+| Alibaba Wan 3.0 | `wan3.0-video` (+ `wan3.0-video-prime`) | Model Studio async video API (path n/v on fetched page) | text, image (first / first+last), reference-to-video, video extension, audio/doc inputs | 30 s | 480P/720P/1080P | 30 (E5, English API ref snippet) | yes (optional) | Intl (Singapore) $0.05/0.10/0.20; other regions $0.0413/0.0825/0.165; billed input+output seconds | 300 RPM all regions | API-only; open-weights none announced | [E2] https://www.alibabacloud.com/help/en/model-studio/wan3-0-video ; https://www.alibabacloud.com/blog/wan3-0-30-second-ai-video-generation-from-any-input_603452 |
+| Kuaishou Kling 4.0 / 4.0 Flash | `kling-v4`, `kling-v4-flash` (`model_name`) | official `POST /v1/videos/text2video` (kling.ai doc, partial); wrappers: fal `fal-ai/kling-video/v4/...`, AIMLAPI `kling-video/v4/text-to-video` | text, image (+`end_image`), reference-to-video (<=10 img, <=5 vid), video-edit (3-30 s in), `multi_prompt` on some hosts | 30 s (flash 20 s) | 720p/1080p (4K announced); 16:9, 9:16, 1:1, 21:9 | n/v | yes stereo, no toggle | $0.157/0.235 (720p/1080p); flash $0.094; edit $0.094/0.141 (input+output) | n/v | official page not retrievable; use host ToS | [E5] https://docs.aimlapi.com/api-references/video-models/kling-ai/v4-text-to-video.md ; https://blog.sandbase.ai/kling-4-0-api-guide-2026/ ; [E2 partial] https://kling.ai/document-api/api/video/2-1-master/text-to-video.md |
+| Runway (gateway + own) | `gen4.5`, `aleph2`, `gen4_turbo`, `veo3.1`, `kling3.0_pro`, `seedance2_5`, `hailuo3`, `wan3`, `gemini_omni_flash_1.2`, ... | `POST /v1/image_to_video`, `/v1/text_to_video`; `GET /v1/tasks/{id}`; header `X-Runway-Version: 2024-11-06` | text, `promptImage` first (+last), refs, seed, audio per model | gen4.5 2-10 s; veo3.1 4/6/8; kling3.0_4k 3-15 | model-specific ratios | n/v | per model | credits x $0.01: gen4.5 12 (=$0.12), aleph2 28 (min 56), gen4_turbo 5, veo3.1 40/20, veo3.1_fast 15/10, Seedance 2.0 720p 30 | 429; tiers n/v; poll >=5 s; URLs expire 24-48 h | credits purchasable in dev portal; ToS n/v | [E2] https://docs.dev.runwayml.com/guides/pricing/ ; https://docs.dev.runwayml.com/api/ |
+| Luma Ray 3.2 | `ray-3.2`, `ray-3.2+hdr` | Luma Agents API: types `video`, `video_edit`, `video_reframe` (legacy Dream Machine `POST /dream-machine/v1/generations`, models `ray-2`,`ray-flash-2`) | text, image, up to 16 keyframes, V2V edit (<=30 s source), reframe, motion transfer | gen 5 s blocks; V2V 10/15/20 s | 360p-1080p native; 16-bit HDR/EXR | n/v | n/v | credits 5 s: 20/50/100/400; 10 s: 60/150/300/1200; V2V 5 s: 180/240/360/720; reframe 10/20/40/120 per s; HDR x2, HDR+EXR x3 | Build tier: limits, no SLA; Scale: 1 unit = 1 RPM (Base), min 4 units | Scale plan: SLA + no-train guarantee | [E2] https://lumalabs.ai/api ; https://docs.lumalabs.ai/docs/video-generation |
+| MiniMax H3 | `MiniMax-H3` (E5; unconfirmed) | platform.minimax.io (not fetched) | T2V, I2V, reference gen | 15 s | 768p / 2K | 24 (E5) | stereo | $0.08 (768p) / $0.13 (2K) per resellers | n/v | open 768p weights under community licence (E5) | [E5] https://openrouter.ai/minimax/hailuo-3 ; https://magichour.ai/api/minimax-h3 |
+| Lightricks LTX-2.5 (self-host) | HF `Lightricks/LTX-2.5`, `-Diffusers` (gated) | local: ComfyUI / `ltx_pipelines` / Diffusers | T2V, I2V, FLF2V, audio+video, IC-LoRAs | auto (frames %8==1; 121 = ~5 s) | divisible by 32; 1920x1088, x2 latent upscale to 3840x2176 | 24 (up to 50 per Comfy docs) | yes | $0 (GPU cost) | n/a | LTX-2.x Community License: free <$10M revenue | [E2] https://huggingface.co/Lightricks/LTX-2.5 ; https://docs.comfy.org/tutorials/video/ltx/ltx-2-5 |
+| OpenAI Sora 2 | `sora-2`, `sora-2-pro` | Videos API | - | - | - | - | - | **removed 24 Sep 2026**, no replacement | - | - | [E2] https://developers.openai.com/api/docs/deprecations |
+| Google Veo 3.1 (GA) | n/v on fetched pages (Vertex GA ids not listed) | Google Cloud "Gemini Enterprise Agent Platform"; also via Runway `veo3.1`, fal `fal-ai/veo3.1` | - | 8 s | up to 4K (E5) | - | yes | Runway: $0.40 audio / $0.20 silent; Fast $0.15/$0.10 | n/v | n/v | [E2 partial] https://aistudio.google.com/docs/deprecations ; https://docs.dev.runwayml.com/guides/pricing/ |
+
+Practical consequence: **Runway's API (and fal) already proxy Veo, Kling, Seedance, Hailuo, Wan and Omni behind one auth, one task-poll shape and one billing line**, which is the simplest single adapter for the studio; use direct APIs when a feature is missing from the gateway (e.g. Omni stateful edit, Seedance 30-ref omni mode, Luma keyframes).
 
 ### 2.4 "Which model for which shot" routing table
 
@@ -133,7 +187,7 @@ Reading the board: top ~12 models are within ~35 Elo — i.e. statistically clos
 
 `[Shot type + lens] + [Subject (who, wardrobe, distinguishing marks)] + [Action as time-ordered beats] + [Setting] + [Lighting/atmosphere] + [Style/grade/film stock] + [Camera movement] + [Audio: dialogue, SFX, ambience, music] + [Constraints/negatives]`
 
-BytePlus's official Seedance 2.5 formula: *Subject → action/event → scene & environment → visual style → camera movement/shot cuts → sound*, omit unnecessary parts [H]. Google's Omni guidance: scene description, camera movement, lighting, mood; "describe motion in detail — vague prompts like 'make it move' give weaker results" [H]. Runway: one subject, one action, one camera move [M].
+BytePlus's official Seedance 2.5 formula: *Subject → action/event → scene & environment → visual style → camera movement/shot cuts → sound*, omit unnecessary parts [E4·V3·2026-12]. Google's Omni guidance: scene description, camera movement, lighting, mood; "describe motion in detail — vague prompts like 'make it move' give weaker results" [E4·V3·2026-12]. Runway: one subject, one action, one camera move [E5·V3·2026-12].
 
 Rules that hold on every model:
 - **One camera move per shot** (push-in, orbit, tracking, crane up); stack moves only on models that advertise multi-shot.
@@ -141,12 +195,12 @@ Rules that hold on every model:
 - **State shot count.** Omni and LTX default to multiple shots: say "single continuous shot" or "Shot 1 / Shot 2".
 - **Write positive instructions.** No negative-prompt field on Omni, Kling 4.0 API, Seedance (negatives accepted mainly for subtitles/audio: "No subtitles", "No BGM; generate only environmental sounds and action sounds"). Visual negatives that worked in tests: "no cuff, no logo, no added details, no text" — still 3/5 yield.
 - **Audio must be written** or it will be invented (unrequested stereo music track appeared in a Seedance test). Specify "ambient only, no music, no subtitles".
-- **Dialogue:** short lines (<8 words per beat), speaker labelled, delivery described. Seedance 2.5 official examples write `Qin says: "…"` (sources disagree on braces; plain quotes work) [M]. Don't stack >2 speakers per clip.
-- **Don't write character age on Seedance** (age inference unreliable) [L]; describe by role/appearance.
+- **Dialogue:** short lines (<8 words per beat), speaker labelled, delivery described. Seedance 2.5 official syntax: `{}` dialogue, `()` music, `<>` sound effects, `【】` subtitles; name the language before non-Chinese lines; general ModelArk docs also recommend double quotes around dialogue; negatives like "No BGM" work but subtitles/music sometimes persist, so repeat the prohibition at every segment [E2·V3·2026-12] (https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md ; https://docs.byteplus.com/en/docs/modelark/seedance-2-5-prompt-guide). Don't stack >2 speakers per clip.
+- **Don't write character age on Seedance** (age inference unreliable) [K·V3·2026-12]; describe by role/appearance.
 - **Re-mention characters** when extending beyond Omni's last-10-s window, or pass them as references again.
-- **Keep prompt phrasing identical for recurring assets** across shots (asset description "block" pasted verbatim) — measured in practice to reduce drift [M].
+- **Keep prompt phrasing identical for recurring assets** across shots (asset description "block" pasted verbatim) — measured in practice to reduce drift [E5·V3·2026-12].
 - **Prompt length:** Kling ≤2,500 chars; 80-200 words is the sweet spot for most; Seedance timeline prompts can run longer.
-- **Reference binding:** refer by upload order and role ("the product in Image 1", "motion of Video 1", "voice of Audio 1"); do not rely on text labels inside images [H, BytePlus]. Omni: describe usage in natural language; control tags like `<FIRST_FRAME>` are deprecated [H].
+- **Reference binding:** refer by upload order and role ("the product in Image 1", "motion of Video 1", "voice of Audio 1"); do not rely on text labels inside images [E2·V3·2026-12]. Omni: describe usage in natural language; control tags like `<FIRST_FRAME>` are deprecated [E4·V3·2026-12].
 
 ### 3.2 Templates
 
@@ -192,14 +246,14 @@ State **what changes and what stays**: "Make the sneakers red; keep motion, came
 - Look: 35mm film grain, Kodak Vision3 500T, bleach-bypass, teal-orange, handheld documentary, "shot on ARRI Alexa".
 - Physics-grounding: mass and contact words ("heavy", "splashes", "cloth drags") help; Runway warns about causality failures (effect before cause).
 - Pacing: "slow motion 120 fps feel", "time-lapse", cuts per second for rhythm.
-- Kling 4.0 prompt tip: if framing drifts, add "keep full body in frame" [M].
+- Kling 4.0 prompt tip: if framing drifts, add "keep full body in frame" [E5·V3·2026-12].
 
 ### 3.4 Model-specific notes
-- **Omni:** audio automatic unless described; timecode brackets like `[0-5s]` reportedly steer pacing [L]; extension re-mention rule; `task` param forces mode but docs say prompt first.
-- **Seedance 2.5:** whole-second timestamps ok; up to 30 images; "Seedance Skill `sd25-pe`" prompt-enhancer recommended by ByteDance (untested by us) [M]; spell out text.
+- **Omni:** audio automatic unless described; timecode brackets like `[0-5s]` reportedly steer pacing [K·V3·2026-12]; extension re-mention rule; `task` param forces mode but docs say prompt first.
+- **Seedance 2.5:** whole-second timestamps ok; up to 30 images; "Seedance Skill `sd25-pe`" prompt-enhancer recommended by ByteDance (untested by us) [E5·V3·2026-12]; spell out text.
 - **Kling 4.0:** name refs `@Image1`, `@Video1`; edit prompts say what changes and what stays; crop start image to target aspect ratio (I2V has no `aspect_ratio` field).
 - **Runway:** short, literal prompts; multi-shot by editing separate clips.
-- **Luma Modify:** keyframe + character controls; mode presets (Adhere/Flex/Reimagine, ≈9 modes in 3 categories) [M].
+- **Luma Modify:** keyframe + character controls; mode presets (Adhere/Flex/Reimagine, ≈9 modes in 3 categories) [E5·V3·2026-12].
 - **LTX-2.5:** needs rich descriptive paragraph prompts; multishot via "Shot n" blocks; ComfyUI docs have templates.
 
 ---
@@ -208,10 +262,10 @@ State **what changes and what stays**: "Make the sneakers red; keep motion, came
 
 ### 4.1 Consistency stack (ranked by reliability)
 1. **Trained or stored identity** — Higgsfield Soul ID (20+ photos, trained once, then usable across Kling/Veo/Seedance/Wan), Kling Elements, Runway References. Cheapest in labor; platform-locked.
-2. **Reference-to-video with a character sheet** — 4-6 reference images per character (front, 3/4, profile, full-body, expression variants) and 3-4 per location, generated in Nano Banana Pro / Midjourney / FLUX. Seedance is "heavily influenced by character sheets, hard to override style" — so choose sheet style deliberately [M].
+2. **Reference-to-video with a character sheet** — 4-6 reference images per character (front, 3/4, profile, full-body, expression variants) and 3-4 per location, generated in Nano Banana Pro / Midjourney / FLUX. Seedance is "heavily influenced by character sheets, hard to override style" — so choose sheet style deliberately [E5·V3·2026-12].
 3. **Keyframe-first image-to-video** — generate each shot's first frame with an image model using the same refs; approve; animate. Best control of wardrobe/lighting; cost = images only.
 4. **First + last frame** (Omni 3-10 s, Kling `end_image`, Veo, LTX) to hit the same composition at clip joins; chain clips by using the last frame of clip N as first frame of N+1 (extract with ffmpeg `-sseof -0.1`).
-5. **Previous clip as video reference for next scene** — reported "most useful technique" for continuity in Seedance 2.0 breakdowns [M].
+5. **Previous clip as video reference for next scene** — reported "most useful technique" for continuity in Seedance 2.0 breakdowns [E5·V3·2026-12].
 6. **Extension** (Omni up to 30 s; Veo) — drift grows; re-inject references.
 7. **LoRA on open models** (LTX-2.5, Wan 2.2) — train on 20-40 curated images/short clips; strong identity but needs GPU and gives lower base quality than closed models. Use IC-LoRA controls on LTX for pose/depth/edge.
 8. **Seed control** — only on some APIs (Seedance via ModelArk, fal params); Kling 4.0 API exposes no seed; seed locks composition roughly, not identity. Don't rely on it.
@@ -234,11 +288,27 @@ Practices:
 | Pose/depth/edge | open: LTX IC-LoRA, Wan VACE, ControlNet-style workflows in ComfyUI |
 | Inpaint/outpaint video | Aleph (remove logo/person/car), Luma Reframe (outpaint to new aspect), Omni edit |
 | Extend/continue | Omni (+3-10 s per turn to 30 s), Veo extend, Kling 30 s native, LTX continuation, FLUX 3 continuation |
-| Upscale | Topaz Astra 2 (cloud; promptable, Creativity/Sharpness sliders; also inside Adobe Firefly) / Topaz Video AI desktop (~$299/yr; up to 16K, interpolation); Adobe bought Topaz (June 2026) [M]; Magnific video upscale; native 4K from Kling/Veo/LTX |
+| Upscale | Topaz Astra 2 (cloud; promptable, Creativity/Sharpness sliders; also inside Adobe Firefly) / Topaz Video AI desktop (~$299/yr; up to 16K, interpolation); Adobe bought Topaz (June 2026) [E5·V3·2026-12]; Magnific video upscale; native 4K from Kling/Veo/LTX |
 | Frame interpolation | Topaz Video AI (Chronos/Apollo), RIFE (ComfyUI), ffmpeg `minterpolate` (low quality) |
 | Lip-sync | built-in native audio first; for fixes: Sync Labs / Kling lip-sync / HeyGen-style tools (not verified in this research — test) ; Omni cannot add dialogue to an existing talking clip |
 | Audio | native; plus ElevenLabs (VO, SFX), Suno/Udio (music), Freesound; "audio is the biggest driver of perceived quality" |
 | HDR/ProRes | Runway outputs (+5 credits/s ProRes), `/v1/video_to_hdr`, Luma EXR |
+
+### 4.3 Open-weight models on rented GPUs (verified specs where official; speeds are estimates)
+
+| Model | Weights status | Size / VRAM | Output | License | ComfyUI | Source |
+|---|---|---|---|---|---|---|
+| **LTX-2.5** (Lightricks) | open, gated HF | 22B DiT + Gemma 4 12B text encoder; no VRAM figure published; fp8-cast + CPU offload; ComfyUI int8 "convrot" files; the default VAE decode "cannot be offloaded" (use conv VAE if OOM, softer faces/text) | native audio+video, 24 fps (Comfy: up to 4K HDR, 50 fps), x2 latent upscaler to 4K, frames%8==1, 960x544 two-stage examples; FLF2V, IC-LoRAs (Pixel-Spatial-Upscaler, Clean-Plate, Day-To-Night, Water, Colorization) | LTX-2.x Community: free <$10M revenue [E2] | official templates (T2V, I2V, FLF2V, DFR) [E2] | https://huggingface.co/Lightricks/LTX-2.5 ; https://docs.comfy.org/tutorials/video/ltx/ltx-2-5 |
+| **HunyuanVideo-1.5** (Tencent) | open (Nov 2025) | 8.3B; **min 14 GB with offload** [E2] | 480p/720p T2V+I2V, SR to 1080p, 121 frames default (~5 s at 24 fps), step-distilled 480p I2V, FP8 GEMM (Dec 2025) | tencent-hunyuan-community [E2] | repo guide + community plugin [E2] | https://huggingface.co/tencent/HunyuanVideo-1.5 |
+| **Wan 2.2** (Alibaba, last open flagship; Animate-2 14B variants updated Aug 2026) | open | TI2V-5B: ComfyUI docs say fits 8 GB with offload; A14B (MoE) 14B: sources disagree (24 GB tight at fp8/GGUF, 40-80 GB comfortable) [E5] | 480p/720p, ~5 s clips; Animate (character swap / pose transfer), S2V (speech-to-video) | Apache 2.0 for Wan 2.2 (E5; check repo) | docs.comfy.org/tutorials/video/wan/wan2_2 | https://huggingface.co/Wan-AI ; https://docs.comfy.org/tutorials/video/wan/wan2_2 |
+| Wan 2.5-3.0 | API only (no weights seen) | - | - | - | Partner Nodes (paid) | [E5] |
+| MiniMax H3 base | 33B weights, 768p, community licence | n/v | n/v | community | n/v | [E5] https://wavespeed.ai/blog/posts/ai-video-generation-models-2026/ |
+
+**Rented-GPU cost per finished minute (all [E5·V3·2026-12]: GPU prices are snapshots from RunPod/Modal pages, speeds are community timings; measure before committing).**
+- Prices: RunPod RTX 4090 ~$0.34 (community) to $0.69 (secure)/h; A100 80GB ~$1.39-2.19/h; H100 SXM ~$2.69-4.39/h (pages disagree), per-second billing. Modal H100 ~$0.001097/s (~$3.95/h), A100-80GB ~$2.50/h, no idle charge. Sources: https://www.runpod.io/gpu-cloud/pricing ; https://www.spheron.network/blog/modal-gpu-pricing-2026-per-second-billing/
+- Wan 2.2 14B on a 4090: community figures ~3 min for 5 s at 480p (int8), ~8 min for 5 s at 720p (https://dev.to/thurmon_demich/best-gpu-for-wan-22-in-2026-5-picks-ranked-14b-ready-120l, unsourced). At $0.69/h that is ~$0.09 per 5 s clip at 720p, i.e. **~$1.1 per raw minute (12 clips), ~$3.3 at 3 generations per keeper**, plus ~$0.01/min amortised storage. On an H100 (assume 2-3x faster, unmeasured) cost per raw minute is similar (~$1-2) but wall-clock is far better.
+- Compare with API: Omni 720p $4.2/min raw, Wan 3.0 $6/min, Kling 4.0 $9.4/min, Seedance 2.5 $14-28/min. Self-hosting wins on cost only at volume or when you need LoRAs/privacy; it loses on quality (closed models lead the AA board; no open model appears in its top 25 with audio except those listed as hosted) and on engineering time.
+- Recommended setup: RunPod pod with ComfyUI template + network volume (models are 20-60 GB; gated LTX needs HF token accepted beforehand), or Modal function with the model baked into an image/volume for burst batch jobs; drive ComfyUI via its HTTP/WebSocket API (`POST /prompt`, poll `/history/{id}`) from the same adapter interface as section 6.3. Untested in this sandbox (no GPU).
 
 ---
 
@@ -256,7 +326,7 @@ Practices:
 
 Higgsfield pipeline (vendor-side): script → Soul ID train → Popcorn storyboard (4/6/8 frames, locks blocking) → Cinema Studio shots (genre, lighting, palette, camera moveset, lens, focal length, aperture set explicitly) → Seed Audio per scene → assembly; "chain short clips joined at matching first/last frames rather than one long take"; "identity and lighting degrade past 30 s on most models".
 
-Claude-as-studio pattern (aivideoadvisor/MindStudio): Claude writes script + prompts, tools do images/video; ≈ $140-200 for a 2-3 min short, 2-3 days full-time or 2-3 weeks part-time (self-reported) [L].
+Claude-as-studio pattern (aivideoadvisor/MindStudio): Claude writes script + prompts, tools do images/video; ≈ $140-200 for a 2-3 min short, 2-3 days full-time or 2-3 weeks part-time (self-reported) [K·V3·2026-12].
 
 ### 5.2 Economics (all estimates; sticker × retries)
 | Model | 1080p w/audio $/min sticker | Usable 10 s clip @3 tries (dev.to audit, Nov 2026) |
@@ -269,20 +339,20 @@ Claude-as-studio pattern (aivideoadvisor/MindStudio): Claude writes script + pro
 | Veo 3.1 Standard | 24 | — |
 | Seedance 2.5 | 34-41 | $12.00 (30 s: $36.03) |
 
-- Finished-minute estimates: Kling 4.0 ≈ $42 (180 s raw × $0.235) vs Seedance 2.5 ≈ $122 at a 3:1 raw-to-final ratio; documented real productions $315-750/finished minute all-in [L/M].
+- Finished-minute estimates: Kling 4.0 ≈ $42 (180 s raw × $0.235) vs Seedance 2.5 ≈ $122 at a 3:1 raw-to-final ratio; documented real productions $315-750/finished minute all-in [K/E5·V3·2026-12].
 - **Same model, different host price spread 8× (Seedance 2.5) to 19× (Veo 3.1)**; pricing pages understate by 3-10× once retries counted; 30/52 platforms wipe unused credits; 40/42 free tiers exclude commercial use [M, one auditor]. Use direct APIs/aggregators with transparent per-second billing for agents.
 - Latency: Kling 4.0 5 s ≈ 5.5 min, 30 s ≈ 8 min (but 19 min seen); Seedance ≈ 2.7 min at 5 s; Omni scales with duration/resolution; plan async with parallelism.
 
-### 5.3 Yield by shot type (practitioner synthesis [L/M])
+### 5.3 Yield by shot type (practitioner synthesis [K/E5·V3·2026-12])
 - Easy (single subject, simple motion, landscape/atmosphere): 1.2-2 gens/keeper.
 - Medium (person walking/talking, product turntable): 2-4.
 - Hard (hands interacting with objects, multi-character interaction, readable text, fast action, lip-sync dialogue, precise logo): 5-10, or switch to composite/post fix.
 - Hardest-first and short-shot rules reduce waste. Test with Draft/Flash tier first.
 
 ### 5.4 Real production notes
-- 3-minute animated episode: ~3 generations per usable shot reported [L].
-- Product ads: "5-10 generations per keeper" for Meta ads [L].
-- Seedance 2.0 K-pop AI series (Zephyr), AI short with Higgsfield workflow (KRAQ VOID, note.com): keyframe from Soul Cinema → Claude-written Seedance prompt → clip; previous scene video used as reference [M].
+- 3-minute animated episode: ~3 generations per usable shot reported [K·V3·2026-12].
+- Product ads: "5-10 generations per keeper" for Meta ads [K·V3·2026-12].
+- Seedance 2.0 K-pop AI series (Zephyr), AI short with Higgsfield workflow (KRAQ VOID, note.com): keyframe from Soul Cinema → Claude-written Seedance prompt → clip; previous scene video used as reference [E5·V3·2026-12].
 - Post essentials everyone repeats: cut tight, grade with one LUT, add grain, replace all text/logos, rebuild audio mix, upscale last.
 
 ### 5.5 Known limits (Dec 2026) and workarounds
@@ -300,7 +370,7 @@ Claude-as-studio pattern (aivideoadvisor/MindStudio): Claude writes script + pro
 | Audio quirks | unrequested music; dialogue stutter | specify audio; regenerate; replace in post |
 
 ### 5.6 Legal/ethics (not legal advice; verify current ToS)
-- **Commercial rights:** paid API/plan outputs are generally commercial-use; free tiers usually not (40/42 free tiers exclude it) [M]. Read each provider's ToS before delivery; keep generation logs (prompt, model ID, date, request ID) as provenance.
+- **Commercial rights:** paid API/plan outputs are generally commercial-use; free tiers usually not (40/42 free tiers exclude it) [E5·V3·2026-12]. Read each provider's ToS before delivery; keep generation logs (prompt, model ID, date, request ID) as provenance.
 - **Likeness:** no real-person faces without a release; Seedance suspended real-person references (Feb 2026); Omni refuses certain recognizable people and minors; EEA/UK/CH upload restrictions.
 - **IP:** Hollywood studios (Disney, Paramount, Netflix, WB, Sony, MPA) sent cease-and-desists over Seedance 2.0 (Feb 2026); never prompt for brands/characters you don't own. Adobe Firefly = licensed-training story; Google/Adobe typically offer enterprise indemnity (verify contract).
 - **Watermarks/provenance:** all Gemini/Omni outputs carry **SynthID** (programmatically detectable); platforms read **C2PA Content Credentials** — preserve metadata where possible, but metadata is stripped by re-encodes, so also disclose manually.
@@ -447,8 +517,45 @@ def img_block(p):
 ```
 Add cheap numeric filters before the LLM: CLIP similarity of frames to prompt/reference (open_clip), LAION aesthetic score, frame-to-frame SSIM/optical-flow variance (flicker), face embedding distance (insightface) vs character sheet. Use VBench-style metrics for batch comparisons of models. Keep LLM judge for the top 2 candidates only.
 
-### 6.5 Gemini Omni (shape per official docs; verify SDK syntax before use)
-Omni uses the **Interactions API** (not Veo `generate_videos`): model `gemini-omni-1.2-flash`; `response_format` carries `aspect_ratio` (`9:16`/`16:9`), `resolution` (`360p|720p|1080p|4k`), duration 3-15 s; outputs >4 MB return `uri` and need `store=true`; edits chain via `previous_interaction_id`; extension uses last 10 s. Wrap this in an adapter and fetch the exact call from https://aistudio.google.com/docs/omni at build time (docs truncated in my fetch; I could not verify a verbatim Python snippet).
+### 6.5 Gemini Omni: verified call syntax [E2·V3·2026-12] (source: https://aistudio.google.com/docs/omni, snippets condensed from official docs; not executed here because no API key in sandbox, so not tagged T)
+
+```python
+import base64, time
+from google import genai
+client = genai.Client()                       # GEMINI_API_KEY from env
+
+# text -> video (inline base64 for small outputs)
+it = client.interactions.create(model="gemini-omni-1.2-flash",
+        input="A marble rolling fast on a chain reaction style track.")
+open("out.mp4","wb").write(base64.b64decode(it.output_video.data))
+
+# large outputs (>4 MB): URI delivery, poll Files API until ACTIVE, then download
+it = client.interactions.create(model="gemini-omni-1.2-flash", input="A beautiful sunset.",
+        response_format={"type":"video","delivery":"uri","duration":"15s"})   # 3-15 s
+uri = it.output_video.uri; fid = uri.split("/")[-1]
+while True:
+    info = client.files.get(name=f"files/{fid}")
+    if info.state.name == "ACTIVE": break
+    if info.state.name == "FAILED": raise RuntimeError("generation failed")
+    time.sleep(5)
+client.files.download(file=uri, destination="output.mp4")
+
+# image-to-video / references (<=6 images; <=3 per character; <=2 characters)
+img = lambda p,m: {"type":"image","data":base64.b64encode(open(p,"rb").read()).decode(),"mime_type":m}
+it = client.interactions.create(model="gemini-omni-1.2-flash",
+        input=[img("cat.png","image/png"), img("yarn.png","image/png"),
+               {"type":"text","text":"A cat playfully batting at a ball of yarn."}])
+
+# stateful edit
+r2 = client.interactions.create(model="gemini-omni-1.2-flash",
+        previous_interaction_id=it.id, input="Make the violin invisible.")
+
+# extend an uploaded clip (appends 3-10 s, total <=30 s)
+vf = client.files.upload(file="my_video.mp4")
+r3 = client.interactions.create(model="gemini-omni-1.2-flash",
+        input=[{"type":"video","uri":vf.uri},{"type":"text","text":"Continue the scene."}])
+```
+Notes: `task` (text_to_video/image_to_video/reference_to_video/edit/extend) under `generation_config.video_config` is only a fallback; raw REST returns the video in the `steps` array; `store=true` is needed for service-hosted URIs; no negative prompt, temperature or system instructions.
 
 ### 6.6 Operational rules for the loop
 - Persist `request_id`/run ID **before** polling (TLS EOFs killed a poller while job ran server-side — recover via ID).
@@ -482,9 +589,38 @@ Confidence on this section: operating logic H; specific numbers M.
 
 ---
 
+## 7b. Gaps and unverified (as of 2026-12-10)
+
+- **Kling official docs**: kling.ai/document-api pages for `kling-v4` returned only titles; model_name values, 4K/HDR, 15-reference "Omni Reference", elements/voices, `multi_prompt` availability and pricing are from wrappers (Picsart, AIMLAPI, SandBase, fal) [E5]. No official rate limits or commercial terms.
+- **Veo 3.1 GA** model IDs, limits and Vertex pricing: Google pages fetched did not list them; Veo Flow retirement (5 Dec 2026) is from a secondary source [E5].
+- **MiniMax H3** official docs (platform.minimax.io) not fetched: model id, price and limits are reseller figures [E5]; the open-weights claim is secondary.
+- **Wan 3.0 open-weights**: Alibaba docs/blog silent; HF Wan-AI listing partial (10 of 27 repos rendered); treat as API-only [E5].
+- **Wan 3.0 request schema, fps, audio parameters**: Alibaba page returned model id, modes, prices, 300 RPM only.
+- **Seedance 2.5 official per-second price table** (page gives token billing only) and commercial-use terms; `sd25-pe` prompt skill untested.
+- **Runway rate limits/concurrency tiers**, Aleph 2.0 endpoint (`aleph2` not listed in the first 100k chars of the API reference), Luma credit-to-USD conversion.
+- **Omni**: rate limits, Zero-retention/commercial terms; code snippets are condensed from official docs and not executed (no key/GPU in sandbox), so none carries tag T.
+- **Arabic**: no independent text-in-frame or lip-sync test (English or Arabic search); everything Arabic is hypothesis.
+- **Open-weight speed/VRAM**: Wan 2.2 14B and LTX-2.5 VRAM figures are community numbers or absent; RunPod/Modal prices conflict between pages.
+- **Community evidence**: Reddit not retrievable; failure-mode lore is from blog tests.
+- **Disclosure policies** (YouTube/TikTok/Meta/EU AI Act Art. 50) come from blog summaries, not platform help pages [E5].
+- **Yield rates** (1.2-10 generations per keeper) are planning assumptions, not measured datasets [E5].
+- Nothing in this report is locally tested (**T**): sandbox has no provider keys or GPU.
+
 ## 8. Sources (fetched/searched 9 Dec 2026 unless noted)
 
-Official / near-official:
+Second-pass official sources (fetched 2026-12-10):
+32. OpenAI Help: Sora discontinuation (app 26 Apr 2026, API 24 Sep 2026) https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation ; OpenAI API deprecations https://developers.openai.com/api/docs/deprecations
+33. Google AI Studio deprecations https://aistudio.google.com/docs/deprecations ; pricing https://aistudio.google.com/docs/pricing ; models https://aistudio.google.com/docs/models ; Omni https://aistudio.google.com/docs/omni ; Vertex video overview https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/overview
+34. BytePlus ModelArk Seedance 2.5 https://docs.byteplus.com/docs/en/modelark/seedance-2-5.md ; prompt guide https://docs.byteplus.com/en/docs/modelark/seedance-2-5-prompt-guide ; create-task API https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api
+35. Alibaba Cloud Model Studio wan3.0-video https://www.alibabacloud.com/help/en/model-studio/wan3-0-video ; blog https://www.alibabacloud.com/blog/wan3-0-30-second-ai-video-generation-from-any-input_603452 ; HF Wan-AI https://huggingface.co/Wan-AI
+36. Runway API pricing https://docs.dev.runwayml.com/guides/pricing/ ; API reference https://docs.dev.runwayml.com/api/
+37. Luma https://lumalabs.ai/api ; https://docs.lumalabs.ai/docs/video-generation
+38. fal Seedance 2.5 https://fal.ai/models/bytedance/seedance-2.5/us/text-to-video ; Kling wrappers https://docs.aimlapi.com/api-references/video-models/kling-ai/v4-text-to-video.md ; https://picsart.com/api-platform/models/kling-v4/llms.txt ; Kling doc stub https://kling.ai/document-api/api/video/2-1-master/text-to-video.md
+39. HF LTX https://huggingface.co/Lightricks/LTX-2.5 ; ComfyUI LTX-2.5 https://docs.comfy.org/tutorials/video/ltx/ltx-2-5 ; HunyuanVideo-1.5 https://huggingface.co/tencent/HunyuanVideo-1.5
+40. GPU prices https://www.runpod.io/gpu-cloud/pricing ; https://www.spheron.network/blog/modal-gpu-pricing-2026-per-second-billing/ ; Wan 2.2 VRAM https://dev.to/thurmon_demich/best-gpu-for-wan-22-in-2026-5-picks-ranked-14b-ready-120l
+41. Arabic-language search results (Kling Arabic pages, Kolbo hybrid dubbing guide) https://kling.ai/ar/feature/kling-video-3 ; https://kolbo.ai/ar/blog/ai-lipsync-dubbing-arabic
+
+First-pass sources (mixed reliability):
 1. Gemini Omni 1.2 Flash docs — https://aistudio.google.com/docs/omni (capabilities, limits, SynthID; truncated at 100k chars)
 2. Gemini API video docs (Veo 3.1 Preview shutdown 22 Oct 2026; Genie 4) — https://aistudio.google.com/docs/video (redirect from https://ai.google.dev/gemini-api/docs/video)
 3. BytePlus ModelArk Seedance 2.5 tutorial (updated 8 Dec 2026) — https://docs.byteplus.com/en/docs/ModelArk/2607688 (body not retrievable; details via search)

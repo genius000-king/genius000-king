@@ -2,39 +2,39 @@
 
 Scope: YouTube long-form, Shorts/Reels/TikTok, explainers, video essays/documentaries, ads, motion-graphics pieces. Written for an AI director (Claude Code) that dispatches subagents and generation tools.
 
-Evidence legend: **[H]** high confidence (primary/official source or multiple converging sources), **[M]** medium (practitioner consensus, secondhand), **[L]** low (single blog / heuristic / my synthesis). Where I give numbers that are rules of thumb, they are tagged and must be calibrated by measuring the actual TTS voice (see Section 3.4).
+Evidence tags follow `00-methodology/RESEARCH-METHOD.md` §2: **E1** peer-reviewed, **E2** official/provider primary page, **E3** large-sample published data, **E4** expert consensus (≥3 independent), **E5** single practitioner/blog/vendor/marketing, **K** background knowledge not verified this session, **T** tested locally. Volatility: V1 stable, V2 slow (12 mo), V3 fast (90 d). Format `[E2·V3·2026-12]`. Old tags were converted: H→E4, M→E5, L/K→K. Numeric rules tagged E5/K are *defaults*, not mandatory rules.
 
-Research basis and limits: sources fetched/searched in Dec 2026 (listed in Section 9). Several searches returned only secondhand commentary (e.g., the MrBeast memo is known only via press summaries; its authenticity is unconfirmed). Arabic-creator style analysis is partly from my own knowledge of the shows plus thin web evidence; those sections are tagged [M]/[L] and flagged as needing a human Arabic-native review. No Arabic words-per-minute study was found that gives clean WPM for MSA vs Gulf dialect, so Arabic timing figures are derived estimates [L] with a mandatory calibration step.
+Research basis and limits: sources fetched/searched in Dec 2026 (listed in Section 9). Several searches returned only secondhand commentary (e.g., the MrBeast memo is known only via press summaries; its authenticity is unconfirmed). Arabic-creator style analysis is partly from my own knowledge of the shows plus thin web evidence; those sections are tagged [E5·V2]/[K] and flagged as needing a human Arabic-native review. No Arabic words-per-minute study was found that gives clean WPM for MSA vs Gulf dialect, so Arabic timing figures are derived estimates [K] with a mandatory calibration step.
 
 ---
 
 ## 1. TL;DR operating rules (25)
 
-1. **Write for the ear, then for the eye.** The VO is the spine; every VO line must have a paired visual (or a deliberate "VO over black / over previous shot"). Script is a table of beats, not an essay. [H]
-2. **Use a machine-readable beat schema** (YAML/JSON, Section 2.4), one object per beat: VO text, visual, on-screen text, SFX, music, duration. Never let the pipeline consume free prose. [M — design recommendation]
-3. **Timing math first.** Fix the target duration, compute word budget = minutes × WPM(style, language, voice), then write to the budget. English: calm doc 130–145, YouTube explainer 150–165, energetic/ads 165–185 WPM. Arabic: budget in *syllables*/characters, calibrate per voice (≈ 110–140 words/min MSA doc; 130–160 Gulf dialect energetic) [L]. Always replace estimates with measured TTS duration after first render.
-4. **Hook = promise + proof + stakes in ≤ 15 s** (≤ 3 s for shorts). The first line must make the thumbnail/title promise concrete; do not "welcome", introduce yourself, or explain the channel. [H]
-5. **No setup before the first payoff-teaser.** Show/state the most interesting thing (outcome, contradiction, number) in the first sentence or shot, then rewind ("Here's how we got here"). [H]
-6. **Every ~20–45 s (long-form) introduce a new question, twist, number, visual change or stake.** Pattern interrupts roughly every 4–10 s visually (MrBeast-style editing claims ~4 s [L]; documentary style tolerates 8–15 s). Rewrite any 60-s stretch that has no new information.
-7. **Connect beats with "but/therefore", never "and then".** Parker & Stone's rule: if two beats connect with "and then", the structure is weak; replace with "but" (conflict) or "therefore" (consequence). Run this as an automated lint. [H]
-8. **Open loops must be closed.** Every promise in the hook gets paid off, in the order or with a visible signpost. Keep ≤ 3 loops open simultaneously; place the biggest payoff at 85–95% of runtime, not at the very end (no retention cliff). [M]
-9. **Specific beats generic.** Replace abstractions with named people, numbers with units, dates, places, objects. "A 14-meter steel tank" not "a large container". Target ≥ 1 concrete number or proper noun per 2 sentences in explainers. [M]
-10. **Sentence length: mean 10–14 words (English), hard max 25;** vary rhythm (short–long–short). One idea per sentence. Read aloud test is mandatory. [M]
-11. **Ban AI tells** (Section 7): "delve", "tapestry", "in today's fast-paced world", "let's dive in", "it's important to note", "not just X but Y" more than once per video, reflexive tricolons, em-dash spam, rhetorical question every other line, summary-sentence endings. [M]
-12. **Write the visual column deliberately:** each beat's visual must be producible by the tool chain (stock/AI video clip, AI image + motion, Remotion motion graphic, Blender render, screen capture). Mark the tool per beat. Beats > 6 s on a single static image need movement or on-screen text change. [M]
-13. **Show, don't tell:** if the VO says "huge", the visual shows scale reference; if VO says a number, on-screen text shows it. Avoid VO that describes exactly what is on screen ("As you can see..."). Visuals should add or contrast. [H]
-14. **Short-form (15–60 s):** 1 idea, 1 payoff, ≤ 3 beats of setup. Hook inside 1–3 s, loop-friendly ending (last line connects to first). Word budgets: 15 s ≈ 40 words, 30 s ≈ 80, 60 s ≈ 160 (English energetic ~165 WPM). [M]
-15. **Ads:** use a named framework (PAS, AIDA, or Hook→Problem→Demo→CTA for UGC). Single CTA. Product appears by ~30–40% of runtime in short ads. [M]
-16. **End without cliffs:** no "that's all, thanks for watching" recap; end on the final payoff + one forward hook/CTA ≤ 10 s. Do not signal the end early ("in conclusion"). [M]
-17. **Arabic: pick register by audience.** MSA (فصحى) for documentary gravitas/news/education; white/Gulf-flavoured simplified Arabic (لغة بيضاء) for YouTube-style explainer/entertainment and ads; full dialect only for comedy/character voices or explicit Gulf-local brands. Never mix registers randomly inside a sentence. [M]
-18. **Arabic TTS: add tashkeel selectively** on ambiguous words, names, numbers, foreign terms and verbs where mispronunciation changes meaning; do not fully diacritize everything (can sound robotic or break model prosody, test per engine). Transliterate/spell-out English loanwords phonetically if the engine mispronounces them. [M/L]
-19. **LLM pipeline = multi-pass, separate roles:** research → angle → outline → draft → punch-up → read-aloud/timing pass → fact-check → QA score. Never one-shot a script. Use a different pass/model as critic from the writer. [M]
-20. **Fact-check every number and claim** against a source URL stored in the script object (`sources[]`). Unverified claims are flagged `confidence: low` and either cut or softened ("reportedly"). [H]
-21. **QA gate:** score on 8 criteria (Section 8); pass ≥ 7.5 average with no criterion < 6 and hook ≥ 8. Loop to rewrite on failure (max 3 iterations). [L — my rubric]
-22. **Respect the first-30-second metric:** YouTube's retention reports show the share still watching at 30 s; creators treat ~70%+ as strong, ~60% as fine (vidIQ) — secondhand, niche-dependent. [M]
-23. **Payoff honesty:** the title/thumbnail promise must be delivered; misleading promises depress retention and trust (MrBeast memo, secondhand). [M]
-24. **Script is versioned data:** keep `script.yaml` in the repo; downstream tools (TTS, storyboard, Remotion props) read only from it. Changes to VO invalidate TTS audio and durations. [M]
-25. **Calibrate on real audio.** After TTS render, measure each beat's actual duration, then adjust visuals (not VO) first; edit VO only if overrun > 10%. [M]
+1. **Write for the ear, then for the eye.** The VO is the spine; every VO line must have a paired visual (or a deliberate "VO over black / over previous shot"). Script is a table of beats, not an essay. [E4·V2]
+2. **Use a machine-readable beat schema** (YAML/JSON, Section 2.4), one object per beat: VO text, visual, on-screen text, SFX, music, duration. Never let the pipeline consume free prose. [E5·V2] (design recommendation)
+3. **Timing math first.** Fix the target duration, compute word budget = minutes × WPM(style, language, voice), then write to the budget. English: calm doc 130–145, YouTube explainer 150–165, energetic/ads 165–185 WPM. Arabic: budget in *syllables*/characters, calibrate per voice (≈ 110–140 words/min MSA doc; 130–160 Gulf dialect energetic) [K]. Always replace estimates with measured TTS duration after first render.
+4. **Hook = promise + proof + stakes in ≤ 15 s** (≤ 3 s for shorts). The first line must make the thumbnail/title promise concrete; do not "welcome", introduce yourself, or explain the channel. [E4·V2]
+5. **No setup before the first payoff-teaser.** Show/state the most interesting thing (outcome, contradiction, number) in the first sentence or shot, then rewind ("Here's how we got here"). [E4·V2]
+6. **Every ~20–45 s (long-form) introduce a new question, twist, number, visual change or stake.** Pattern interrupts roughly every 4–10 s visually (MrBeast-style editing claims ~4 s [K]; documentary style tolerates 8–15 s). Rewrite any 60-s stretch that has no new information.
+7. **Connect beats with "but/therefore", never "and then".** Parker & Stone's rule: if two beats connect with "and then", the structure is weak; replace with "but" (conflict) or "therefore" (consequence). Run this as an automated lint. [E4·V2]
+8. **Open loops must be closed.** Every promise in the hook gets paid off, in the order or with a visible signpost. Keep ≤ 3 loops open simultaneously; place the biggest payoff at 85–95% of runtime, not at the very end (no retention cliff). [E5·V2]
+9. **Specific beats generic.** Replace abstractions with named people, numbers with units, dates, places, objects. "A 14-meter steel tank" not "a large container". Target ≥ 1 concrete number or proper noun per 2 sentences in explainers. [E5·V2]
+10. **Sentence length: mean 10–14 words (English), hard max 25;** vary rhythm (short–long–short). One idea per sentence. Read aloud test is mandatory. [E5·V2]
+11. **Ban AI tells** (Section 7): "delve", "tapestry", "in today's fast-paced world", "let's dive in", "it's important to note", "not just X but Y" more than once per video, reflexive tricolons, em-dash spam, rhetorical question every other line, summary-sentence endings. [E5·V2]
+12. **Write the visual column deliberately:** each beat's visual must be producible by the tool chain (stock/AI video clip, AI image + motion, Remotion motion graphic, Blender render, screen capture). Mark the tool per beat. Beats > 6 s on a single static image need movement or on-screen text change. [E5·V2]
+13. **Show, don't tell:** if the VO says "huge", the visual shows scale reference; if VO says a number, on-screen text shows it. Avoid VO that describes exactly what is on screen ("As you can see..."). Visuals should add or contrast. [E4·V2]
+14. **Short-form (15–60 s):** 1 idea, 1 payoff, ≤ 3 beats of setup. Hook inside 1–3 s, loop-friendly ending (last line connects to first). Word budgets: 15 s ≈ 40 words, 30 s ≈ 80, 60 s ≈ 160 (English energetic ~165 WPM). [E5·V2]
+15. **Ads:** use a named framework (PAS, AIDA, or Hook→Problem→Demo→CTA for UGC). Single CTA. Product appears by ~30–40% of runtime in short ads. [E5·V2]
+16. **End without cliffs:** no "that's all, thanks for watching" recap; end on the final payoff + one forward hook/CTA ≤ 10 s. Do not signal the end early ("in conclusion"). [E5·V2]
+17. **Arabic: pick register by audience.** MSA (فصحى) for documentary gravitas/news/education; white/Gulf-flavoured simplified Arabic (لغة بيضاء) for YouTube-style explainer/entertainment and ads; full dialect only for comedy/character voices or explicit Gulf-local brands. Never mix registers randomly inside a sentence. [E5·V2]
+18. **Arabic TTS: add tashkeel selectively** on ambiguous words, names, numbers, foreign terms and verbs where mispronunciation changes meaning; do not fully diacritize everything (can sound robotic or break model prosody, test per engine). Transliterate/spell-out English loanwords phonetically if the engine mispronounces them. [K]
+19. **LLM pipeline = multi-pass, separate roles:** research → angle → outline → draft → punch-up → read-aloud/timing pass → fact-check → QA score. Never one-shot a script. Use a different pass/model as critic from the writer. [E5·V2]
+20. **Fact-check every number and claim** against a source URL stored in the script object (`sources[]`). Unverified claims are flagged `confidence: low` and either cut or softened ("reportedly"). [E4·V2]
+21. **QA gate:** score on 8 criteria (Section 8); pass ≥ 7.5 average with no criterion < 6 and hook ≥ 8. Loop to rewrite on failure (max 3 iterations). [K] (my rubric)
+22. **Respect the first-30-second metric:** YouTube's retention reports show the share still watching at 30 s; creators treat ~70%+ as strong, ~60% as fine (vidIQ) — secondhand, niche-dependent. [E5·V2]
+23. **Payoff honesty:** the title/thumbnail promise must be delivered; misleading promises depress retention and trust (MrBeast memo, secondhand). [E5·V2]
+24. **Script is versioned data:** keep `script.yaml` in the repo; downstream tools (TTS, storyboard, Remotion props) read only from it. Changes to VO invalidate TTS audio and durations. [E5·V2]
+25. **Calibrate on real audio.** After TTS render, measure each beat's actual duration, then adjust visuals (not VO) first; edit VO only if overrun > 10%. [E5·V2]
 
 ---
 
@@ -128,7 +128,7 @@ For Arabic add: `vo_plain`, `vo_tashkeel` (diacritized for TTS), `vo_translit_ov
 
 ## 3. Timing math
 
-### 3.1 English words per minute (WPM) by style [M]
+### 3.1 English words per minute (WPM) by style [E5·V2]
 
 | Style | WPM | Words / 15 s | 30 s | 60 s | 90 s |
 |---|---|---|---|---|---|
@@ -140,7 +140,7 @@ For Arabic add: `vo_plain`, `vo_tashkeel` (diacritized for TTS), `vo_translit_ov
 
 Evidence: voice-over guides cite 135–150 (documentary, one source) vs 125–140 (calm informative); audiobook 150–160; casual YouTube 150–165; high-energy ads 165–180 (Typecast, Syllaby, Teleprompter.com, Speaker Lab). Sources disagree by ±10 WPM; treat as ranges. **Add pauses:** subtract 5–10% of words for scripts with many beats/pauses (each beat boundary ≈ 0.3–0.6 s). Practical rule: write to **words = seconds × 2.5 (calm) / 2.7 (explainer) / 3.0 (energetic)**.
 
-### 3.2 Arabic timing [L — derived]
+### 3.2 Arabic timing [K] (derived)
 
 Facts found: Aldholmi et al. (Interspeech 2021) use ≈ 4.5 syllables/sec as normal-rate baseline for Standard Arabic synthetic speech and argue WPM is imprecise for Arabic (agglutinative words: a single Arabic word can equal 2–3 English words). No clean peer-reviewed MSA-vs-Gulf WPM figure was found. Derivation: 4.5 syl/s × 60 = 270 syl/min; Arabic words average ~3–3.5 syllables in MSA written text → ~80–90 "words" /min at slow read? That is lower than practitioner reality, since natural continuous speech runs ~5.5–6.5 syl/s. Use:
 
@@ -151,7 +151,7 @@ Facts found: Aldholmi et al. (Interspeech 2021) use ≈ 4.5 syllables/sec as nor
 | Gulf white/dialect conversational | 5.5–7 | 105–130 (dialect has shorter words and elisions, faster feel) |
 | Ads (dialect) | 6.5–7.5 | 125–140 |
 
-Working rule for planning: **Arabic words per second ≈ 2.0–2.4 (MSA doc), 2.2–2.7 (white/Gulf explainer), 2.6–3.0 (ads)**, i.e., Arabic words per 60 s ≈ 120–145 / 130–160 / 155–180. Because uncertainty is high, the pipeline must: (1) render TTS for the first 3 beats, (2) compute measured words/sec for that voice, (3) update the word budget for the rest. **Arabic text is ~15–25% fewer words than the English equivalent for the same meaning** [L], so don't translate word-for-word counts.
+Working rule for planning: **Arabic words per second ≈ 2.0–2.4 (MSA doc), 2.2–2.7 (white/Gulf explainer), 2.6–3.0 (ads)**, i.e., Arabic words per 60 s ≈ 120–145 / 130–160 / 155–180. Because uncertainty is high, the pipeline must: (1) render TTS for the first 3 beats, (2) compute measured words/sec for that voice, (3) update the word budget for the rest. **Arabic text is ~15–25% fewer words than the English equivalent for the same meaning** [K], so don't translate word-for-word counts.
 
 ### 3.3 Words per duration, quick table (use measured voice WPM when available)
 
@@ -166,12 +166,12 @@ Working rule for planning: **Arabic words per second ≈ 2.0–2.4 (MSA doc), 2.
 
 ### 3.4 How TTS changes pace
 
-- TTS engines (ElevenLabs, Azure, Google) have a baseline speaking rate near 150–165 WPM English but vary by voice; "speed" parameters typically ±20–30% (e.g., ElevenLabs 0.7–1.2). Rather than speed-stretching (artifacts), edit text length. [M]
-- TTS pauses: commas ≈ 150–250 ms, full stops ≈ 300–500 ms, paragraph/newline longer; explicit `<break time="0.5s"/>` (SSML, supported by Azure/Google and partly by ElevenLabs) for dramatic beats. Test per engine. [M]
+- TTS engines (ElevenLabs, Azure, Google) have a baseline speaking rate near 150–165 WPM English but vary by voice; "speed" parameters typically ±20–30% (e.g., ElevenLabs 0.7–1.2). Rather than speed-stretching (artifacts), edit text length. [E5·V2]
+- TTS pauses: commas ≈ 150–250 ms, full stops ≈ 300–500 ms, paragraph/newline longer; explicit `<break time="0.5s"/>` (SSML, supported by Azure/Google and partly by ElevenLabs) for dramatic beats. Test per engine. [E5·V2]
 - TTS reads numbers and acronyms unpredictably: write "twenty twenty-six", "S-E-C", or use pronunciation dictionaries/phoneme tags.
 - TTS does **not** infer emphasis from italics or bold; use sentence structure (put the key word at the end) and punctuation. Short sentences produce clearer prosody; very long sentences degrade naturalness.
 - Procedure: render each beat separately (consistent loudness, easy re-take), measure with ffprobe, write `audio.measured_s`, and then set visual durations = measured + 0.2–0.4 s tail.
-- Arabic TTS (see Section 6): quality varies drastically by engine; test Gulf voices; consider unified-dialectal open models (Habibi, arXiv 2601.13802, reports competitiveness with ElevenLabs v3 alpha on 7 dialects). [M]
+- Arabic TTS (see Section 6): quality varies drastically by engine; test Gulf voices; consider unified-dialectal open models (Habibi, arXiv 2601.13802, reports competitiveness with ElevenLabs v3 alpha on 7 dialects). [E5·V2]
 
 ---
 
@@ -179,7 +179,7 @@ Working rule for planning: **Arabic words per second ≈ 2.0–2.4 (MSA doc), 2.
 
 For each: when to use, proportions. Percentages are of total runtime.
 
-### 4.1 Hook → Setup → Payoff (HSP) — default for YouTube long-form [M]
+### 4.1 Hook → Setup → Payoff (HSP) — default for YouTube long-form [E5·V2]
 
 | Beat | % | 8-min video |
 |---|---|---|
@@ -189,34 +189,34 @@ For each: when to use, proportions. Percentages are of total runtime.
 | Climax/payoff | 10–15% | 50–70 s |
 | Resolution + forward hook/CTA | 3–5% | 15–25 s |
 
-### 4.2 Open loops and curiosity gaps [M]
+### 4.2 Open loops and curiosity gaps [E5·V2]
 
 - Open a loop by raising a specific unanswered question or promise ("…and the reason turned out to be a single sock").
 - Types: mystery (what), countdown (list reveal/#1 last), contradiction (both can't be true), stakes (what happens if…), personal (will X succeed?).
 - Rules: a loop must be specific enough to be pictured; never close within < 20 s unless intentionally; loops spanning the whole video max 1; mini-loops (30–120 s) 2–4. Log them in `loops[]` and validate closure.
-- Curiosity gap theory (Loewenstein, 1994): curiosity arises when you know *something* but not enough; so give a partial fact then withhold the key variable. [H — academic]
+- Curiosity gap theory (Loewenstein, 1994): curiosity arises when you know *something* but not enough; so give a partial fact then withhold the key variable. [E1·V1]
 
-### 4.3 "But / Therefore" (Trey Parker & Matt Stone) [H]
+### 4.3 "But / Therefore" (Trey Parker & Matt Stone) [E4·V2]
 
 In the 2011 South Park documentary (6 Days to Air), the creators described replacing "and then" with "but" or "therefore" between beats. Randy Olson built ABT on this. Lint: split VO beats by transition; flag any chain of ≥ 2 consecutive "and then"/additive connectors. Target: ≥ 60% of beat transitions are but/therefore.
 
-### 4.4 ABT — And, But, Therefore (Randy Olson, *Houston, We Have a Narrative*) [H]
+### 4.4 ABT — And, But, Therefore (Randy Olson, *Houston, We Have a Narrative*) [E4·V2]
 
 Template: "[Situation] and [more context], **but** [problem], **therefore** [action/consequence]." Use for: the hook paragraph, each section opener, shorts (whole video = one ABT), scientific/education content. Olson notes ABTs are approximations. Template for 30-s short: And (5 s) / But (10 s) / Therefore (15 s).
 
-### 4.5 Dan Harmon Story Circle (8 steps) [M]
+### 4.5 Dan Harmon Story Circle (8 steps) [E5·V2]
 
 1 You (comfort zone) → 2 Need → 3 Go (unfamiliar situation) → 4 Search (adapt) → 5 Find (get it) → 6 Take (pay the price) → 7 Return → 8 Change. Use for: personal stories, case studies, brand/founder pieces, narrative documentaries. Runtime split: steps 1–2 ≈ 15%, 3–4 ≈ 30%, 5–6 ≈ 30% (midpoint at ~50%), 7–8 ≈ 25%.
 
-### 4.6 Pixar Story Spine (Kenn Adams) [M]
+### 4.6 Pixar Story Spine (Kenn Adams) [E5·V2]
 
 "Once upon a time… Every day… Until one day… Because of that… Because of that… Until finally… Ever since then…" Use for: 30–90 s brand stories, kids, simple narratives. Proportion: 15/15/10/20/20/15/5.
 
-### 4.7 Three-act [M]
+### 4.7 Three-act [E5·V2]
 
 Act I 25% (setup + inciting incident at ~10–12%), Act II 50% (midpoint reversal at 50%, low point at 75%), Act III 25%. Use for 10+ min narrative docs/video essays. Minimum: have an inciting incident and a reversal.
 
-### 4.8 Explainer: Problem → Stakes → Mechanism → Payoff (Kurzgesagt / Vox style) [M]
+### 4.8 Explainer: Problem → Stakes → Mechanism → Payoff (Kurzgesagt / Vox style) [E5·V2]
 
 | Beat | % |
 |---|---|
@@ -226,22 +226,22 @@ Act I 25% (setup + inciting incident at ~10–12%), Act II 50% (midpoint reversa
 | Counter-intuitive twist / caveat / "but it's not that simple" | 10–15% |
 | Payoff + reframe + forward hook | 5–8% |
 
-Practitioner notes (from studio breakdowns, [M/L]): Kurzgesagt — heavy research docs with sources, hook asks a counterintuitive question, minimal jargon, visuals carry the metaphors; Veritasium — begins with a common misconception, often shows a person getting it wrong (Derek's street interviews), then reveals; Vox — "cold open → thesis → evidence chunks → complication"; Johnny Harris — personal presence + map-driven visuals, "I went to X to find out" frame; Lemmino — slow dread, precise chronological, restrained music, long loops (mystery) with dated specifics. These are descriptive, from public analysis; verify against transcripts when cloning a style.
+Practitioner notes (from studio breakdowns, [K]): Kurzgesagt — heavy research docs with sources, hook asks a counterintuitive question, minimal jargon, visuals carry the metaphors; Veritasium — begins with a common misconception, often shows a person getting it wrong (Derek's street interviews), then reveals; Vox — "cold open → thesis → evidence chunks → complication"; Johnny Harris — personal presence + map-driven visuals, "I went to X to find out" frame; Lemmino — slow dread, precise chronological, restrained music, long loops (mystery) with dated specifics. These are descriptive, from public analysis; verify against transcripts when cloning a style.
 
-### 4.9 Video essay / documentary structure [M]
+### 4.9 Video essay / documentary structure [E5·V2]
 
 Cold open (the most compelling scene, 30–60 s) → title/thesis → chapters (3–5; each = mini ABT with its own hook and payoff) → synthesis (what it means) → callback to cold open → closing image. Chapter length 90–180 s. Each chapter transition must advance the central question, not merely change topic.
 
-### 4.10 Short-form (15–60 s) structures [M]
+### 4.10 Short-form (15–60 s) structures [E5·V2]
 
 | Length | Beats |
 |---|---|
 | 15 s | Hook (0–2 s) → payoff/turn (2–12 s) → loop-line (12–15 s) |
 | 30 s | Hook 0–3 s → context 3–10 s → turn 10–22 s → payoff 22–28 s → loop/CTA 28–30 s |
 | 60 s | Hook 0–3 s → problem 3–12 s → 2–3 escalating steps 12–48 s (new visual every 2–4 s) → payoff 48–57 s → CTA/loop 57–60 s |
-Rules: one idea only; end so that the last line grammatically flows into the first (loop viewing boosts average view duration); captions mandatory (most watch muted [M]); first frame must be visually arresting.
+Rules: one idea only; end so that the last line grammatically flows into the first (loop viewing boosts average view duration); captions mandatory (most watch muted [E5·V2]); first frame must be visually arresting.
 
-### 4.11 Ad frameworks [M]
+### 4.11 Ad frameworks [E5·V2]
 
 - **AIDA** (Attention-Interest-Desire-Action): 15% / 30% / 40% / 15%. For brand/product video.
 - **PAS** (Problem-Agitate-Solve): 20% / 30% / 50% (solution includes demo + CTA). For direct response/direct benefit.
@@ -269,23 +269,23 @@ Rules: one idea only; end so that the last line grammatically flows into the fir
 | Direct problem (ads) | Pain in viewer's words | "Still paying 400 riyals a month for something you can fix in 5 minutes?" |
 | Curiosity list | "#N will surprise you" (weak unless specific) | Use sparingly. |
 
-### 5.2 First-sentence rules [M]
+### 5.2 First-sentence rules [E5·V2]
 
 1. Under 15 words (English) / 12 Arabic words. 2. Contains a concrete noun and a number or action. 3. No greeting, no channel name, no "in this video I will". 4. Must be answerable by watching the video; matches thumbnail/title. 5. Second sentence escalates (stakes or proof), third sentence opens the loop or states the "how long to wait". 6. Never start with a definition or a historical timeline unless it's a documentary with a cold-open scene.
 
-### 5.3 Visual + verbal hook alignment [M]
+### 5.3 Visual + verbal hook alignment [E5·V2]
 
 Verbal states the promise while the visual shows proof of it, but not the same thing. Best pairs: (a) VO number + on-screen big number; (b) VO claim + visual contradiction or surprising object; (c) VO question + visual that begins to answer it in 3 s. Avoid verbal hook over slow establishing shot (the commonest amateur error).
 
-### 5.4 Data on first 3–30 s [M]
+### 5.4 Data on first 3–30 s [E5·V2]
 
 - YouTube Studio's retention report has an "intro" metric: percent still watching at 30 s. vidIQ: ~60% at 30 s is typical-OK; 70%+ is strong; ~30% average percentage viewed is typical for long-form. Third-party; niche-dependent.
 - Hook length guidance: 10–15 s is typical; deliver the main hook in the first 3 s (vidIQ and other blogs).
 - Retention strategist interviews (Mario Joos, ex-MrBeast) argue the "70% retention" target is a myth if over-optimized: judge by relative retention vs your own baseline and look at specific dips (VidPros, secondhand).
 - MrBeast memo (leaked, authenticity unverified; secondhand): treat retention as primary; accelerate the opening (compress days into the first 3 minutes); introduce new elements when a storyline slows; build in ~3-minute chunks each with unique ingredients; the payoff must match the setup. Source: Zack Chewning's summary of the memo.
-- Pattern interrupt every ~4 s claim (LiveCounts blog) is [L].
+- Pattern interrupt every ~4 s claim (LiveCounts blog) is [K].
 
-### 5.5 Retention mechanics in the writing [M]
+### 5.5 Retention mechanics in the writing [E5·V2]
 
 | Mechanic | Rule |
 |---|---|
@@ -302,7 +302,7 @@ Verbal states the promise while the visual shows proof of it, but not the same t
 
 ## 6. Writing for the ear and the visuals
 
-### 6.1 Ear rules [M]
+### 6.1 Ear rules [E5·V2]
 
 - Mean sentence length 10–14 words (English), 8–12 (shorts); max 25. Vary: one ≤ 6-word sentence per paragraph.
 - One idea per sentence; subject-verb early; put new information at the end of the sentence (end-weight) so TTS stresses it.
@@ -313,7 +313,7 @@ Verbal states the promise while the visual shows proof of it, but not the same t
 - Read-aloud pass: any sentence where you run out of breath or stumble is rewritten.
 - Use second person ("you") sparingly but concretely.
 
-### 6.2 Visual rules [M]
+### 6.2 Visual rules [E5·V2]
 
 - Concrete nouns: things that can be filmed/generated. Abstract concepts (e.g., "inflation") need a visual metaphor or a data viz decided in the script.
 - Write the visual column first for hook & climax beats; VO then complements.
@@ -326,7 +326,7 @@ Verbal states the promise while the visual shows proof of it, but not the same t
 
 ## 7. Arabic specifics
 
-### 7.1 Register choice [M]
+### 7.1 Register choice [E5·V2]
 
 | Content | Register | Why |
 |---|---|---|
@@ -335,22 +335,22 @@ Verbal states the promise while the visual shows proof of it, but not the same t
 | Gulf ads, comedy, local brands, shorts | Gulf/Khaleeji dialect (Saudi/Najdi/Hijazi or Emirati) | Relatability, local trust |
 | Mixed audience | MSA body + dialect asides sparingly | Avoid code-switch mid-sentence |
 
-### 7.2 How top Arabic creators write [M/L — needs human review]
+### 7.2 How top Arabic creators write [K] (needs human review)
 
 (Web search found no analyses; the following is practitioner knowledge to be validated by watching transcripts.)
 
-- **Al Daheeh (Ahmed Al-Ghandour; "El Daheeh" on Netflix/New Media Academy):** The show stresses a research-heavy script, rapid-fire jokes, pop-culture and everyday analogies, direct, mock-dramatic address, speed-talk delivery; each episode starts with a funny or startling framing and then progresses through chronological explanation. An episode in the catalogue is titled "How do you write a Dahih episode?" (aired 2022; TheTVDB listing) — a primary resource worth watching. [L]
-- **Thmanyah (ثمانية):** Premium storytelling/podcast house (Fnjan, Abu Fares, etc.). Style: unhurried narrative, immersive scene-setting, good interviews, careful MSA/white language with Saudi flavour, music-led, long-form. Use for documentary tone. [L]
+- **Al Daheeh (Ahmed Al-Ghandour; "El Daheeh" on Netflix/New Media Academy):** The show stresses a research-heavy script, rapid-fire jokes, pop-culture and everyday analogies, direct, mock-dramatic address, speed-talk delivery; each episode starts with a funny or startling framing and then progresses through chronological explanation. An episode in the catalogue is titled "How do you write a Dahih episode?" (aired 2022; TheTVDB listing) — a primary resource worth watching. [K]
+- **Thmanyah (ثمانية):** Premium storytelling/podcast house (Fnjan, Abu Fares, etc.). Style: unhurried narrative, immersive scene-setting, good interviews, careful MSA/white language with Saudi flavour, music-led, long-form. Use for documentary tone. [K]
 - General Arabic YouTube pattern: strong spoken hook (often a question: "هل تعلم…؟" overused—avoid), numbers, "لكن"/"لذلك" mapping to but/therefore, personification.
 
-### 7.3 Tashkeel for TTS [M/L]
+### 7.3 Tashkeel for TTS [K]
 
 - Why: undiacritized Arabic has pronunciation ambiguity (e.g., علم: عِلْم/عَلَم/عَلِمَ). Research confirms diacritic recovery is key for TTS quality; commercial MSA TTS still struggles with it (CACM regional section); a 2026 QCRI paper trains models without needing diacritics; Telnyx claims NaturalHD infers vowels but accepts tashkeel for control. Vendor claims unverified.
 - Rules: (1) Keep default text undiacritized; (2) auto-diacritize with an LLM or tool (e.g., Farasa/Mishkal/CAMeL) then **manually review**; (3) diacritize only ambiguous words, proper names, verbs with voice ambiguity, and numbers; (4) add shadda and tanween where needed; (5) test 10-sentence sample per engine; (6) for Gulf dialect speech, write dialect orthographically (e.g., "وش", "ايش", "كذا") and test—MSA diacritics can force MSA pronunciation, which sounds stiff; (7) keep both `vo_plain` and `vo_tashkeel` in the beat object.
 - Numbers: write number words (ثلاثة وعشرون) or digits? Test; many engines read digits in English order incorrectly—spell out.
 - Pause with punctuation: Arabic comma "،" and full stop; avoid long run-ons typical of MSA.
 
-### 7.4 English loanwords [M]
+### 7.4 English loanwords [E5·V2]
 
 Keep brand and tech terms (AI, Tesla) in Latin script only if the engine handles code-switching; otherwise provide phonetic Arabic spelling in `vo_translit_overrides`. Avoid unnecessary English; use accepted Arabic terms (الذكاء الاصطناعي) at first mention, then abbreviation.
 
@@ -395,7 +395,7 @@ RTL on-screen text; Arabic fonts (e.g., Noto Naskh/IBM Plex Sans Arabic/Tajawal)
 
 ### 8.3 AI tells and fixes
 
-Research notes: studies list "delve", "tapestry", "showcase", "pivotal", "underscore", "meticulous", "leverage" as overused; "not X but Y" and rule-of-three structures; em-dash frequency (one independent analysis: GPT-4.1 3.28x human). Single words are weak evidence; clusters matter; and newer models have shifted (reports say "delve" has faded; em-dash overuse remains notable for Claude) [M — secondhand, partly unverified]. Treat the list as a living lint.
+Research notes: studies list "delve", "tapestry", "showcase", "pivotal", "underscore", "meticulous", "leverage" as overused; "not X but Y" and rule-of-three structures; em-dash frequency (one independent analysis: GPT-4.1 3.28x human). Single words are weak evidence; clusters matter; and newer models have shifted (reports say "delve" has faded; em-dash overuse remains notable for Claude) [E5·V2] (secondhand, partly unverified). Treat the list as a living lint.
 
 | Tell | Examples | Fix |
 |---|---|---|
@@ -428,7 +428,7 @@ Detection: regex/blocklist lint + statistical checks (sentence-length stdev < 4 
 | Ending/CTA | Strong final payoff, 1 CTA, no cliff | Recap ending | 7% |
 | Voice/naturalness (AI-tell free) | Read-aloud natural, distinct voice | Some AI tells | 8% |
 
-Pass: weighted ≥ 7.5, hook ≥ 8, none < 6. Otherwise return failing criteria with line-level fixes. Max 3 loops; then escalate to human. Scores are from an LLM critic (calibrate with 3 known-good/bad scripts) [L].
+Pass: weighted ≥ 7.5, hook ≥ 8, none < 6. Otherwise return failing criteria with line-level fixes. Max 3 loops; then escalate to human. Scores are from an LLM critic (calibrate with 3 known-good/bad scripts) [K].
 
 ### 8.5 Fact-check procedure
 

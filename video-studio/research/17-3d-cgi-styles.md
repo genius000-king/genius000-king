@@ -1,8 +1,49 @@
 # 17 — Catalogue of 3D / CGI Motion Styles with Reproduction Specs
 
 Scope: Blender (bpy, Cycles/EEVEE) first, Three.js/R3F second, AI-assist third. Date: December 2026.
-Confidence legend: [H] = verified from docs/multiple sources or standard practice; [M] = practitioner consensus, values are starting points; [L] = inferred / trend claim from thin evidence.
+Evidence tags follow 00-methodology/RESEARCH-METHOD.md §2: [T·V2·bpy5.3.1] = tested locally; [E2·V2·2026-12] = official docs fetched; [E4·V2] = practitioner consensus (not re-fetched); [E5·V2] = single/vendor/trend claim, usable only as an overridable default; [K·V2] = background knowledge, unverified. Untagged numeric recipe values inside style cards are [E4·V2] practitioner defaults unless stated otherwise (tune with a test frame).
 Method note: live web verification was limited (Blender 5.0 release notes, FOOH industry coverage, Principled BSDF manual). All numeric recipes are practitioner-grade starting points consolidated from the standard Blender/C4D/Octane workflow; treat them as defaults to be tuned with a test frame, not as gospel.
+
+## KEY CLAIMS (decision-relevant, per RESEARCH-METHOD.md)
+
+| id | claim | value | evidence | source |
+|---|---|---|---|---|
+| C-17-001 | EEVEE engine id in Blender 5.x | `BLENDER_EEVEE` only (old `_NEXT` removed) | [T·V2·bpy5.3.1] [E2·V2·2026-12] | https://developer.blender.org/docs/release_notes/5.0/eevee/ |
+| C-17-002 | Principled BSDF socket names (4.x/5.x) | Subsurface/Transmission/Coat/Sheen Weight, Emission Color, Thin Film Thickness/IOR present | [T·V2·bpy5.3.1] | local test |
+| C-17-003 | AgX look name | 'AgX - Punchy' settable | [T·V2·bpy5.3.1] | local test |
+| C-17-004 | Sky type enum | SINGLE_SCATTERING, MULTIPLE_SCATTERING, PREETHAM, HOSEK_WILKIE (Nishita gone) | [T·V2·bpy5.3.1] | local test |
+| C-17-005 | Compositor API 5.x | `scene.compositing_node_group`, no Composite node, Glare via sockets | [T·V2·bpy5.3.1] | local test |
+| C-17-006 | Layered actions | fcurves via `anim_utils.action_get_channelbag_for_slot` | [T·V2·bpy5.3.1] | local test |
+| C-17-007 | Blender 5.0 release date and features | 2025-11-18; AgX HDR, ACES 1.3/2.0, Rec.2100 PQ/HLG, null-scattering volumes, Sky multi-scatter | [E2·V2·2026-12] | https://developer.blender.org/docs/release_notes/5.0/rendering/ |
+| C-17-008 | Cycles+OIDN with albedo/normal at 128-256 samples is adequate for most styles; 512-1024 for glass/liquid | samples | [E4·V2] | practitioner consensus (not re-fetched) |
+| C-17-009 | Bevel width for hard goods | 0.3-1% of object size, 2-3+ segments, harden normals | [E4·V2] | practitioner |
+| C-17-010 | Product light ratio key:fill | 3:1-8:1; rim 1-2 stops above key on dark bg | [E4·V2] | practitioner |
+| C-17-011 | Hero camera for products | 85-135 mm, f/5.6 | [E4·V2] | practitioner |
+| C-17-012 | Archviz camera | 18-24 mm + shift Y 0.1-0.2, height 1.2-1.6 m | [E4·V2] | practitioner |
+| C-17-013 | Motion blur shutter | 0.5 (180 deg); stepped/stop-motion styles none | [E4·V1] | cinematography convention |
+| C-17-014 | Isometric ortho camera | rotation X 54.736, Z 45 | [E4·V1] | geometry (true isometric) |
+| C-17-015 | Water IOR / skin SSS radius ratio | 1.333 / (1.0,0.35,0.2) scaled to meters | [E4·V1] / [E5·V2] | physics / practitioner |
+| C-17-016 | Clay look params | Rough 0.55-0.7, SSS 0.15-0.3, stepped on twos, noise jitter | [E5·V2] | forum threads (https://blenderartists.org/t/clay-material-tips/1524904), practitioner |
+| C-17-017 | Pastel 3D: tinted (not gray) shadows, Rough 0.35-0.5, SSS 0.1, EEVEE sufficient | values | [E5·V2] | practitioner |
+| C-17-018 | Chrome needs designed environment (strip HDRI), else reads gray | rule | [E4·V1] | practitioner/physics |
+| C-17-019 | Three.js MeshPhysicalMaterial supports iridescence, transmission, dispersion; AgX tonemapping r160+ | features | [K·V2] | three.js docs (not fetched) |
+| C-17-020 | FOOH requires tracking+shadow catcher+plate-matched grain; vendor claim ~1,872 FOOH videos in 2025, median ~184k views | count | [E5·V3] (vendor) | https://www.fooh.com/blog/fooh-guide |
+| C-17-021 | FOOH saturation risk (industry exec warnings) | qualitative | [E5·V3] | https://www.contentgrip.com/rise-of-fake-ooh-ads/ |
+| C-17-022 | Agent feasibility ranking (pastel > loops > type > data > iso/low-poly > HUD > space/neon > clay > chrome > product > ... > character) | ordinal | [E5·V2] (author judgment) | this report s4.2 |
+| C-17-023 | Render time estimates (10 s 1080p) | see s4.3 | [E5·V2] | estimates; one 480x270 24-sample CPU frame took ~7 s [T·V2·bpy5.3.1] |
+| C-17-024 | Liquid Glass UI 3D trend 2025-26 | qualitative | [K·V3] | not verified |
+| C-17-025 | AI video good at liquid macro/neon/landscape plates; weak at logos/loops/text | qualitative | [E5·V3] | not verified this cycle |
+
+## GAPS & UNVERIFIED
+
+- Live research was limited to ~3 searches (Blender 5.0 notes, FOOH industry pieces, clay-material forum). The 25+ source target and fetched studio breakdowns (ManvsMachine, Territory, Buck, Behance, Motionographer, Reddit) were NOT met; studio/artist attributions are background knowledge [K].
+- Numeric style recipes (light wattages, bevel %, roughness) are practitioner defaults [E4/E5], not extracted from specific breakdowns; wattages depend on scene scale and must be tuned with a test frame.
+- Untested: Geometry Nodes recipes, Toon/Shader-to-RGB graph (EEVEE only), Mantaflow bake quality, Freestyle look, thin-film visual result, GPU render path, EEVEE render, Three.js/R3F code, ffmpeg commands, Molecular Nodes, Kuwahara visual result.
+- Some references in cards are generic or uncertain (several "skip"/"?" artist notes are placeholders); verify names before citing in client-facing work.
+- 2025-26 trend claims (Liquid Glass, Gaussian splats, AI-hybrid pipelines, FOOH counts) are V3 and need re-verification within 90 days.
+- Principled values at Blender 5.x may render differently than 4.x (SSS/volume algorithm changes in 5.0).
+
+---
 
 ---
 
@@ -12,7 +53,7 @@ Method note: live web verification was limited (Blender 5.0 release notes, FOOH 
 2. **Never ship default.** Every hard edge needs a bevel (0.5–2% of the object's smallest dimension; segments 2–3; Harden Normals or weighted normals). Edges catching a specular highlight is the single biggest "premium" tell.
 3. **Roughness is never constant.** Drive roughness with a noise/smudge/gradient texture (range +/-0.05–0.15 around the base). Perfectly uniform roughness = "CG primitive".
 4. **Big soft light + one hard rim.** Premium product/abstract = large area light (key, 3–6 m at 3–5 m distance in scene scale) + narrow strip/rim light + HDRI as fill at low strength (0.2–0.5). Ratio key:fill ≈ 3:1 to 5:1 (≈ 1.5–2.3 stops).
-5. **Color management:** Blender 4.x/5.x: View Transform **AgX** (default in 4.x), Look "None" or "Punchy" for graphic styles; use **Filmic/Standard only for flat, brand-exact colors** (toon, pastel graphic work where hex must match). Blender 5.0 (Nov 2025) also adds AgX HDR view, ACES 1.3/2.0, and renamed the EEVEE engine id to `BLENDER_EEVEE` (was `BLENDER_EEVEE_NEXT` in 4.2–4.5) — scripts must branch on `bpy.app.version`. [H]
+5. **Color management:** Blender 4.x/5.x: View Transform **AgX** (default in 4.x), Look "None" or "Punchy" for graphic styles; use **Filmic/Standard only for flat, brand-exact colors** (toon, pastel graphic work where hex must match). Blender 5.0 (Nov 2025) also adds AgX HDR view, ACES 1.3/2.0, and renamed the EEVEE engine id to `BLENDER_EEVEE` (was `BLENDER_EEVEE_NEXT` in 4.2–4.5) — scripts must branch on `bpy.app.version`. [E2·V2·2026-12] [T·V2·bpy5.3.1: only 'BLENDER_EEVEE' exists]
 6. **Render engine choice:** Cycles for glass/liquid/chrome/SSS/caustic-ish/photoreal; EEVEE for toon, low-poly, isometric, voxel, HUD, fast iteration and anything >300 frames on CPU-only. EEVEE ray-tracing (4.2+) is good but glass-in-glass and refractive caustics still read "fake".
 7. **Loops:** animate with periodic functions (sin of frame*2π/N), set interpolation LINEAR for rotation/cycles modifiers, use `Cycles` F-modifier or exact keyframe at N+1 = frame 1. Seamless loop length 120–240 frames at 24/30/60 fps (5–8 s).
 8. **Camera:** 35 mm for environment/abstract, 50–85 mm for product hero, 100 mm macro for detail, 14–24 mm only for architecture/FOOH match. Add f/2.8–f/5.6 DOF with focus object. Avoid f/1.2 "everything blurred".
@@ -21,9 +62,10 @@ Method note: live web verification was limited (Blender 5.0 release notes, FOOH 
 11. **Resolution/budget:** 1920x1080 or 2160x3840 portrait for social; 64–256 samples with denoise for most; 512–1024 for glass/caustics. Always render **EXR 16-bit half multilayer** (or PNG 16) and composite/grade in Blender compositor or ffmpeg/Remotion.
 12. **Agent realism priority:** an agent can nail first (in order): clay/pastel soft 3D, abstract loops, 3D kinetic type, toon/low-poly/isometric, product hero (with premade/procedural geometry), neon city, glass/chrome. Hardest: character, Pixar-like, photoreal environments, FOOH (needs plate tracking), anatomy.
 13. **Always do a still test frame** (single frame at 50% res, 32 samples) and look at it before launching an animation render. Judge: value structure (squint test), edges, highlights, noise, negative space.
-14. **Do not rely on modelling skill for hero shapes**: use procedural geometry (Geometry Nodes, metaballs, displacement, subdivision of simple blocks), free CC0 assets (Poly Haven, Quaternius, Kenney, ambientCG), and AI image-to-3D (Hunyuan3D/TRELLIS/Meshy/Tripo type tools [M]) then retopo/bevel/re-material.
+14. **Do not rely on modelling skill for hero shapes**: use procedural geometry (Geometry Nodes, metaballs, displacement, subdivision of simple blocks), free CC0 assets (Poly Haven, Quaternius, Kenney, ambientCG), and AI image-to-3D (Hunyuan3D/TRELLIS/Meshy/Tripo type tools [E5·V2]) then retopo/bevel/re-material.
 
 ### Universal bpy bootstrap (use for every recipe)
+[T·V2·bpy5.3.1]: `principled()`, `bevel`, `area_light`, `camera`, AgX + `'AgX - Punchy'` look, Cycles settings and a 480x270 Cycles render of bevelled aluminium cube + clay sphere on dark floor with 85 mm f/5.6 DOF all executed without error (render saved). `engine()` EEVEE branch: only `BLENDER_EEVEE` exists in 5.3.1. Note: `scene.cycles.device='GPU'` untested (no GPU). Fluid domain setup (`resolution_max`, `time_scale`, `cache_type`) and Freestyle crease angle, motion blur shutter, `harden_normals` were also confirmed to set without error; Toon node graph, GN recipes and Three.js snippets are NOT tested.
 
 ```python
 import bpy, math, random
@@ -102,7 +144,7 @@ def camera(loc, target, lens=50, fstop=4.0, focus_obj=None):
     if focus_obj: cd.dof.focus_object = focus_obj
     bpy.context.scene.camera = co; return co
 ```
-Note: Principled BSDF socket names since 4.0: `Subsurface Weight`, `Transmission Weight`, `Coat Weight`, `Sheen Weight`, `Specular IOR Level`, `Emission Color`. Guard with `if k in p.inputs` as above. [H]
+Note: Principled BSDF socket names (`Subsurface Weight`, `Transmission Weight`, `Coat Weight`, `Sheen Weight`, `Specular IOR Level`, `Emission Color`, `Thin Film Thickness`, `Thin Film IOR`) all verified present. [T·V2·bpy5.3.1] Guard with `if k in p.inputs`.
 
 Compositor post bootstrap (glare/bloom, chromatic aberration via Lens Distortion, vignette, grain) is given once in §3 and referenced from cards.
 
@@ -154,11 +196,11 @@ bpy.app.driver_namespace["loop_a"] = loop_angle
 # driver expression on a socket: loop_a(frame)
 ```
 
-**Three.js.** InstancedMesh + MeshPhysicalMaterial (`transmission`, `thickness`, `clearcoat`), `RoomEnvironment` or RGBE HDRI via PMREM, `useFrame` with `Math.sin(2π t/T)`; effects: `@react-three/postprocessing` Bloom (luminanceThreshold 0.9, intensity 0.4), SMAA, Noise (opacity 0.04). Loop length = Remotion `durationInFrames`; drive animation from `useCurrentFrame()` not a clock for determinism. [H]
+**Three.js.** InstancedMesh + MeshPhysicalMaterial (`transmission`, `thickness`, `clearcoat`), `RoomEnvironment` or RGBE HDRI via PMREM, `useFrame` with `Math.sin(2π t/T)`; effects: `@react-three/postprocessing` Bloom (luminanceThreshold 0.9, intensity 0.4), SMAA, Noise (opacity 0.04). Loop length = Remotion `durationInFrames`; drive animation from `useCurrentFrame()` not a clock for determinism. [E4·V2]
 
 **AI assist.** Palette/moodboard generation; AI video (image-to-video) from a rendered frame is unreliable for loops — keep primary motion in Blender. Prompt for stills: "macro 3D render, glossy iridescent ribbons, soft studio light, shallow DOF, pastel gradient, Octane, no text".
 
-**References.** Beeple everyday dailies (more surreal), Hungry Sam, Rich Nosworthy, @bluesqhare-type abstract loop accounts, Simon Holmedal (Houdini/WebGL), Entagma tutorials, Greyscalegorilla "satisfying" series. [M]
+**References.** Beeple everyday dailies (more surreal), Hungry Sam, Rich Nosworthy, @bluesqhare-type abstract loop accounts, Simon Holmedal (Houdini/WebGL), Entagma tutorials, Greyscalegorilla "satisfying" series. [E5·V2]
 
 **Perception/use.** Calming, techy-friendly, "digital art". Use: B-roll, music visualizers, app promos, website heroes, NFT/AI-product brand ambience. Effort: low–medium. **Cheap tells:** pure white, constant roughness, hard shadow map banding, no DOF, jerky loop point, linear speed. **Premium tells:** subtle gradient floor, roughness variation, perfectly seamless loop, soft secondary motion (overshoot/settle), thoughtful color restraint (≤3 hues).
 
@@ -213,7 +255,7 @@ scene.render.use_motion_blur = True; scene.render.motion_blur_shutter = 0.5
 ```
 Exploded view: duplicate parts, store `rest` & `exploded` positions, animate with `Offset` stagger; use Geometry Nodes "Separate Components" on a single GLB if needed.
 
-**Three.js.** MeshPhysicalMaterial (`metalness`, `roughness`, `clearcoat`, `transmission`, `thickness`, `ior`), `Environment` with Lightformers (drei) = strip lights, ACES/AgX tonemapping (`THREE.AgXToneMapping` available since r160) [H], `ContactShadows`/`AccumulativeShadows`; real-time looks 70–80% of Cycles; fine for web hero.
+**Three.js.** MeshPhysicalMaterial (`metalness`, `roughness`, `clearcoat`, `transmission`, `thickness`, `ior`), `Environment` with Lightformers (drei) = strip lights, ACES/AgX tonemapping (`THREE.AgXToneMapping` available since r160) [E4·V2], `ContactShadows`/`AccumulativeShadows`; real-time looks 70–80% of Cycles; fine for web hero.
 
 **AI assist.** Generate background plates / HDRIs (Skybox AI/Blockade-type), AI upscaling of render (Topaz/Real-ESRGAN), concept boards, texture maps (leather/fabric); "image-to-video from product still" works for mild camera motion on Veo/Kling/Runway-type models but distorts logos — only for backgrounds or B-roll. Prompt: "product hero shot, [object], black studio, rim lighting, strip softbox reflections, 100mm macro, ultra-detailed, subtle dust, commercial photography".
 
@@ -225,13 +267,13 @@ Exploded view: duplicate parts, store `rest` & `exploded` positions, animate wit
 
 ### 2.3 "Fake OOH" / FOOH CGI street ads
 
-**Traits.** Real handheld/phone-shot city footage + CG object (giant product, creature, billboard-breaking object) integrated with shadows, reflections, occlusion; often vertical 9:16; short 8–15 s; shared on social as "stunt". 2023 peak (Jacquemus, Maybelline subway), 2024–2025 widespread (vendor claim ~1.9k FOOH videos in 2025 — treat as [L]); critics warn of saturation and mislead/trust issues. [M]
+**Traits.** Real handheld/phone-shot city footage + CG object (giant product, creature, billboard-breaking object) integrated with shadows, reflections, occlusion; often vertical 9:16; short 8–15 s; shared on social as "stunt". 2023 peak (Jacquemus, Maybelline subway), 2024–2025 widespread (vendor claim ~1.9k FOOH videos in 2025 — treat as [K·V2]); critics warn of saturation and mislead/trust issues. [E5·V2]
 
 **Palette.** Matches plate. Use plate's WB; CG at brand colors but desaturate 5–10% to sit in footage; add plate-like exposure.
 
 **Materials.** Real-world physically correct; product materials as §2.2 but with rougher sheen for outdoor; add dirt/dust at 5%. For giant objects add scale cues: micro-bump scaled up (texel density consistent), visible seams, panel lines.
 
-**Lighting.** **Match plate.** Capture/derive HDRI: use sky/horizon from plate (Sky Texture node: sun elevation by shadow direction; turbidity 2–4; air 1; dust 1; Blender 5.0's multiple-scattering Sky is better [H]) + sun lamp (strength 3–5 in Sky "Sun Strength 1" with plate-matched exposure) + bounce card for ground. Add shadow-catcher ground plane (Object > Visibility > Shadow Catcher) with **Holdout** occluders for buildings/people.
+**Lighting.** **Match plate.** Capture/derive HDRI: use sky/horizon from plate (Sky Texture node: sun elevation by shadow direction; turbidity 2–4; air 1; dust 1; Blender 5.0's multiple-scattering Sky is better [E4·V2]) + sun lamp (strength 3–5 in Sky "Sun Strength 1" with plate-matched exposure) + bounce card for ground. Add shadow-catcher ground plane (Object > Visibility > Shadow Catcher) with **Holdout** occluders for buildings/people.
 
 **Camera.** Match plate: solve via Blender Motion Tracking (Track > Solve Camera Motion, error < 0.5 px), sensor size & focal from phone (e.g., iPhone main ~ 24 mm eq, 6.9 mm sensor-ish → match FOV), rolling shutter minimal; match handheld shake (solved). Lens distortion from plate (calibrate or use "Plane track").
 
@@ -245,9 +287,9 @@ Exploded view: duplicate parts, store `rest` & `exploded` positions, animate wit
 
 **Three.js.** Not suitable for plate integration except with pre-rendered pass overlays; possible with WebXR-type effects (low quality). Use Blender.
 
-**AI assist.** AI video models can generate whole FOOH-like clips (Veo/Kling/Sora-class [M]) — cheap but inconsistent product fidelity and logo hallucination; best used for *plate generation* (street without people) and for style reference, then composite real CG product. Also: AI depth/segmentation (SAM/Depth Anything) to build holdout masks. Prompt: "locked-off phone footage of a Paris street at dusk, handheld, no people".
+**AI assist.** AI video models can generate whole FOOH-like clips (Veo/Kling/Sora-class [E5·V2]) — cheap but inconsistent product fidelity and logo hallucination; best used for *plate generation* (street without people) and for style reference, then composite real CG product. Also: AI depth/segmentation (SAM/Depth Anything) to build holdout masks. Prompt: "locked-off phone footage of a Paris street at dusk, handheld, no people".
 
-**References.** Jacquemus (giant bag/car in Paris), Maybelline NYC subway, Nike/Adidas FOOH, Balenciaga, Loewe, Digiday & LBB analyses. [M]
+**References.** Jacquemus (giant bag/car in Paris), Maybelline NYC subway, Nike/Adidas FOOH, Balenciaga, Loewe, Digiday & LBB analyses. [E5·V2]
 
 **Perception/use.** Viral stunt, "wow this isn't real" → ironically brands must disclose; saturation risk. Effort: high (tracking, lighting). **Cheap tells:** no shadow on ground, floating, mismatched noise/color, wrong scale parallax, perfect motion with shaky plate, no interaction with environment. **Premium:** contact shadows with colored bounce, people interacting, reflection of CG in shop windows (planar proxy), plate-matched grain/blur.
 
@@ -295,15 +337,19 @@ def clay(name="Clay", color="#E4572E"):
     nt.links.new(mix.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], p.inputs["Normal"])
     return m
 # stepped animation: add Stepped modifier to all fcurves
-for fc in bpy.context.object.animation_data.action.fcurves:
-    st = fc.modifiers.new('STEPPED'); st.frame_step = 2
+# Blender 5.x layered actions: no action.fcurves; go through the channelbag [T·V2·bpy5.3.1]
+from bpy_extras import anim_utils
+ob = bpy.context.object; ad = ob.animation_data
+cb = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+for fc in cb.fcurves:
+    fc.modifiers.new('STEPPED').frame_step = 2
 ```
 
 **Three.js.** MeshPhysicalMaterial with `sheen`, `sheenRoughness`, bump/normal map from noise texture; no true SSS (fake with `thickness`+ `transmission` low or a "wrap lighting" shader); step animation by quantizing time `Math.floor(t*12)/12`.
 
-**AI assist.** Generate clay textures / "plasticine characters" via image models (prompt: "plasticine claymation character, fingerprints, soft studio light, miniature set, shallow depth of field, Aardman style"); AI image-to-3D for characters then clay-ify; AI video models do clay look surprisingly well already [M] — can be used instead of 3D for short shots.
+**AI assist.** Generate clay textures / "plasticine characters" via image models (prompt: "plasticine claymation character, fingerprints, soft studio light, miniature set, shallow depth of field, Aardman style"); AI image-to-3D for characters then clay-ify; AI video models do clay look surprisingly well already [E5·V2] — can be used instead of 3D for short shots.
 
-**References.** Aardman, Laika (Kubo, Coraline), "Mad God" (texture), Netflix "Pinocchio" (Del Toro), 2025 ad trend "clay character brand mascot" [M]; Blender claymation tutorials (Ducky 3D, Polyfjord-style).
+**References.** Aardman, Laika (Kubo, Coraline), "Mad God" (texture), Netflix "Pinocchio" (Del Toro), 2025 ad trend "clay character brand mascot" [E5·V2]; Blender claymation tutorials (Ducky 3D, Polyfjord-style).
 
 **Perception/use.** Warm, human, nostalgic, kid-friendly, indie. Use: explainers, brand mascots, ads with charm. Effort: medium. **Cheap:** smooth plastic, constant FPS fluid, no fingerprints, perfect symmetry. **Premium:** imperfect geometry, thumbprint noise, stepped jitter, lens warmth, miniature DOF.
 
@@ -418,7 +464,7 @@ cam.rotation_euler=(math.radians(54.736),0,math.radians(45))
 
 **AI assist.** "Isometric room" images from image models are very strong (Midjourney/Flux/GPT-image) — use as reference or even as 2.5D parallax via depth map (AI depth → displacement in Blender/Three). Prompt: "isometric 3D cozy bedroom, soft lighting, pastel, Blender render, cutaway, tiny details".
 
-**References.** Monument Valley, Kurzgesagt, Behance "isometric", Polyfjord isometric room tutorials, Blender Guru. [M]
+**References.** Monument Valley, Kurzgesagt, Behance "isometric", Polyfjord isometric room tutorials, Blender Guru. [E5·V2]
 
 **Perception/use.** Charming, explanatory, product-ecosystem, games, real estate teasers. Effort: medium–high (asset count). **Cheap:** empty rooms, sterile lighting. **Premium:** clutter with story, warm practical glow, tiny animated details.
 
@@ -440,7 +486,7 @@ cam.rotation_euler=(math.radians(54.736),0,math.radians(45))
 
 **Render.** EEVEE (Shader-to-RGB) + Freestyle composite; 1080p, 24 fps; Standard view transform (flat colors; AgX desaturates toons); no motion blur.
 
-**Post.** Compositor: Posterize/Color Ramp, edge detect (Filter Sobel on Normal/Z pass) for extra lines, halftone via Pixelate+threshold node group, CA offset (Lens Distortion dispersion 0.01–0.02), film grain, glow on highlights (Fog glow). Painterly: Kuwahara node (Anisotropic, size 4–8) — Kuwahara in compositor since 4.x GPU, great for Arcane-ish oil look. [H]
+**Post.** Compositor: Posterize/Color Ramp, edge detect (Filter Sobel on Normal/Z pass) for extra lines, halftone via Pixelate+threshold node group, CA offset (Lens Distortion dispersion 0.01–0.02), film grain, glow on highlights (Fog glow). Painterly: Kuwahara node (Anisotropic, size 4–8) — Kuwahara in compositor since 4.x GPU, great for Arcane-ish oil look. [E4·V2]
 
 **Recipe.** Character/prop → Toon shading node group (Shader→RGB → ColorRamp constant) → outline (Freestyle on, or Solidify hull) → rim light via Fresnel/Layer Weight mask → Kuwahara + brush texture overlay for painterly → compositing for halftone/offset.
 
@@ -458,13 +504,13 @@ nt.links.new(dif.outputs[0],s2r.inputs[0]); nt.links.new(s2r.outputs[0],bw.input
 nt.links.new(bw.outputs[0],ramp.inputs[0]); nt.links.new(ramp.outputs[0],em.inputs[0]); nt.links.new(em.outputs[0],out.inputs[0])
 scene=bpy.context.scene; scene.render.use_freestyle=True; scene.view_layers[0].freestyle_settings.crease_angle=math.radians(120)
 ```
-Note: Shader-to-RGB is EEVEE-only; in 4.2+ it still works (not Cycles). [H]
+Note: Shader-to-RGB is EEVEE-only; in 4.2+ it still works (not Cycles). [E4·V2]
 
-**Three.js.** `MeshToonMaterial` with `gradientMap` (3-step DataTexture, NearestFilter), outline via inverted hull or `OutlineEffect` (three/examples) or postprocessing Sobel; `three-nebula` not needed; R3F `Outlines` from drei. Painterly via Kuwahara post shader. [H]
+**Three.js.** `MeshToonMaterial` with `gradientMap` (3-step DataTexture, NearestFilter), outline via inverted hull or `OutlineEffect` (three/examples) or postprocessing Sobel; `three-nebula` not needed; R3F `Outlines` from drei. Painterly via Kuwahara post shader. [E4·V2]
 
-**AI assist.** Strong: AI style transfer / image-to-image for 3D→anime repaint (ControlNet depth/line + LoRA); AI video-to-video restyle (Runway/Luma-class "restyle") of a plain 3D render to Spider-Verse look — unstable temporally but good for stylized B-roll [M]. Prompt: "cel shaded 3D character, thick ink outlines, halftone shadow, flat colors, anime key lighting".
+**AI assist.** Strong: AI style transfer / image-to-image for 3D→anime repaint (ControlNet depth/line + LoRA); AI video-to-video restyle (Runway/Luma-class "restyle") of a plain 3D render to Spider-Verse look — unstable temporally but good for stylized B-roll [E5·V2]. Prompt: "cel shaded 3D character, thick ink outlines, halftone shadow, flat colors, anime key lighting".
 
-**References.** Spider-Man: Into/Across the Spider-Verse (Sony Imageworks; hand-drawn line passes, halftones), Arcane (Fortiche; painterly textures, 2D FX), Guilty Gear Strive (Arc System Works, keyframe-limited), Genshin/Honkai (Hoyoverse shaders), Puss in Boots 2, "Blue Eye Samurai", Netflix "Pluto"; Blender: "Blender Toon Shader" tutorials (Ducky 3D, Ponte Ryan). [M]
+**References.** Spider-Man: Into/Across the Spider-Verse (Sony Imageworks; hand-drawn line passes, halftones), Arcane (Fortiche; painterly textures, 2D FX), Guilty Gear Strive (Arc System Works, keyframe-limited), Genshin/Honkai (Hoyoverse shaders), Puss in Boots 2, "Blue Eye Samurai", Netflix "Pluto"; Blender: "Blender Toon Shader" tutorials (Ducky 3D, Ponte Ryan). [E5·V2]
 
 **Perception/use.** Youthful, edgy, narrative, music videos, game/anime brands. Effort: medium-high (lines + pose acting). **Cheap:** uniform thin outline, 1-band flat ramp, smooth interpolation (too CG-fluid), default Freestyle jaggies. **Premium:** variable line weight, stepped pose-to-pose animation, colored shadows, painted textures, impact frames.
 
@@ -472,13 +518,13 @@ Note: Shader-to-RGB is EEVEE-only; in 4.2+ it still works (not Cycles). [H]
 
 ### 2.9 Glassmorphism / iridescent / chrome Y2K
 
-**Traits.** Liquid chrome blobs, iridescent holographic gradients, frosted-glass panels, Y2K-futurist "blobjects", rounded 3D symbols, thin-film rainbow sheen on dark/pearl backgrounds; 2025–2026 return of Y2K chrome + "liquid glass" UI language (Apple's 2025 Liquid Glass design popularized refractive translucent UI [M]).
+**Traits.** Liquid chrome blobs, iridescent holographic gradients, frosted-glass panels, Y2K-futurist "blobjects", rounded 3D symbols, thin-film rainbow sheen on dark/pearl backgrounds; 2025–2026 return of Y2K chrome + "liquid glass" UI language (Apple's 2025 Liquid Glass design popularized refractive translucent UI [E5·V2]).
 
 **Palette.** Chrome: `#E6E9F0 #9AA5B8 #2B2F3A` + magenta/cyan irid `#FF8AE2 #8AF0FF #FFF98A`; pearl bg `#EDE9F7`; dark bg `#07070B`; Y2K blue `#3D5AFE`, lime `#C6FF3D`.
 
 **Materials.**
 - Liquid chrome: base `#FFFFFF`, Metal 1, Rough 0.02–0.06; reflections need a *detailed HDRI* (studio w/ strip lights or colorful sky) — chrome is only as good as its environment.
-- Iridescent: Principled **Thin Film** (Blender 4.2+): Thin Film Thickness 400–900 nm, Thin Film IOR 1.33–1.5; Metal 0.2–0.8, Rough 0.1; or Layer Weight + Color Ramp (cyan→magenta→yellow→cyan) driving Base Color with Fresnel. Blender 5.0 improved metallic iridescence in Cycles [H].
+- Iridescent: Principled **Thin Film** (Blender 4.2+): Thin Film Thickness 400–900 nm, Thin Film IOR 1.33–1.5; Metal 0.2–0.8, Rough 0.1; or Layer Weight + Color Ramp (cyan→magenta→yellow→cyan) driving Base Color with Fresnel. Blender 5.0 improved metallic iridescence in Cycles [E4·V2].
 - Frosted glass: Trans 1, Rough 0.25–0.4, IOR 1.45, thickness via Volume absorb (density 1.0); EEVEE: Blend Mode / Raytraced Refraction ON, "Thin walled" for panels.
 - Gel/jelly: Trans 1, Rough 0.1, Volume Scatter density 5 + color, SSS 1.
 
@@ -503,11 +549,11 @@ p=irid.node_tree.nodes["Principled BSDF"]
 if "Thin Film Thickness" in p.inputs: p.inputs["Thin Film Thickness"].default_value=600; p.inputs["Thin Film IOR"].default_value=1.4
 ```
 
-**Three.js.** MeshPhysicalMaterial: `iridescence 1`, `iridescenceIOR 1.3`, `iridescenceThicknessRange [100,800]`, `transmission 1`, `thickness`, `roughness`, `ior`, `dispersion` (r163+) for rainbow edges; `MeshTransmissionMaterial` (drei) with `chromaticAberration`, `anisotropicBlur`, `distortion`; custom env with `Lightformer`. Looks superb in real-time. [H]
+**Three.js.** MeshPhysicalMaterial: `iridescence 1`, `iridescenceIOR 1.3`, `iridescenceThicknessRange [100,800]`, `transmission 1`, `thickness`, `roughness`, `ior`, `dispersion` (r163+) for rainbow edges; `MeshTransmissionMaterial` (drei) with `chromaticAberration`, `anisotropicBlur`, `distortion`; custom env with `Lightformer`. Looks superb in real-time. [E4·V2]
 
 **AI assist.** AI image models excel at chrome/iridescent stills; use outputs as HDRI-like reflection maps (equirect via panorama models) → Blender HDRI; style references. Prompt: "liquid chrome blob, iridescent holographic gradient, Y2K, studio lighting, 3D render, black background".
 
-**References.** Y2K chrome typographers, Stefan Sagmeister? no; Nike chrome/“Air”, "Liquid Death"? no. Better: Apple Liquid Glass (2025) UI promos, Blender "chrome text" tutorials, Mograph studios (ManvsMachine, Dogstudio) frequent chrome; Behance "Y2K 3D chrome". [M/L]
+**References.** Y2K chrome typographers, Stefan Sagmeister? no; Nike chrome/“Air”, "Liquid Death"? no. Better: Apple Liquid Glass (2025) UI promos, Blender "chrome text" tutorials, Mograph studios (ManvsMachine, Dogstudio) frequent chrome; Behance "Y2K 3D chrome". [E5·V2]
 
 **Perception/use.** Futurist, fashion, Gen-Z, crypto/AI, music. Effort: medium (needs HDRI craft). **Cheap:** chrome with no environment (looks gray), default HDRI sky, no roughness variation, tacky random rainbow. **Premium:** designed reflection shapes, subtle dispersion, restrained palette, long slow motion.
 
@@ -530,7 +576,7 @@ if "Thin Film Thickness" in p.inputs: p.inputs["Thin Film Thickness"].default_va
 
 **Camera.** 85–100 mm macro f/4–f/8 (extended DOF), static or small slider; speed: sim at real time ×0.1–0.25 (slow-mo). 2.39:1 optional.
 
-**Animation.** Physics: Mantaflow (Blender fluid) FLIP: Resolution Divisions 128–256 (Domain), Particle radius 0.5–1.0, Time Scale 0.3 (slow-mo), CFL 2–4, Viscosity (honey) 1e-2 (use Viscosity preset), Surface Tension 0.2–0.5, Cache EXR/VDB or UNI, mesh: Mesh enabled upres 2, particle radius 1.0; mesh smoothing positive 1 negative 1 ("Smooth"), Mesh generator 'IMPROVED'. Use Substeps and adaptive time. Blender: "Flip Fluids" addon (commercial) is better; Houdini FLIP is best. [M]
+**Animation.** Physics: Mantaflow (Blender fluid) FLIP: Resolution Divisions 128–256 (Domain), Particle radius 0.5–1.0, Time Scale 0.3 (slow-mo), CFL 2–4, Viscosity (honey) 1e-2 (use Viscosity preset), Surface Tension 0.2–0.5, Cache EXR/VDB or UNI, mesh: Mesh enabled upres 2, particle radius 1.0; mesh smoothing positive 1 negative 1 ("Smooth"), Mesh generator 'IMPROVED'. Use Substeps and adaptive time. Blender: "Flip Fluids" addon (commercial) is better; Houdini FLIP is best. [E5·V2]
 
 **Render.** Cycles 512+ (glass & volume), Transmission bounces 16–32, denoise lightly; 24–60 fps; motion blur off for sim-based slow-mo (or short shutter 0.2). Exposure; AgX Contrast.
 
@@ -549,9 +595,9 @@ Cheaper: GN/metaball based "fake fluid", shape-key sloshing, or displacement-dri
 
 **Three.js.** Hard: use screen-space fluid rendering (particles + depth blur + normals + refraction) or marching-cubes metaballs (`MarchingCubes` in examples) with MeshPhysicalMaterial transmission; real physics heavy; prefer pre-rendered Blender/Houdini video.
 
-**AI assist.** AI video models (Veo/Kling/Runway/Sora-class) are surprisingly strong at liquid macro slow-motion [M]; use for B-roll or splash plates, composite behind/overlay with Screen blend. Prompt: "macro slow motion milk splash, black background, rim light, 1000fps, ultra detailed droplets".
+**AI assist.** AI video models (Veo/Kling/Runway/Sora-class) are surprisingly strong at liquid macro slow-motion [E5·V2]; use for B-roll or splash plates, composite behind/overlay with Screen blend. Prompt: "macro slow motion milk splash, black background, rim light, 1000fps, ultra detailed droplets".
 
-**References.** Houdini FLIP (Entagma tutorials), Real-Flow, Blender "Mantaflow", product ads (Fanta/Sprite CGI splashes), "Coke / Pepsi pour CGI", Beeple liquid renders; Phil Lewis? skip. [M]
+**References.** Houdini FLIP (Entagma tutorials), Real-Flow, Blender "Mantaflow", product ads (Fanta/Sprite CGI splashes), "Coke / Pepsi pour CGI", Beeple liquid renders; Phil Lewis? skip. [E5·V2]
 
 **Perception/use.** Sensory, refreshing, premium food/beverage/cosmetic. Effort: high (sim time). **Cheap:** low-res blocky meshes, no refraction, wrong viscosity, gray water, bad foam. **Premium:** thin film tendrils, droplets, motion at right time-scale, perfect backlight.
 
@@ -572,7 +618,7 @@ Cheaper: GN/metaball based "fake fluid", shape-key sloshing, or displacement-dri
 - Fabric: Rough 0.9, Sheen 0.6, bump weave.
 Use PBR texture sets (Poly Haven/ambientCG), triplanar/UV scaled real-world (Mapping scale in meters).
 
-**Lighting.** Exterior: Nishita Sky (Blender 5.0 multi-scatter), sun elevation 8–15° (golden hour) sun strength 1–2 (as Sky: sun intensity 1.0), sun angle 0.5°; Cycles "Light Tree", add Portals (Area Light > Portal) at windows for interior (huge noise reduction). Interior accent: warm practicals 2700 K 50–300 W; coves/LED strips emission strip. Volumetric haze: World/volume cube Scatter density 0.005 anisotropy 0.4 for god-rays. Key to fill: exterior sun : sky ≈ 6:1; interior light lift via exposure +1 EV through AgX.
+**Lighting.** Exterior: Sky Texture type `MULTIPLE_SCATTERING` (replaces Nishita; verified enum in 5.3.1), sun elevation 8–15° (golden hour) sun strength 1–2 (as Sky: sun intensity 1.0), sun angle 0.5°; Cycles "Light Tree", add Portals (Area Light > Portal) at windows for interior (huge noise reduction). Interior accent: warm practicals 2700 K 50–300 W; coves/LED strips emission strip. Volumetric haze: World/volume cube Scatter density 0.005 anisotropy 0.4 for god-rays. Key to fill: exterior sun : sky ≈ 6:1; interior light lift via exposure +1 EV through AgX.
 
 **Camera.** 18–24 mm interiors (shift lens to correct verticals; Shift Y 0.1–0.2), 35 mm exteriors; camera height 1.2–1.6 m (human eye 1.6) or 0.8 m for low hero; flythrough: spline path (Follow Path) with Bezier ease, speed 0.5–1.2 m/s interiors (human walk) or 3–6 m/s drone; durations 20–40 s, cut at 5–8 s shots. DOF f/8 (deep), subtle.
 
@@ -608,7 +654,7 @@ Use PBR texture sets (Poly Haven/ambientCG), triplanar/UV scaled real-world (Map
 
 **Animation.** Easing: fast in, slow out (expo out), data counters, typed text (Remotion overlay), draw-on strokes (Bezier "bevel factor" 0→1 over 20–40 frames), glitch on beats, flicker random (noise on emission 0.8–1.0 at 12 Hz), scan sweeps.
 
-**Render.** EEVEE (Bloom replaced in 4.2 by compositor Glare; use Glare node Bloom, threshold 0.8, size 7; EEVEE `use_bloom` removed in 4.2) or Cycles 64 for volumetrics; Standard/AgX 'None'; film transparent for compositing with 2D UI. [H]
+**Render.** EEVEE (Bloom replaced in 4.2 by compositor Glare; use Glare node Bloom, threshold 0.8, size 7; EEVEE `use_bloom` removed in 4.2) or Cycles 64 for volumetrics; Standard/AgX 'None'; film transparent for compositing with 2D UI. [E4·V2]
 
 **Post.** Glare Bloom + streaks (4 streaks, 0.6 threshold), CA 0.005–0.01, scanlines overlay (opacity 0.1), vignette, noise 0.05, slight blur/halation, color grade teal/orange.
 
@@ -617,11 +663,9 @@ Use PBR texture sets (Poly Haven/ambientCG), triplanar/UV scaled real-world (Map
 ```python
 em=principled("HUD","#000000",rough=1.0,emit="#00E5FF",emit_str=12.0)
 # bloom compositor
-scene=bpy.context.scene; scene.use_nodes=True
-nt=scene.node_tree; rl=nt.nodes["Render Layers"]; gl=nt.nodes.new("CompositorNodeGlare")
-gl.glare_type="BLOOM"; gl.threshold=0.8; gl.size=7; gl.quality="HIGH"
+# see post() in section 3 (Blender 5.x compositor API) — Glare params are node inputs: Type='Bloom', Threshold=0.8, Strength, Quality
 ```
-Note: compositor tree API changed in Blender 5.0 (`scene.compositing_node_group`); version-guard. [M]
+Note: in Blender 5.3.1 `scene.node_tree` is gone; use `scene.compositing_node_group`, there is no `CompositorNodeComposite` (use `NodeGroupOutput`), and Glare settings are input sockets. [T·V2·bpy5.3.1]
 
 **Three.js.** Superb: additive blending, `UnrealBloomPass` / postprocessing Bloom (luminanceThreshold 0.2, intensity 1.2), line2 (fat lines), shader scanlines, `Html` overlays; r3f-perf. Great for HUDs.
 
@@ -820,7 +864,7 @@ t.data.font=bpy.data.fonts.load("/path/Font-Bold.ttf"); t.data.materials.append(
 
 **Animation.** Flickering neon (random noise on emission 0.6–1), moving vehicles with light streaks (motion blur long shutter 0.75), rain falling, steam rising, holo-ads; slow camera push.
 
-**Render.** Cycles 256 + denoise (volumes cost), Volume bounces 2, Step rate 1.0, or EEVEE ray tracing + Volumetrics (tile 4 px, samples 64) [M]; AgX High Contrast/Punchy (to control neon clipping); 2.39:1.
+**Render.** Cycles 256 + denoise (volumes cost), Volume bounces 2, Step rate 1.0, or EEVEE ray tracing + Volumetrics (tile 4 px, samples 64) [E5·V2]; AgX High Contrast/Punchy (to control neon clipping); 2.39:1.
 
 **Post.** Bloom strong (threshold 0.5–0.8, size 8–9, mix 0.2), CA 0.006, scanline/grain 0.06, halation, teal-magenta LUT, vignette 15%, glass lens flare/ghost.
 
@@ -838,7 +882,7 @@ vs.inputs["Density"].default_value=0.02; vs.inputs["Anisotropy"].default_value=0
 nt.links.new(vs.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); v.data.materials.append(mat); v.display_type="WIRE"
 ```
 
-**Three.js.** Bloom, `Fog`, MeshStandard emissive, reflective floor (`MeshReflectorMaterial` from drei), SSR/ SSGI (postprocessing `SSGIEffect` [M]), rain particles; strong in R3F.
+**Three.js.** Bloom, `Fog`, MeshStandard emissive, reflective floor (`MeshReflectorMaterial` from drei), SSR/ SSGI (postprocessing `SSGIEffect` [E5·V2]), rain particles; strong in R3F.
 
 **AI assist.** Concept/plate generation (AI is extremely good at neon cityscapes); AI image-to-video for establishing shots; match style with LUT. Prompt: "cyberpunk alley at night, rain, wet asphalt reflections, magenta and cyan neon signs, volumetric fog, anamorphic lens, cinematic".
 
@@ -894,7 +938,7 @@ nt.links.new(vs.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); v.data
 
 **Camera.** 50–85 mm; shot design; DOF f/2.8–4; movement motivated; long takes minimal.
 
-**Animation.** 12 principles; body on 1s, face broken-into-hold; blink every 3–5 s (2–3 frames close), saccades, overshoot; lip-sync (phoneme). AI-assist mocap (Move AI/ Rokoko / Plask / video mocap [M]); Rigify rig; Faceit add-on [M]. Cloth/hair sims.
+**Animation.** 12 principles; body on 1s, face broken-into-hold; blink every 3–5 s (2–3 frames close), saccades, overshoot; lip-sync (phoneme). AI-assist mocap (Move AI/ Rokoko / Plask / video mocap [E5·V2]); Rigify rig; Faceit add-on [E5·V2]. Cloth/hair sims.
 
 **Render.** Cycles 256+ (SSS & hair), denoise; AgX Low contrast; 24 fps, motion blur.
 
@@ -918,7 +962,7 @@ nt.links.new(vs.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); v.data
 
 **Palette.** Cell: `#FF6B6B #FFD166 #06D6A0 #118AB2 #073B4C`; bioluminescent on dark `#0A0A23` with `#00F5D4`; anatomy muscle `#B33A3A`, bone `#E8DCC0`, nerve `#FFE066`.
 
-**Materials.** Membrane: Trans 0.8 Rough 0.1 SSS 0.6 (radius 0.5,0.3,0.2), Sheen 0.2, Coat 0.3; protein surfaces: Rough 0.35 + Subsurface 0.2, color-coded (Atoms: Blender add-ons Molecular Nodes (GN) import PDB/AlphaFold [H]); flesh: SSS 0.5 radius (1,0.2,0.1) Rough 0.4; fluid medium: volume scatter 0.02 blue-green; glowing: emission 3–8.
+**Materials.** Membrane: Trans 0.8 Rough 0.1 SSS 0.6 (radius 0.5,0.3,0.2), Sheen 0.2, Coat 0.3; protein surfaces: Rough 0.35 + Subsurface 0.2, color-coded (Atoms: Blender add-ons Molecular Nodes (GN) import PDB/AlphaFold [E4·V2]); flesh: SSS 0.5 radius (1,0.2,0.1) Rough 0.4; fluid medium: volume scatter 0.02 blue-green; glowing: emission 3–8.
 
 **Lighting.** Backlight + rim (cyan), soft key; volumetric Scatter 0.02–0.05 for "in-body" haze; depth cueing (fog by Z). For macro cells: area lights large 4 m, 1000 W; DOF strong f/1.4–2.8 on micro scale.
 
@@ -1068,19 +1112,21 @@ nt.links.new(vs.outputs[0],nt.nodes["Material Output"].inputs["Volume"]); v.data
 17. **Post pipeline (compositor snippet).**
 
 ```python
-def post(scene, bloom=0.0, ca=0.003, grain=0.03, vignette=0.12):
-    scene.use_nodes=True  # in 5.0+ use scene.compositing_node_group guard
-    nt=scene.node_tree; nt.nodes.clear()
-    rl=nt.nodes.new("CompositorNodeRLayers"); out=nt.nodes.new("CompositorNodeComposite")
-    last=rl.outputs["Image"]
+# [T·V2·bpy5.3.1] Blender 5.x compositor (scene.node_tree / CompositorNodeComposite no longer exist)
+def post(scene, bloom=True, ca=0.003):
+    ng = bpy.data.node_groups.new("Comp", "CompositorNodeTree"); scene.compositing_node_group = ng
+    ng.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    rl = ng.nodes.new("CompositorNodeRLayers"); out = ng.nodes.new("NodeGroupOutput")
+    last = rl.outputs["Image"]
     if bloom:
-        g=nt.nodes.new("CompositorNodeGlare"); g.glare_type="BLOOM"; g.threshold=1.0; g.size=6; g.mix=-0.7+bloom
-        nt.links.new(last,g.inputs[0]); last=g.outputs[0]
-    ld=nt.nodes.new("CompositorNodeLensdist"); ld.inputs["Dispersion"].default_value=ca; ld.inputs["Distort"].default_value=0.0
-    nt.links.new(last,ld.inputs[0]); last=ld.outputs[0]
-    nt.links.new(last,out.inputs[0])
+        g = ng.nodes.new("CompositorNodeGlare")
+        g.inputs["Type"].default_value = "Bloom"; g.inputs["Threshold"].default_value = 0.8; g.inputs["Strength"].default_value = 0.5
+        ng.links.new(last, g.inputs["Image"]); last = g.outputs[0]
+    ld = ng.nodes.new("CompositorNodeLensdist"); ld.inputs["Dispersion"].default_value = ca
+    ng.links.new(last, ld.inputs["Image"]); last = ld.outputs[0]
+    ng.links.new(last, out.inputs[0])
 ```
-Vignette: Ellipse Mask → Blur 150 → Mix Multiply 0.12. Grain: Noise texture via Texture node or add with ffmpeg: `-vf "noise=alls=5:allf=t+u"`. (Compositor API names/versions drift: always test, [M].)
+Vignette: Ellipse Mask, Blur 150, Mix Multiply 0.12. Grain: ffmpeg `-vf "noise=alls=5:allf=t+u"` (untested here). Kuwahara node exists in 5.3.1 with inputs Size/Type/Uniformity/Sharpness/Eccentricity. [T·V2·bpy5.3.1] Pre-5.0 builds: use `scene.node_tree` + `CompositorNodeComposite` (version-guard).
 
 ### Cheap vs premium checklist
 Cheap: default light, default cube bevel 0, pure white bg, constant roughness, linear easing, centered object with nothing around, no DOF/blur, tiny hard shadow, visible noise, 1-frame cut. Premium: shaped light, bevels, micro-variation, gradients, sculpted shadows, overshoot easing, secondary motion, tinted shadows, grain/halation, restrained palette, hold frames.
@@ -1157,7 +1203,7 @@ Scores: Impact (1–5), Effort/Risk (1=easy, 5=hard), Agent-feasibility (H/M/L).
 7. **Comp/post**: compositor or ffmpeg: grain, CA, vignette, grade; encode: `ffmpeg -framerate 30 -i %04d.png -c:v libx264 -crf 14 -pix_fmt yuv420p -movflags +faststart out.mp4` (ProRes 4444 for alpha: `-c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le`).
 8. **Integrate** in Remotion: overlay 2D text/UI; use `<OffthreadVideo>`; keep 3D text as 2D for crispness unless style demands.
 9. **Fall-backs**: if Cycles too slow → EEVEE + stronger post; if asset missing → procedural primitive + displacement + bevel; if sim too slow → AI video B-roll or fake.
-10. **Version-guards**: check `bpy.app.version`; EEVEE id (`BLENDER_EEVEE`/`BLENDER_EEVEE_NEXT`), Principled socket names, compositor node API (5.0 moved to `scene.compositing_node_group`), `Subsurface Weight`, `Thin Film` (4.2+), Kuwahara compositor (4.x). Wrap risky calls in try/except and log.
+10. **Version-guards**: check `bpy.app.version`; EEVEE id (`BLENDER_EEVEE`/`BLENDER_EEVEE_NEXT`), Principled socket names, compositor node API (5.x: `scene.compositing_node_group`, `NodeGroupOutput`, Glare as sockets; layered actions need channelbag for fcurves) [T·V2·bpy5.3.1], `Subsurface Weight`, `Thin Film` (4.2+), Kuwahara compositor (4.x). Wrap risky calls in try/except and log.
 11. **Asset policy**: CC0 sources only (Poly Haven, ambientCG, Quaternius, Kenney, Blender Studio CC-BY with attribution); avoid copyrighted kits unless licensed.
 12. **Never**: render default lights, ship noise, use pure white/black unintentionally, use linear easing for hero moves, make loops that pop, skip bevels, use text from AI images.
 13. **AI usage policy**: AI for plates, textures, HDRIs, concept, upscaling, restyle; keep logos/text/typography and geometry precision in code. For AI video-from-render, use render as first frame + low motion strength; always validate for artifacts/logos.
@@ -1183,14 +1229,14 @@ Kelvin→RGB: use Blackbody node on lights (`Temperature` input) rather than man
 ## 6. SOURCES
 
 Fetched/searched this session (verified):
-- Blender 5.0 release notes — EEVEE: https://developer.blender.org/docs/release_notes/5.0/eevee/ (engine id rename to BLENDER_EEVEE; faster compile) [H]
-- Blender 5.0 — Cycles: https://developer.blender.org/docs/release_notes/5.0/cycles/ ; Rendering: https://developer.blender.org/docs/release_notes/5.0/rendering/ [H]
+- Blender 5.0 release notes — EEVEE: https://developer.blender.org/docs/release_notes/5.0/eevee/ (engine id rename to BLENDER_EEVEE; faster compile) [E4·V2]
+- Blender 5.0 — Cycles: https://developer.blender.org/docs/release_notes/5.0/cycles/ ; Rendering: https://developer.blender.org/docs/release_notes/5.0/rendering/ [E4·V2]
 - CG Cookie, Everything new in Blender 5.0: https://cgcookie.com/posts/everything-new-in-blender-5-0
 - It's FOSS, Blender 5.0 (HDR, ACES): https://itsfoss.com/news/blender-5-0-release/
 - Blender Principled BSDF manual: https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html
 - BlenderArtists, Clay Material Tips: https://blenderartists.org/t/clay-material-tips/1524904
 - FOOH guides: https://www.fooh.com/blog/fooh-guide ; https://www.contentgrip.com/rise-of-fake-ooh-ads/ ; https://www.marketingbrew.com/stories/2023/10/26/why-some-brands-are-embracing-fake-out-of-home ; https://lbbonline.com/news/green-lights-red-flags-and-the-future-of-cgi-ads ; https://digiday.com/marketing/what-maybellines-faux-ooh-ads-say-about-the-future-of-advertising-in-augmented-reality ; https://digitalsynopsis.com/advertising/cgi-ads/
 
-Practitioner knowledge consolidated (not re-fetched this session; verify before relying): Blender Guru, Ducky 3D, Polyfjord, Default Cube, CG Boost, Entagma, Greyscalegorilla tutorials; Poly Haven (https://polyhaven.com), ambientCG (https://ambientcg.com), Quaternius, Kenney, Molecular Nodes (https://github.com/BradyAJohnston/MolecularNodes), Three.js docs (MeshPhysicalMaterial iridescence/transmission/dispersion), drei MeshTransmissionMaterial, studio portfolios (ManvsMachine, Territory Studio, Buck, Mill+, Aardman/Laika, Sony Imageworks Spider-Verse, Fortiche Arcane), Beeple Everydays, Apple Liquid Glass announcement (2025). Items tagged [M]/[L] reflect this.
+Practitioner knowledge consolidated (not re-fetched this session; verify before relying): Blender Guru, Ducky 3D, Polyfjord, Default Cube, CG Boost, Entagma, Greyscalegorilla tutorials; Poly Haven (https://polyhaven.com), ambientCG (https://ambientcg.com), Quaternius, Kenney, Molecular Nodes (https://github.com/BradyAJohnston/MolecularNodes), Three.js docs (MeshPhysicalMaterial iridescence/transmission/dispersion), drei MeshTransmissionMaterial, studio portfolios (ManvsMachine, Territory Studio, Buck, Mill+, Aardman/Laika, Sony Imageworks Spider-Verse, Fortiche Arcane), Beeple Everydays, Apple Liquid Glass announcement (2025). Items tagged [E5·V2]/[K·V2] reflect this.
 
-**Gaps / honest caveats:** only a handful of live searches were run; per-style numeric values are expert defaults, not extracted from specific studio breakdowns; studio-attributed claims (e.g., exact Spider-Verse pipeline) are [M]; 2025–2026 trend claims (Liquid Glass 3D, vendor FOOH counts, AI-hybrid pipelines, Gaussian splats) are [M]/[L]. Follow-up pass recommended: fetch Motionographer/Behance case studies and Blender 5.x compositor API changes before shipping skills.
+**Gaps / honest caveats:** only a handful of live searches were run; per-style numeric values are expert defaults, not extracted from specific studio breakdowns; studio-attributed claims (e.g., exact Spider-Verse pipeline) are [E5·V2]; 2025–2026 trend claims (Liquid Glass 3D, vendor FOOH counts, AI-hybrid pipelines, Gaussian splats) are [E5·V2]/[K·V2]. Follow-up pass recommended: fetch Motionographer/Behance case studies and Blender 5.x compositor API changes before shipping skills.
