@@ -1,0 +1,12 @@
+slug: library-burn
+title_ar: "ما تبقّى"
+title_en: "What Remains"
+format: cinematic 3D short, no dialogue
+duration_s: 32          # 30 s picture + 2 s title card
+aspect: "16:9"
+delivery: [master 1920x1080 H.264 + AAC, -14 LUFS / -1 dBTP; 9:16 reframe 1080x1920]
+method: blender (Cycles, CPU) for every shot; title composited in Chromium (Arabic shaping), never in Blender
+constraints:
+  - 4 CPU cores, no GPU -> no fluid/smoke simulation; fire = shader burn + flame cards + embers + light
+  - every motion is computed (keyframes from Python), deterministic, re-renderable per frame range
+user_ask: "مكتبة مليانة بالكتب، فجأة كل الكتب والأوراق تطير وتحترق. اكتب السيناريو انت. فيديو كامل مع تصدير."

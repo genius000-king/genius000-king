@@ -1,0 +1,4 @@
+
+# library-burn: rendered frames and intermediates stay out of git
+video-studio/projects/*/renders/**/frames/
+video-studio/projects/*/renders/**/*.blend
