@@ -13,6 +13,14 @@ MODELS = {  # id: resolution
 }
 
 
+FONTS = {  # OFL, Google Fonts static TTF (gstatic)
+    "ReadexPro-500.ttf": "https://fonts.gstatic.com/s/readexpro/v27/SLXnc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2KY8TL0kGZN6blTC00Smgg.ttf",
+    "ReadexPro-700.ttf": "https://fonts.gstatic.com/s/readexpro/v27/SLXnc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2KY8TL0kGZN6blTCBkOmgg.ttf",
+    "Alexandria-800.ttf": "https://fonts.gstatic.com/s/alexandria/v6/UMBCrPdDqW66y0Y2usFeQCH18mulUxBvI9p7SabH.ttf",
+    "NotoSansEgyptianHieroglyphs.ttf": "https://fonts.gstatic.com/s/notosansegyptianhieroglyphs/v30/vEF42-tODB8RrNDvZSUmRhcQHzx1s7y_F9-j3qSzEcbEYindSQ.ttf",
+}
+
+
 def get_json(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
         return json.load(r)
@@ -34,6 +42,9 @@ def main():
                 f = files[key]["2k"]["jpg"]
                 fetch(f["url"], f"{ROOT}/tex/{t}/{t}/{t}_{kind}_2k.jpg", f.get("md5"))
         print("tex", t)
+    for name, url in FONTS.items():
+        fetch(url, f"{ROOT}/fonts/{name}")
+    print("fonts", len(FONTS))
     for m, res in MODELS.items():
         g = get_json(f"https://api.polyhaven.com/files/{m}")["gltf"][res]["gltf"]
         fetch(g["url"], f"{ROOT}/models/{m}/{m}.gltf", g.get("md5"))

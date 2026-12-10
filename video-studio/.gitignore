@@ -11,3 +11,4 @@ projects/*/qc/stills/g*.png
 # great-pyramid: CC0 assets are re-fetched by assets/fetch_assets.py
 projects/*/assets/tex/
 projects/*/assets/models/
+projects/*/assets/fonts/
