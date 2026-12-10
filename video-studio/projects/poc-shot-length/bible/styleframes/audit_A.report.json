@@ -1,0 +1,101 @@
+{
+ "frame": "projects/poc-shot-length/bible/styleframes/style_A.png",
+ "contrast": [
+  {
+   "text": "headline paper",
+   "ratio": 16.51,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "قطع amber",
+   "ratio": 9.17,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "subline mute 44px",
+   "ratio": 8.04,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "caption upcoming words",
+   "ratio": 4.78,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "edge code 15px on film base",
+   "ratio": 5.28,
+   "need": 4.5,
+   "pass": true
+  }
+ ],
+ "palette_share_pct": {
+  "bg": 75.4,
+  "base": 19.9,
+  "paper": 1.3,
+  "red": 0.0,
+  "amber": 3.3
+ },
+ "six_three_one": {
+  "got": {
+   "dominant": 75.4,
+   "secondary": 21.2,
+   "accent": 3.3
+  },
+  "target": {
+   "dominant": 60,
+   "secondary": 30,
+   "accent": 10
+  },
+  "deviation": {
+   "dominant": 15.4,
+   "secondary": -8.8,
+   "accent": -6.7
+  },
+  "pass": false
+ },
+ "type_scale": {
+  "sizes": [
+   15,
+   28,
+   44,
+   58,
+   128,
+   230
+  ],
+  "ratio": 1.333,
+  "steps_on_scale": [
+   2.17,
+   1.57,
+   0.96,
+   2.75,
+   2.04
+  ],
+  "max_offgrid": 0.43,
+  "pass": false
+ },
+ "safe_zone": [
+  {
+   "box": "timecode+headline",
+   "y0": 520,
+   "y1": 1040,
+   "pass": true
+  },
+  {
+   "box": "caption",
+   "y0": 1330,
+   "y1": 1420,
+   "pass": true
+  }
+ ],
+ "squint": {
+  "hero_contrast": 134.0,
+  "max_other": 147.0,
+  "hero_rank": 7,
+  "pass": false
+ },
+ "pass": false
+}

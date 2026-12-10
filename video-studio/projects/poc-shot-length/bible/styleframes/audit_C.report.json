@@ -1,0 +1,124 @@
+{
+ "frame": "projects/poc-shot-length/bible/styleframes/style_C.png",
+ "contrast": [
+  {
+   "text": "headline text",
+   "ratio": 16.02,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "قطع playhead yellow",
+   "ratio": 11.0,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "subline mute 40px",
+   "ratio": 4.06,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "app bar mono 24px",
+   "ratio": 4.06,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "ruler labels 18px",
+   "ratio": 4.2,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "text": "caption upcoming words",
+   "ratio": 3.16,
+   "need": 3.0,
+   "pass": true
+  }
+ ],
+ "palette_share_pct": {
+  "bg": 78.0,
+  "panel": 7.5,
+  "text": 1.7,
+  "teal": 5.4,
+  "coral": 5.0,
+  "head": 2.4
+ },
+ "six_three_one": {
+  "got": {
+   "dominant": 85.5,
+   "secondary": 12.1,
+   "accent": 2.4
+  },
+  "target": {
+   "dominant": 60,
+   "secondary": 30,
+   "accent": 10
+  },
+  "deviation": {
+   "dominant": 25.5,
+   "secondary": -17.9,
+   "accent": -7.6
+  },
+  "pass": false
+ },
+ "type_scale": {
+  "sizes": [
+   18,
+   22,
+   24,
+   30,
+   40,
+   58,
+   124,
+   200
+  ],
+  "ratio": 1.333,
+  "steps_on_scale": [
+   0.7,
+   0.3,
+   0.78,
+   1.0,
+   1.29,
+   2.64,
+   1.66
+  ],
+  "max_offgrid": 0.36,
+  "pass": false
+ },
+ "safe_zone": [
+  {
+   "box": "app bar",
+   "y0": 230,
+   "y1": 260,
+   "pass": false
+  },
+  {
+   "box": "headline",
+   "y0": 330,
+   "y1": 780,
+   "pass": true
+  },
+  {
+   "box": "timeline",
+   "y0": 860,
+   "y1": 1280,
+   "pass": false
+  },
+  {
+   "box": "caption",
+   "y0": 1330,
+   "y1": 1420,
+   "pass": true
+  }
+ ],
+ "squint": {
+  "hero_contrast": 131.0,
+  "max_other": 125.0,
+  "hero_rank": 1,
+  "pass": true
+ },
+ "pass": false
+}

@@ -1,0 +1,6 @@
+{"design_width":1080,"palette":{"bg":"#0C0906","base":"#5A2E14","paper":"#F3E9D8","red":"#D63B25","amber":"#E9A23B"},
+ "groups":{"dominant":["bg"],"secondary":["base","paper","red"],"accent":["amber"]},"target":{"dominant":60,"secondary":30,"accent":10},
+ "pairs":[["headline paper","#F3E9D8","#0C0906","large"],["قطع amber","#E9A23B","#0C0906","large"],["subline mute 44px","#B5A28A","#0C0906","large"],
+          ["caption upcoming words","#8a7a66","#0C0906","large"],["edge code 15px on film base","#E9A23B","#5A2E14","body"]],
+ "sizes":[15,28,44,58,128,230],"ratio":1.333,
+ "boxes":[["timecode+headline",440,520,560,520],["caption",150,1330,780,90]],"hero":[640,720,360,250]}

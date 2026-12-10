@@ -1,0 +1,6 @@
+{"design_width":1080,"palette":{"paper":"#F1EBE0","ink":"#15130F","mute":"#6A6257","red":"#E2331F"},
+ "groups":{"dominant":["paper"],"secondary":["ink","mute"],"accent":["red"]},"target":{"dominant":60,"secondary":30,"accent":10},
+ "pairs":[["headline ink","#15130F","#F1EBE0","large"],["قطع red","#E2331F","#F1EBE0","large"],["chart note 30px","#6A6257","#F1EBE0","large"],
+          ["masthead source 24px","#6A6257","#F1EBE0","large"],["caption upcoming words","#9b9284","#F1EBE0","large"],["red value text 40px","#E2331F","#F1EBE0","large"]],
+ "sizes":[24,28,30,40,58,150,210],"ratio":1.333,
+ "boxes":[["masthead",90,240,900,60],["headline",400,360,590,460],["chart",90,890,900,280],["caption",200,1330,680,90]],"hero":[700,560,290,240]}

@@ -1,0 +1,6 @@
+{"design_width":1080,"palette":{"bg":"#121417","panel":"#0E1013","text":"#EDEFF2","teal":"#2BA89A","coral":"#D9654B","head":"#F5C04A"},
+ "groups":{"dominant":["bg","panel"],"secondary":["text","teal","coral"],"accent":["head"]},"target":{"dominant":60,"secondary":30,"accent":10},
+ "pairs":[["headline text","#EDEFF2","#121417","large"],["قطع playhead yellow","#F5C04A","#121417","large"],["subline mute 40px","#6E7782","#121417","large"],
+          ["app bar mono 24px","#6E7782","#121417","large"],["ruler labels 18px","#6E7782","#0E1013","body"],["caption upcoming words","#5d6670","#121417","large"]],
+ "sizes":[18,22,24,30,40,58,124,200],"ratio":1.333,
+ "boxes":[["app bar",40,230,1000,30],["headline",500,330,500,450],["timeline",20,860,1040,420],["caption",200,1330,680,90]],"hero":[560,490,440,240]}

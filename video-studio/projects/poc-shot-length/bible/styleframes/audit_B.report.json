@@ -1,0 +1,120 @@
+{
+ "frame": "projects/poc-shot-length/bible/styleframes/style_B.png",
+ "contrast": [
+  {
+   "text": "headline ink",
+   "ratio": 15.64,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "قطع red",
+   "ratio": 3.74,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "chart note 30px",
+   "ratio": 5.06,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "masthead source 24px",
+   "ratio": 5.06,
+   "need": 3.0,
+   "pass": true
+  },
+  {
+   "text": "caption upcoming words",
+   "ratio": 2.59,
+   "need": 3.0,
+   "pass": false
+  },
+  {
+   "text": "red value text 40px",
+   "ratio": 3.74,
+   "need": 3.0,
+   "pass": true
+  }
+ ],
+ "palette_share_pct": {
+  "paper": 92.8,
+  "ink": 2.6,
+  "mute": 2.4,
+  "red": 2.2
+ },
+ "six_three_one": {
+  "got": {
+   "dominant": 92.8,
+   "secondary": 5.0,
+   "accent": 2.2
+  },
+  "target": {
+   "dominant": 60,
+   "secondary": 30,
+   "accent": 10
+  },
+  "deviation": {
+   "dominant": 32.8,
+   "secondary": -25.0,
+   "accent": -7.8
+  },
+  "pass": false
+ },
+ "type_scale": {
+  "sizes": [
+   24,
+   28,
+   30,
+   40,
+   58,
+   150,
+   210
+  ],
+  "ratio": 1.333,
+  "steps_on_scale": [
+   0.54,
+   0.24,
+   1.0,
+   1.29,
+   3.31,
+   1.17
+  ],
+  "max_offgrid": 0.46,
+  "pass": false
+ },
+ "safe_zone": [
+  {
+   "box": "masthead",
+   "y0": 240,
+   "y1": 300,
+   "pass": false
+  },
+  {
+   "box": "headline",
+   "y0": 360,
+   "y1": 820,
+   "pass": true
+  },
+  {
+   "box": "chart",
+   "y0": 890,
+   "y1": 1170,
+   "pass": true
+  },
+  {
+   "box": "caption",
+   "y0": 1330,
+   "y1": 1420,
+   "pass": true
+  }
+ ],
+ "squint": {
+  "hero_contrast": 84.0,
+  "max_other": 179.0,
+  "hero_rank": 22,
+  "pass": false
+ },
+ "pass": false
+}
