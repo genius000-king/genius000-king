@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استبيان منصة الفيزياء</title>
+<meta name="claude:search" content="استبيان متسلسل سؤالاً سؤالاً لجمع متطلبات منصة تعليمية للفيزياء: الفكرة والجمهور والهوية والصفحات والمحتوى والألعاب والمسابقات والحسابات والتشغيل. رسوم توضيحية متحركة لكل قسم، وفي النهاية مراجعة الإجابات مع نسخ وتنزيل. Step-by-step Arabic requirements questionnaire with animated illustrations.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ ومباشر، بلا كلام زائد.
+   IDEA: ورقة بيضاء، سؤال واحد في كل مرة، والرسم يشرح الخيار.
+   PICTURE: رسوم متجهية بسيطة بالأزرق والأبيض، تتحرك بخفة.
+   COLOUR and TYPE: أبيض مسيطر، نص أسود، أزرق واحد للتمييز. IBM Plex Sans Arabic.
+   LAYOUT: عمود واحد في المنتصف، شريط تقدم رفيع في الأعلى. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6f76;--line:#e6e7ea;--blue:#1f4fd8;--soft:#f3f6ff;--sky:#dbe5ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+.bar{position:fixed;inset:0 0 auto;height:4px;background:var(--line);z-index:2}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.top{max-width:680px;margin:0 auto;padding:22px 20px 0;display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
+main{max-width:680px;margin:0 auto;padding:clamp(20px,5vh,56px) 20px 60px;min-height:80vh}
+.sec{display:inline-block;color:var(--blue);background:var(--soft);font-size:13px;font-weight:600;margin:0 0 14px;padding:3px 12px;border-radius:99px}
+h1{font-size:clamp(23px,4vw,30px);line-height:1.45;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.help{color:var(--mute);margin:0;font-size:15.5px}
+.card{animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+
+/* ---------- الرسم التوضيحي ---------- */
+.stage{margin:20px auto 4px;max-width:300px;background:var(--soft);border-radius:18px;padding:10px 14px}
+.stage svg{display:block;width:100%;height:auto;animation:pop .5s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.bob{animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.blink{animation:blink 2.2s steps(2,end) infinite}
+@keyframes blink{50%{opacity:.2}}
+.spin{transform-origin:120px 70px;animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.swing{transform-origin:120px 22px;animation:swing 2.2s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(-32deg)}50%{transform:rotate(32deg)}}
+.flip{transform-origin:120px 70px;animation:flip 3.2s ease-in-out infinite}
+@keyframes flip{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.25)}}
+.sway{transform-origin:120px 16px;animation:sway 2.4s ease-in-out infinite}
+@keyframes sway{50%{transform:skewY(7deg)}}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow 2.6s ease-in-out infinite alternate}
+@keyframes grow{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.pulse{transform-origin:120px 72px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.slideR{animation:slideR 2.4s ease-in-out infinite}
+.slideL{animation:slideL 2.4s ease-in-out infinite}
+@keyframes slideR{50%{transform:translateX(36px)}}
+@keyframes slideL{50%{transform:translateX(-36px)}}
+.slide{animation:slide 2.4s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(-14px)}}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{fill:#1f4fd8}}
+.dash{stroke-dasharray:6 6;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+.draw{stroke-dasharray:70;stroke-dashoffset:70;animation:draw 2.6s ease-in-out infinite}
+@keyframes draw{0%,15%{stroke-dashoffset:70}60%,100%{stroke-dashoffset:0}}
+.flow{animation:flow 2.4s linear infinite}
+@keyframes flow{to{transform:translateX(-100px)}}
+
+/* ---------- الخيارات والأزرار ---------- */
+.opts{display:grid;gap:10px;margin-top:22px}
+.opt{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;font-weight:500;transition:border-color .15s,background-color .15s}
+.opt:hover{border-color:#b9c6f2}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:block}
+.opt::before{content:'';width:18px;height:18px;border:2px solid #c9ccd2;border-radius:50%;flex:none}
+.multi .opt::before{border-radius:5px}
+.opt:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.opt:has(input:checked)::before{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px #fff}
+.opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.opt small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+input[type=text],textarea{width:100%;margin-top:22px;font:inherit;font-size:17px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:130px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.nav{display:flex;gap:10px;margin-top:28px;align-items:center;flex-wrap:wrap}
+.btn{font:600 16px 'IBM Plex Sans Arabic',sans-serif;min-height:48px;padding:0 24px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.skip{margin-inline-start:auto;background:none;border:0;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.hint{color:var(--mute);font-size:14px;margin-top:10px}
+.gsec{margin-top:30px}
+.list{margin:12px 0 0;padding:0;list-style:none}
+.list li{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:hover b{color:var(--blue)}
+.list b{display:block;font-weight:600;font-size:15.5px}
+.list span{color:var(--mute);white-space:pre-wrap}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><i id="bar"></i></div>
+<div class="top"><span id="pos"></span></div>
+<main><div id="app"></div></main>
+<script>
+{
+const KEY='phys-intake-v3', IDK='لا أعرف';
+const TEACH='المعلّم', NOGAME='لا أريد ألعاباً', NOCH='لا توجد مسابقات', NOPTS='لا نقاط';
+const has=(v,x)=>Array.isArray(v)&&v.includes(x);
+const yes=v=>!!v&&(v===IDK||!/^لا/.test(v));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=o=>Array.isArray(o)?{l:o[0],d:o[1]||'',k:o[2]||''}:{l:o,d:'',k:''};
+
+/* ================= الأسئلة ================= */
+const Q=[
+{s:'الفكرة',id:'pname',t:'ما الاسم المقترح للمنصة؟',ty:'text',sc:'atom',ph:'اكتب الاسم، أو اتركه فارغاً إن لم يكن عندك اسم بعد'},
+{s:'الفكرة',id:'otype',t:'من صاحب المشروع؟',ty:'one',sc:'team',o:[['معلّم مستقل','يبني منصته بنفسه','teacher'],['مدرسة','تقدّمها لطلابها','school'],['مركز أو معهد تعليمي','دورات وتحضير','center'],['شركة ناشئة','هدفها تجاري','company'],['فريق طلابي أو مبادرة','عمل تعليمي أو تطوعي','team']]},
+{s:'الفكرة',id:'goal',t:'ما الهدف الأول الذي تريد أن تحققه المنصة؟',ty:'one',sc:'atom',o:[['فهم الفيزياء من الداخل','الشرح بالتجربة والمحاكاة، لا الحفظ','atom'],['التحضير لاختبار التحصيلي','تدريب وقياس مستمر للتقدّم','target'],['بناء مجتمع فيزيائي','نقاش ومسابقات بين الطلاب','team'],['مشروع تجاري مربح','اشتراكات أو مدفوعات','coins']]},
+{s:'الفكرة',id:'idea',t:'اشرح فكرة المنصة في جملتين',ty:'area',sc:'book',h:'لمن هي؟ وماذا تقدّم لهم تحديداً؟'},
+{s:'الفكرة',id:'pain',t:'ما المشكلة التي تحلّها المنصة؟',ty:'many',sc:'ques',o:['الطلاب يحفظون القوانين بلا فهم','صعوبة تخيّل الظواهر الفيزيائية','ضعف الاستعداد لاختبار التحصيلي','قلّة المحتوى العربي الجيد','المعلّم يحتاج أدوات عرض في الحصة','الطالب لا يعرف نقاط ضعفه']},
+{s:'الفكرة',id:'refs',t:'هل توجد منصات أو تصاميم تعجبك؟',ty:'area',sc:'globe',h:'اكتب اسمها أو رابطها، واذكر ما أعجبك فيها بالتحديد.'},
+
+{s:'الجمهور',id:'audience',t:'من الفئة المستهدفة؟',ty:'many',sc:'people',o:['طلاب المتوسط','الأول ثانوي','الثاني ثانوي','الثالث ثانوي','الجامعة','التحصيلي والقدرات','المهتمّون عموماً']},
+{s:'الجمهور',id:'roles',t:'من سيستخدم المنصة؟',ty:'many',sc:'people',o:['الطالب',TEACH,'وليّ الأمر','إدارة المدرسة']},
+{s:'الجمهور',id:'reach',t:'ما نطاق الوصول الذي تستهدفه؟',ty:'one',sc:'city',o:[['طلاب مدرسة واحدة','','school'],['طلاب مدينة أو منطقة','','city'],['طلاب من أنحاء المملكة','','city'],['الخليج والعالم العربي','','globe']]},
+{s:'الجمهور',id:'size',t:'كم طالباً تتوقّع في السنة الأولى؟',ty:'one',sc:'chart',o:['أقل من 100','من 100 إلى 1,000','من 1,000 إلى 10,000','أكثر من 10,000']},
+{s:'الجمهور',id:'peak',t:'هل يدخل الطلاب في الوقت نفسه؟',ty:'one',sc:'clock',h:'يحدّد هذا حجم البنية التقنية المطلوبة.',o:['متفرّقون طوال اليوم','فصل كامل في وقت واحد','أعداد كبيرة ليالي الاختبارات']},
+{s:'الجمهور',id:'device',t:'على أي جهاز سيستخدم الطالب المنصة غالباً؟',ty:'one',sc:'both',o:[['الجوال','','phone'],['الكمبيوتر','','laptop'],['الاثنين','','both'],['أجهزة المدرسة','لوحية أو سبورة ذكية','board']]},
+{s:'الجمهور',id:'minors',t:'أعمار الطلاب غالباً؟',ty:'one',sc:'shield',h:'يحدّد ما نجمعه من بيانات ونوع الحماية المطلوبة.',o:[['أغلبهم أقل من 18 سنة','حماية أعلى للبيانات','shield'],['أغلبهم 18 فأكثر','','people'],['مختلط','','people']]},
+
+{s:'الهوية البصرية',id:'brand',t:'هل لديك هوية بصرية؟',ty:'one',sc:'palette',h:'الهوية البصرية: الشعار والألوان والخطوط.',o:['نعم، كاملة','شعار فقط','لا يوجد، أحتاج تصميمها']},
+{s:'الهوية البصرية',id:'style',t:'أي طابع تفضّل لشكل المنصة؟',ty:'one',sc:'palette',o:[['أبيض ونظيف','مساحات واسعة وأزرق واحد','palette'],['داكن','مناسب للتركيز الليلي','palette'],['ملوّن ومرح','ألوان متعددة وحركة أكثر','star'],['رسمي وأكاديمي','خطوط هادئة وحدود واضحة','book']]},
+{s:'الهوية البصرية',id:'colors',t:'هل عندك ألوان مفضّلة؟',ty:'text',sc:'palette',ph:'مثال: أزرق وأبيض — أو اتركه فارغاً'},
+{s:'الهوية البصرية',id:'lang',t:'ما لغة المنصة؟',ty:'one',sc:'globe',o:['عربي فقط','عربي مع المصطلحات الإنجليزية','عربي وإنجليزي كاملاً']},
+
+{s:'الصفحات والواجهة',id:'pages',t:'ما الصفحات والأقسام التي تريد وجودها؟',ty:'many',sc:'layout',o:['الصفحة الرئيسية','الدروس والشروحات','المحاكاة والتجارب','الألعاب','المسابقات والتحديات','لوحة الترتيب','الملف الشخصي','لوحة التحكم','تواصل ودعم']},
+{s:'الصفحات والواجهة',id:'home',t:'كيف تتخيل الصفحة الرئيسية؟',h:'أول شاشة يراها الطالب عند الدخول.',ty:'one',sc:'layout',o:[['بطل ترحيبي وزر "ابدأ"','صورة كبيرة وفكرة واحدة واضحة','layout'],['مسارات الدراسة كبطاقات','الميكانيكا، الكهرباء، الموجات...','cards'],['لوحة تقدّم شخصية','بعد الدخول: أين توقفت؟','chart'],['المحاكاة أولاً','تجربة تتحرّك مباشرة أمام الزائر','projectile']]},
+
+{s:'المحتوى',id:'lessonView',t:'كيف تريد عرض الشروحات والدروس؟',ty:'one',sc:'book',o:[['صفحة مقسّمة إلى فصول قصيرة','يتقدّم الطالب خطوة خطوة','steps'],['شرح تفاعلي مدمج','نص يتفاعل معه الرسم','book'],['فيديو يتبعه ملخص','','video'],['بطاقات قابلة للتصفح','مراجعة سريعة قبل الاختبار','cards']]},
+{s:'المحتوى',id:'lessonParts',t:'ما العناصر التي تريدها داخل صفحة كل شرح؟',ty:'many',sc:'doc',o:['ملخص القانون','شرح كل رمز ووحدته','حاسبة تعوّض الأرقام','اشتقاق القانون','أمثلة من الحياة','أخطاء شائعة','أسئلة قصيرة بعد الشرح','مثال محلول خطوة بخطوة']},
+{s:'المحتوى',id:'units',t:'ما الوحدات التي تغطّيها المنصة؟',ty:'many',sc:'atom',o:['الحركة والقياس','القوى وقوانين نيوتن','الشغل والطاقة','الزخم والتصادمات','الحركة الدائرية والجاذبية','الموائع والضغط','الحرارة','الموجات والصوت','الضوء والبصريات','الكهرباء الساكنة','التيار والدوائر','المغناطيسية','الفيزياء الحديثة','الفلك']},
+{s:'المحتوى',id:'ctypes',t:'ما أنواع المحتوى الأخرى التي تريدها؟',ty:'many',sc:'book',o:[['شروحات مكتوبة','','book'],['فيديوهات','','video'],['ملخصات القوانين','','doc'],['مسائل محلولة','','doc'],['اختبارات قصيرة تُصحَّح تلقائياً','','steps'],['بنك أسئلة','','ques'],['أوراق عمل للطباعة','','doc']]},
+{s:'المحتوى',id:'ready',t:'هل المحتوى جاهز؟',ty:'one',sc:'doc',o:['جاهز','جاهز جزئياً','غير موجود']},
+{s:'المحتوى',id:'author',t:'من سيكتب المحتوى؟',ty:'one',sc:'people',o:['أنا','فريق معلّمين','أحتاج من يكتبه']},
+
+{s:'التفاعل',id:'interactive',t:'ما مستوى الرسوم والتفاعل المطلوب؟',ty:'one',sc:'wave',o:[['صور ورسوم ثابتة','الطالب يشاهد ويقرأ','doc'],['رسوم متحركة بسيطة','تتحرك عند الشرح فقط','wave'],['محاكاة تفاعلية ثنائية الأبعاد','يغيّر الطالب الأرقام ويرى النتيجة','projectile'],['مختبر ثلاثي الأبعاد','يجرّب داخل مشهد ثلاثي الأبعاد','cube']]},
+{s:'التفاعل',id:'sims',t:'أي التجارب التفاعلية تريد؟',ty:'many',sc:'projectile',o:[['المقذوفات','','projectile'],['البندول','','pendulum'],['النابض','','spring'],['المستوى المائل والاحتكاك','','ramp'],['التصادمات','','collision'],['الدوائر الكهربائية','','circuit'],['المجال المغناطيسي','','magnet'],['الموجات والتداخل','','wave'],['العدسات والمرايا','','lens'],['المدارات والجاذبية','','orbit'],['الطفو','','float'],['تجربة شقّي يونغ','','wave']]},
+{s:'التفاعل',id:'ai',t:'هل تريد مساعداً ذكياً يجيب عن أسئلة الطالب؟',ty:'one',sc:'chat',o:['نعم، من البداية','لاحقاً','لا']},
+{s:'التفاعل',id:'tools',t:'ما الأدوات التي يحتاجها المعلّم؟',ty:'many',sc:'board',when:a=>has(a.roles,TEACH),o:['عرض على السبورة','إنشاء واجبات','تصحيح تلقائي','تقارير الفصل','إنشاء اختبارات']},
+
+{s:'الألعاب والتحفيز',id:'games',t:'ما أنواع الألعاب التي تريد توفيرها؟',ty:'many',sc:'cards',none:NOGAME,o:[['ربط القانون بالرسم','ألغاز تُركَّب خطوة بخطوة','cards'],['سحب وإفلات للرموز والوحدات','','cards'],['اختيار سريع بالوقت','','clock'],['إصابة الهدف بالمحاكاة','تحدٍّ يعتمد على تعديل الأرقام','projectile'],['أسئلة جماعية مباشرة','الفصل كله يجيب معاً','team'],[NOGAME,'','empty']]},
+{s:'الألعاب والتحفيز',id:'challenges',t:'كيف تتصوّر نظام المسابقات والتحديات؟',ty:'one',sc:'trophy',o:[['تحدٍّ يومي','مسألة أو سؤال كل يوم','clock'],['مسابقات أسبوعية بجوائز','تنافس مفتوح بين الطلاب','trophy'],['تحدٍّ بين فصول أو مدارس','مواجهات جماعية','team'],[NOCH,'','empty']]},
+{s:'الألعاب والتحفيز',id:'points',t:'هل تريد نظام نقاط ومستويات؟',ty:'one',sc:'stairs',o:[['نقاط ومستويات','تُفتح تدريجياً مع التقدّم','stairs'],['نقاط فقط','بلا مستويات','star'],[NOPTS,'','empty']]},
+{s:'الألعاب والتحفيز',id:'leaderboard',t:'هل تريد لوحة ترتيب للمتنافسين؟',ty:'one',sc:'trophy',when:a=>yes(a.points)||yes(a.challenges),o:[['عامة لكل المستخدمين','أعلى الطلاب على مستوى المنصة','globe'],['داخل الفصل أو المدرسة فقط','أكثر خصوصية للطلاب','school'],['لا لوحة ترتيب','','empty']]},
+{s:'الألعاب والتحفيز',id:'badges',t:'هل تريد نظام إنجازات وشارات للمستخدمين؟',ty:'one',sc:'badge',when:a=>yes(a.points),o:[['نعم، شارات وإنجازات','','badge'],['لاحقاً','','clock'],['لا','','empty']]},
+
+{s:'الحسابات',id:'profile',t:'هل يمتلك كل مستخدم ملفاً شخصياً؟',ty:'one',sc:'people',o:[['ملف يعرض التقدّم والشارات','','badge'],['ملف مبسط بالاسم فقط','','people'],['بلا حسابات','الاستخدام مفتوح بلا تسجيل','empty']]},
+{s:'الحسابات',id:'login',t:'كيف يدخل المستخدم إلى حسابه؟',ty:'one',sc:'shield',when:a=>yes(a.profile),o:['البريد وكلمة المرور','رقم الجوال','حساب جوجل أو آبل','حسابات تنشئها المدرسة']},
+{s:'الحسابات',id:'track',t:'ماذا يرى الطالب عن تقدّمه؟',ty:'many',sc:'chart',none:'لا شيء',when:a=>yes(a.profile),o:['نسبة الإنجاز','الدرجات','نقاط الضعف','شهادات إتمام','تقرير لوليّ الأمر','لا شيء']},
+{s:'الحسابات',id:'comm',t:'هل تريد تواصلاً داخل المنصة؟',ty:'many',sc:'chat',none:'لا',o:['تعليقات على الدروس','أسئلة وأجوبة','بث مباشر','لا']},
+{s:'الحسابات',id:'app',t:'موقع أم تطبيق؟',ty:'one',sc:'phone',o:[['موقع','يُفتح من المتصفح','laptop'],['موقع يُثبَّت كتطبيق','أيقونة على الجوال بدون متجر','phone'],['تطبيق في المتاجر','App Store و Google Play','phone']]},
+
+{s:'التشغيل',id:'admin',t:'ما مستوى لوحة التحكم التي تحتاجها؟',h:'لإدارة المحتوى والمستخدمين والتقارير.',ty:'one',sc:'chart',o:[['لوحة كاملة','المحتوى والمستخدمين والتقارير','chart'],['إدارة المحتوى فقط','إضافة الدروس والأسئلة بلا إدارة حسابات','doc'],['لا حاجة لها','ملفات تُحدَّث يدوياً','empty']]},
+{s:'التشغيل',id:'model',t:'هل المنصة مجانية أم مدفوعة للطلاب؟',ty:'one',sc:'coins',o:['مجانية','جزء مجاني وجزء مدفوع','مدفوعة','تدفعها المدرسة أو الجهة']},
+{s:'التشغيل',id:'pay',t:'ما طرق الدفع التي تحتاجها؟',ty:'many',sc:'coins',when:a=>!!a.model&&a.model!=='مجانية'&&a.model!==IDK,o:['مدى','Apple Pay','STC Pay','فيزا وماستركارد','تابي أو تمارا','تحويل بنكي']},
+{s:'التشغيل',id:'budget',t:'ما مستوى الإنفاق المتاح للمشروع؟',h:'ليس المطلوب رقماً، بل حجم استعدادك للإنفاق.',ty:'one',sc:'coins',o:[['محدود جداً','أعتمد على أدوات مجانية وجهدي','coins'],['متوسط','أدفع مقابل الأساسيات فقط','coins'],['مرن','أستثمر في الجودة والاستمرار','coins'],['لم أحدد بعد','نحتاج تقديراً للتكلفة لاحقاً','clock']]},
+{s:'التشغيل',id:'host',t:'أي نسخة تشغيل تناسبك؟',ty:'one',sc:'server',o:[['النسخة المجانية','مناسبة للبداية وعدد محدود من الطلاب','server'],['النسخة المدفوعة','تتحمّل عدداً كبيراً في وقت واحد، برسوم شهرية','chart']]},
+{s:'التشغيل',id:'domain',t:'هل عندك دومين (عنوان المنصة على الإنترنت)؟',ty:'one',sc:'globe',o:[['نعم، عندي دومين','','globe'],['لا، أحتاج اقتراحاً وشراءه','','globe']]},
+{s:'التشغيل',id:'when',t:'متى تريد الإطلاق؟',ty:'one',sc:'clock',o:['خلال شهر','خلال 2 – 3 أشهر','بداية الفصل القادم','لا يوجد موعد']},
+{s:'التشغيل',id:'run',t:'من سيدير المنصة بعد الإطلاق؟',ty:'one',sc:'people',o:['أنا','فريقي','أحتاج من يديرها ويصونها']},
+
+{s:'الختام',id:'prio',t:'ما أهم ثلاثة أشياء عندك؟',ty:'many',max:3,sc:'target',o:['سرعة الإطلاق','جمال التصميم','قوة التفاعل','انخفاض التكلفة','تحمّل عدد كبير','سهولة الإدارة','حماية البيانات','جودة المحتوى']},
+{s:'الختام',id:'win',t:'كيف تعرف بعد سنة أن المنصة نجحت؟',ty:'area',sc:'trophy',ph:'مثال: عدد الطلاب النشطين، تحسّن درجات الاختبار، عدد الدروس المكتملة...'},
+{s:'الختام',id:'future',t:'هل تخطط لتوسيع المنصة لاحقاً بخصائص جديدة؟',ty:'area',sc:'layout',ph:'اذكر الخصائص إن وجدت، أو اتركه فارغاً'},
+{s:'الختام',id:'notes',t:'ملاحظات إضافية',ty:'area',sc:'doc',ph:'أي شيء لم نسأل عنه ترى أنه مهم'}
+];
+
+/* ================= الرسوم التوضيحية ================= */
+const B='#1f4fd8', L='#dbe5ff', MID='#8fa6ee', M='#c9ccd2', D='#111';
+const GR=`<line x1="18" y1="124" x2="222" y2="124" stroke="${M}" stroke-width="2" stroke-linecap="round"/>`;
+const S=(b,g=1)=>`<svg viewBox="0 0 240 140" aria-hidden="true" focusable="false">${b}${g?GR:''}</svg>`;
+const PER=(x,c,d=0)=>`<g class="bob" style="animation-delay:${d}s"><circle cx="${x}" cy="90" r="12" fill="${c}"/><path d="M${x-18} 124a18 18 0 0 1 36 0z" fill="${c}"/></g>`;
+const PHONE=`<rect x="88" y="16" width="64" height="108" rx="12" fill="#fff" stroke="${B}" stroke-width="3"/><rect x="98" y="30" width="44" height="78" rx="3" fill="${L}"/><rect x="104" y="40" width="32" height="8" rx="3" fill="${B}" class="blink"/><rect x="104" y="56" width="22" height="6" rx="3" fill="${MID}"/><rect x="104" y="68" width="30" height="6" rx="3" fill="${MID}"/><circle cx="120" cy="116" r="4" fill="${B}"/>`;
+const LAPTOP=`<rect x="56" y="30" width="128" height="80" rx="8" fill="#fff" stroke="${B}" stroke-width="3"/><rect x="66" y="40" width="108" height="60" rx="3" fill="${L}"/><rect x="80" y="62" width="22" height="28" fill="${B}" class="grow"/><rect x="110" y="50" width="22" height="40" fill="${MID}" class="grow" style="animation-delay:-1s"/><rect x="140" y="56" width="22" height="34" fill="${B}" class="grow" style="animation-delay:-.5s"/><path d="M40 112h160l-8 10H48z" fill="${B}"/>`;
+const BOARD=`<rect x="34" y="18" width="172" height="94" rx="8" fill="#fff" stroke="${B}" stroke-width="3"/><rect x="52" y="60" width="22" height="40" fill="${B}" class="grow"/><rect x="84" y="46" width="22" height="54" fill="${MID}" class="grow" style="animation-delay:-1s"/><rect x="116" y="70" width="22" height="30" fill="${B}" class="grow" style="animation-delay:-.6s"/><path d="M152 40l20 22" stroke="${D}" stroke-width="3" stroke-linecap="round" class="dash"/><line x1="120" y1="112" x2="120" y2="124" stroke="${D}" stroke-width="3"/>`;
+const CITY=[[24,64,44,60,L],[72,36,46,88,B],[122,72,40,52,MID],[166,50,50,74,L]].map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`+[0,1,2].map(i=>`<rect x="${x+8}" y="${y+10+i*18}" width="${w-16}" height="6" fill="#fff" class="blink" style="animation-delay:${-i*.5}s"/>`).join('')).join('');
+
+const SC={
+school:()=>S(`<path d="M58 124V74h124v50z" fill="#fff" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><path d="M44 76L120 36l76 40" fill="none" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><rect x="104" y="96" width="32" height="28" fill="${B}"/><rect x="72" y="88" width="16" height="16" fill="${L}" class="blink"/><rect x="152" y="88" width="16" height="16" fill="${L}" class="blink" style="animation-delay:-1s"/><line x1="120" y1="36" x2="120" y2="14" stroke="${D}" stroke-width="2"/><path d="M120 14h26l-7 6 7 6h-26z" fill="${B}" class="sway"/>`),
+teacher:()=>S(`<rect x="50" y="26" width="128" height="78" rx="6" fill="#fff" stroke="${B}" stroke-width="3"/><text x="114" y="72" text-anchor="middle" font-size="22" font-weight="700" fill="${B}">F=ma</text><line x1="90" y1="104" x2="84" y2="124" stroke="${D}" stroke-width="3"/><line x1="138" y1="104" x2="144" y2="124" stroke="${D}" stroke-width="3"/><g class="bob"><circle cx="196" cy="80" r="12" fill="${MID}"/><path d="M176 124a20 20 0 0 1 40 0z" fill="${B}"/><line x1="180" y1="98" x2="152" y2="84" stroke="${B}" stroke-width="5" stroke-linecap="round"/></g>`),
+center:()=>S(`<path d="M46 124V84h148v40z" fill="#fff" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><path d="M66 84a54 54 0 0 1 108 0z" fill="${L}" stroke="${B}" stroke-width="3"/><circle cx="120" cy="50" r="5" fill="${B}" class="blink"/>${[64,92,140,168].map(x=>`<rect x="${x}" y="92" width="8" height="32" fill="${B}"/>`).join('')}<rect x="40" y="120" width="160" height="6" rx="3" fill="${B}"/>`,0),
+company:()=>S(`<rect x="34" y="70" width="48" height="54" fill="${L}"/><rect x="156" y="58" width="36" height="66" fill="${MID}"/><rect x="84" y="26" width="66" height="98" fill="#fff" stroke="${B}" stroke-width="3"/>${[0,1,2,3].map(r=>[94,110,126].map((x,c)=>`<rect x="${x}" y="${36+r*20}" width="10" height="10" fill="${B}" class="blink" style="animation-delay:${-((r+c)%3)*.5}s"/>`).join('')).join('')}<rect x="108" y="102" width="18" height="22" fill="${B}"/>`),
+team:()=>S(PER(60,MID)+PER(100,B,-.4)+PER(140,B,-.8)+PER(180,MID,-1.2),1),
+people:()=>S(PER(70,MID)+PER(120,B,-.5)+PER(170,MID,-1),1),
+city:()=>S(CITY,1),
+globe:()=>S(`<circle cx="120" cy="70" r="46" fill="#fff" stroke="${B}" stroke-width="3"/><ellipse cx="120" cy="70" rx="22" ry="46" fill="none" stroke="${B}" stroke-width="2" class="flip"/><line x1="74" y1="70" x2="166" y2="70" stroke="${B}" stroke-width="2"/><path d="M82 50h76M82 90h76" stroke="${M}" stroke-width="2"/>`,0),
+phone:()=>S(`<g class="bob">${PHONE}</g>`,0),
+laptop:()=>S(`<g class="bob">${LAPTOP}</g>`,0),
+board:()=>S(`<g class="bob">${BOARD}</g>`,0),
+both:()=>S(`<g transform="translate(20 22) scale(.7)">${PHONE}</g><g transform="translate(90 22) scale(.7)">${LAPTOP}</g>`,0),
+video:()=>S(`<g class="bob">${LAPTOP}<path d="M112 56l20 13-20 13z" fill="${B}"/></g>`,0),
+clock:()=>S(`<circle cx="120" cy="70" r="46" fill="#fff" stroke="${B}" stroke-width="3"/>${[0,1,2,3].map(i=>`<line x1="120" y1="30" x2="120" y2="37" stroke="${M}" stroke-width="3" transform="rotate(${i*90} 120 70)"/>`).join('')}<g class="spin" style="animation-duration:24s"><line x1="120" y1="70" x2="120" y2="44" stroke="${D}" stroke-width="3" stroke-linecap="round"/></g><g class="spin" style="animation-duration:4s"><line x1="120" y1="70" x2="148" y2="70" stroke="${B}" stroke-width="3" stroke-linecap="round"/></g><circle cx="120" cy="70" r="4" fill="${B}"/>`,0),
+trophy:()=>S(`<path d="M92 36h56v28a28 28 0 0 1-56 0z" fill="${B}"/><path d="M92 46H78a12 12 0 0 0 14 24M148 46h14a12 12 0 0 1-14 24" fill="none" stroke="${B}" stroke-width="4"/><rect x="112" y="92" width="16" height="16" fill="${B}"/><rect x="90" y="106" width="60" height="12" rx="3" fill="${B}"/><path d="M104 44v14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><circle cx="66" cy="30" r="3" fill="${B}" class="blink"/><circle cx="176" cy="26" r="4" fill="${MID}" class="blink" style="animation-delay:-1s"/><circle cx="186" cy="60" r="2.5" fill="${B}" class="blink" style="animation-delay:-.5s"/>`),
+badge:()=>S(`<g class="bob"><path d="M96 92L86 126l16-8 10 10 10-22z" fill="${L}"/><path d="M144 92l10 34-16-8-10 10-10-22z" fill="${L}"/><circle cx="120" cy="66" r="36" fill="${B}"/><circle cx="120" cy="66" r="24" fill="#fff"/><polygon points="120,52 126,64 139,65 129,73 132,86 120,79 108,86 111,73 101,65 114,64" fill="${B}"/></g>`,0),
+shield:()=>S(`<path d="M120 20l48 16v36c0 28-20 46-48 54-28-8-48-26-48-54V36z" fill="#fff" stroke="${B}" stroke-width="4" stroke-linejoin="round"/><path d="M98 70l16 16 30-32" fill="none" stroke="${B}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="draw"/>`),
+star:()=>S(`<polygon class="pulse" points="120,20 132.9,54.2 169.5,55.9 140.9,78.8 150.6,114.1 120,94 89.4,114.1 99.1,78.8 70.5,55.9 107.1,54.2" fill="${B}" stroke="${B}" stroke-width="4" stroke-linejoin="round"/>`),
+stairs:()=>S(`${[0,1,2,3].map(i=>`<rect x="${50+i*36}" y="${124-(i+1)*20}" width="36" height="${(i+1)*20}" fill="${i<3?L:B}"/>`).join('')}<circle cx="176" cy="34" r="6" fill="${B}" class="bob"/>`),
+palette:()=>S(`<circle cx="92" cy="72" r="26" fill="${B}" class="bob"/><circle cx="130" cy="62" r="26" fill="${MID}" class="bob" style="animation-delay:-.6s"/><circle cx="162" cy="86" r="20" fill="${D}" class="bob" style="animation-delay:-1.2s"/>`),
+layout:()=>S(`<rect x="28" y="20" width="184" height="104" rx="8" fill="#fff" stroke="${B}" stroke-width="3"/><rect x="28" y="20" width="184" height="18" rx="8" fill="${B}"/><rect x="42" y="50" width="70" height="66" rx="4" fill="${L}" class="grow"/><rect x="122" y="50" width="78" height="28" rx="4" fill="${L}" class="grow" style="animation-delay:-1s"/><rect x="122" y="86" width="78" height="30" rx="4" fill="${B}" class="grow" style="animation-delay:-.5s"/>`,0),
+cards:()=>S([[34,B],[88,MID],[142,D]].map(([x,c],i)=>`<g class="bob" style="animation-delay:${-i*.4}s"><rect x="${x}" y="40" width="52" height="66" rx="8" fill="${c}"/><rect x="${x+9}" y="54" width="34" height="6" rx="3" fill="#fff"/><rect x="${x+9}" y="68" width="24" height="6" rx="3" fill="#fff"/></g>`).join(''),0),
+chart:()=>S(`<line x1="36" y1="120" x2="212" y2="120" stroke="${M}" stroke-width="2"/>${[[52,50],[86,78],[120,40],[154,66],[188,92]].map(([x,h],i)=>`<rect x="${x}" y="${120-h}" width="24" height="${h}" rx="3" fill="${i%2?MID:B}" class="grow" style="animation-delay:${-i*.4}s"/>`).join('')}`,0),
+chat:()=>S(`<g class="bob"><rect x="46" y="30" width="104" height="36" rx="12" fill="${L}"/><path d="M64 66l-6 10 14-10z" fill="${L}"/><circle cx="72" cy="48" r="4" fill="${B}" class="blink"/><circle cx="96" cy="48" r="4" fill="${B}" class="blink" style="animation-delay:-.5s"/><circle cx="120" cy="48" r="4" fill="${B}" class="blink" style="animation-delay:-1s"/></g><g class="bob" style="animation-delay:-1.2s"><rect x="90" y="84" width="104" height="30" rx="12" fill="${B}"/><path d="M168 114l6 10-14-10z" fill="${B}"/></g>`,0),
+doc:()=>S(`<rect x="62" y="16" width="116" height="106" rx="8" fill="#fff" stroke="${B}" stroke-width="3"/><line x1="82" y1="36" x2="158" y2="36" stroke="${M}" stroke-width="4" stroke-linecap="round"/><line x1="82" y1="50" x2="138" y2="50" stroke="${M}" stroke-width="4" stroke-linecap="round"/><text x="120" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="${B}">F = m·a</text><path d="M86 98h68" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round" class="draw"/>`,0),
+book:()=>S(`<path d="M120 42C98 30 68 30 40 38v70c28-8 58-8 80 4z" fill="#fff" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><path d="M120 42c22-12 52-12 80-4v70c-28-8-58-8-80 4z" fill="${L}" stroke="${B}" stroke-width="3" stroke-linejoin="round"/>${[0,1,2].map(i=>`<line x1="56" y1="${58+i*14}" x2="100" y2="${58+i*14}" stroke="${M}" stroke-width="3" stroke-linecap="round"/><line x1="140" y1="${58+i*14}" x2="184" y2="${58+i*14}" stroke="${M}" stroke-width="3" stroke-linecap="round"/>`).join('')}`,0),
+steps:()=>S([0,1,2].map(i=>`<circle cx="48" cy="${44+i*34}" r="11" fill="${i<2?L:B}" stroke="${B}" stroke-width="2"/><rect x="72" y="${36+i*34}" width="${130-i*10}" height="16" rx="8" fill="${i<2?L:B}" class="grow" style="animation-delay:${-i*.4}s"/>`).join(''),0),
+ques:()=>S(`<circle cx="120" cy="70" r="44" fill="${L}"/><text x="120" y="92" text-anchor="middle" font-size="60" font-weight="700" fill="${B}" class="bob">?</text>`,0),
+wave:()=>S(`<g class="flow"><path d="M-20 80Q5 40 30 80T80 80T130 80T180 80T230 80T280 80T330 80" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/></g>`,0),
+cube:()=>S(`<g class="flip"><polygon points="90,50 150,50 150,110 90,110" fill="${B}"/><polygon points="90,50 120,36 180,36 150,50" fill="#fff" stroke="${B}" stroke-width="2" stroke-linejoin="round"/><polygon points="150,50 180,36 180,96 150,110" fill="${MID}"/></g>`,0),
+pendulum:()=>S(`<rect x="88" y="12" width="64" height="8" rx="3" fill="${D}"/><g class="swing"><line x1="120" y1="20" x2="120" y2="100" stroke="${D}" stroke-width="2"/><circle cx="120" cy="110" r="12" fill="${B}"/></g>`),
+spring:()=>S(`<rect x="22" y="44" width="10" height="72" fill="${D}"/><path d="M32 80l8-14 8 28 8-28 8 28 8-28 8 28 8-28 8 28H100" fill="none" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><rect x="100" y="56" width="40" height="44" rx="4" fill="${B}" class="slide"/>`),
+ramp:()=>S(`<polygon points="30,118 200,118 200,40" fill="${L}" stroke="${B}" stroke-width="3" stroke-linejoin="round"/><g><rect x="-10" y="-10" width="20" height="20" rx="3" fill="${B}"/><animateMotion dur="3s" repeatCount="indefinite" rotate="auto" path="M40 104L185 38"/></g>`,0),
+collision:()=>S(`<rect class="slideR" x="46" y="70" width="36" height="36" rx="4" fill="${B}"/><rect class="slideL" x="158" y="70" width="36" height="36" rx="4" fill="${D}"/><path d="M120 40v70" stroke="${M}" stroke-width="2" stroke-dasharray="4 5"/>`),
+circuit:()=>S(`<path d="M50 50H190V100H50Z" fill="none" stroke="${D}" stroke-width="3"/><path d="M50 50H190V100H50Z" fill="none" stroke="${B}" stroke-width="3" class="dash"/><rect x="106" y="42" width="28" height="16" fill="#fff"/><line x1="112" y1="46" x2="112" y2="54" stroke="${D}" stroke-width="3"/><line x1="122" y1="44" x2="122" y2="56" stroke="${D}" stroke-width="3"/><line x1="128" y1="46" x2="128" y2="54" stroke="${D}" stroke-width="3"/><circle cx="190" cy="75" r="14" fill="${L}" stroke="${B}" stroke-width="3" class="glow"/>`,0),
+magnet:()=>S(`<path d="M80 40V92a40 40 0 0 0 80 0V40" fill="none" stroke="${D}" stroke-width="14"/><rect x="72" y="30" width="16" height="22" fill="${B}"/><rect x="152" y="30" width="16" height="22" fill="${MID}"/><path d="M66 22C30 60 30 100 66 134" fill="none" stroke="${B}" stroke-width="2" class="dash"/><path d="M174 22C210 60 210 100 174 134" fill="none" stroke="${B}" stroke-width="2" class="dash"/>`,0),
+lens:()=>S(`<line x1="20" y1="70" x2="220" y2="70" stroke="${M}" stroke-width="2" stroke-dasharray="4 5"/><path d="M116 30Q142 70 116 110Q90 70 116 30z" fill="${L}" stroke="${B}" stroke-width="3"/><path d="M26 40L116 50L186 70" fill="none" stroke="${B}" stroke-width="2.5" class="dash"/><path d="M26 100L116 90L186 70" fill="none" stroke="${B}" stroke-width="2.5" class="dash"/><circle cx="186" cy="70" r="4" fill="${D}"/>`,0),
+orbit:()=>S(`<ellipse cx="120" cy="70" rx="80" ry="36" fill="none" stroke="${M}" stroke-width="2" stroke-dasharray="4 5"/><circle cx="120" cy="70" r="14" fill="${B}"/><circle r="6" fill="${D}"><animateMotion dur="6s" repeatCount="indefinite" path="M200 70A80 36 0 1 1 40 70A80 36 0 1 1 200 70"/></circle>`,0),
+float:()=>S(`<rect x="96" y="46" width="48" height="34" rx="4" fill="${B}" class="bob"/><path d="M0 94q15-8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V128H0z" fill="${L}"/>`,0),
+atom:()=>S(`<circle cx="120" cy="70" r="9" fill="${B}"/><g class="spin" style="animation-duration:8s"><ellipse cx="120" cy="70" rx="84" ry="30" fill="none" stroke="${M}" stroke-width="2"/><ellipse cx="120" cy="70" rx="84" ry="30" fill="none" stroke="${M}" stroke-width="2" transform="rotate(60 120 70)"/><ellipse cx="120" cy="70" rx="84" ry="30" fill="none" stroke="${M}" stroke-width="2" transform="rotate(-60 120 70)"/><circle cx="204" cy="70" r="5" fill="${D}"/><circle cx="36" cy="70" r="5" fill="${B}"/></g>`,0),
+target:()=>S(`<circle cx="120" cy="70" r="50" fill="none" stroke="${B}" stroke-width="3"/><circle cx="120" cy="70" r="30" fill="none" stroke="${MID}" stroke-width="3"/><circle cx="120" cy="70" r="10" fill="${B}"/><g class="bob"><line x1="120" y1="70" x2="186" y2="22" stroke="${D}" stroke-width="3" stroke-linecap="round"/><path d="M186 22l-14 2 6 6z" fill="${D}"/></g>`,0),
+coins:()=>S(`<g class="bob">${[0,1,2].map(i=>`<ellipse cx="120" cy="${112-i*16}" rx="44" ry="13" fill="${i%2?MID:B}"/>`).join('')}</g>`),
+server:()=>S([0,1,2].map(i=>`<rect x="58" y="${22+i*36}" width="124" height="28" rx="6" fill="#fff" stroke="${B}" stroke-width="3"/><rect x="74" y="${31+i*36}" width="48" height="8" rx="3" fill="${L}"/><circle cx="164" cy="${36+i*36}" r="4" fill="${B}" class="blink" style="animation-delay:${-i*.4}s"/>`).join(''),1),
+projectile:()=>S(`<path d="M30 118Q120-10 210 118" fill="none" stroke="${M}" stroke-width="2" stroke-dasharray="4 5"/><circle r="6" fill="${B}"><animateMotion dur="2.4s" repeatCount="indefinite" path="M30 118Q120-10 210 118"/></circle>`),
+empty:()=>S(`<circle class="spin" cx="120" cy="70" r="40" fill="none" stroke="${M}" stroke-width="4" stroke-dasharray="6 6"/><line x1="92" y1="98" x2="148" y2="42" stroke="${B}" stroke-width="4" stroke-linecap="round"/>`,0)
+};
+
+/* ================= المنطق ================= */
+let a={}, cur=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.a){a=s.a;cur=Math.min(s.cur||0,Q.length)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({a,cur}))}catch(e){}};
+const vis=()=>Q.map((q,i)=>i).filter(i=>!Q[i].when||Q[i].when(a));
+const app=document.getElementById('app');
+if(cur<Q.length&&!vis().includes(cur))cur=vis()[0];
+
+const fmt=q=>{const v=a[q.id];return Array.isArray(v)?v.join('، '):(v||'').trim()};
+function progress(){
+  const v=vis(),k=v.indexOf(cur),done=cur>=Q.length;
+  document.getElementById('bar').style.width=(done?100:Math.round(Math.max(k,0)/v.length*100))+'%';
+  document.getElementById('pos').textContent=done?'انتهى الاستبيان':`سؤال ${k+1} من ${v.length}`;
+}
+function next(){const v=vis(),k=v.indexOf(cur);cur=k+1<v.length?v[k+1]:Q.length;render()}
+function prev(){const v=vis(),k=cur>=Q.length?v.length:v.indexOf(cur);if(k>0){cur=v[k-1];render()}}
+function setStage(k){const e=document.getElementById('st');if(e)e.innerHTML=(SC[k]||SC.atom)()}
+function keyFor(q,v){
+  const hit=(q.o||[]).map(N).filter(o=>o.k&&(q.ty==='one'?v===o.l:has(v,o.l)));
+  return hit.length?hit[hit.length-1].k:q.sc;
+}
+
+function render(){
+  save();progress();window.scrollTo(0,0);
+  if(cur>=Q.length)return end();
+  const q=Q[cur],v=a[q.id],one=q.ty==='one';let body='';
+  if(q.ty==='text')body=`<input type="text" id="in" aria-labelledby="qt" value="${esc(v||'')}" placeholder="${esc(q.ph||'')}">`;
+  else if(q.ty==='area')body=`<textarea id="in" aria-labelledby="qt" placeholder="${esc(q.ph||'')}">${esc(v||'')}</textarea>`;
+  else{
+    const opts=one?[...q.o,IDK]:q.o;
+    body=`<div class="opts ${one?'':'multi'}" role="${one?'radiogroup':'group'}" aria-labelledby="qt">${opts.map(x=>{const o=N(x);const c=one?v===o.l:has(v,o.l);return `<label class="opt" data-k="${o.k}"><input type="${one?'radio':'checkbox'}" name="o" value="${esc(o.l)}"${c?' checked':''}><span>${esc(o.l)}${o.d?`<small>${esc(o.d)}</small>`:''}</span></label>`}).join('')}</div>${q.max?`<p class="hint" id="hint">اختر ${q.max} كحد أقصى</p>`:''}`;
+  }
+  const first=vis()[0]===cur;
+  app.innerHTML=`<div class="card"><p class="sec">${esc(q.s)}</p><h1 id="qt">${esc(q.t)}</h1>${q.h?`<p class="help">${esc(q.h)}</p>`:''}<div class="stage" id="st" aria-hidden="true"></div>${body}
+  <div class="nav">${one?'':`<button type="button" class="btn pri" id="nx">التالي</button>`}${first?'':`<button type="button" class="btn" id="bk">السابق</button>`}<button type="button" class="skip" id="sk">تخطَّ</button></div></div>`;
+  setStage(keyFor(q,v));
+
+  const inp=document.getElementById('in');
+  if(inp){inp.focus();inp.addEventListener('input',()=>{a[q.id]=inp.value;save()});if(q.ty==='text')inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();next()}})}
+
+  app.querySelectorAll('.opt').forEach(l=>{
+    const pv=()=>{if(l.dataset.k)setStage(l.dataset.k)};
+    l.addEventListener('mouseenter',pv);l.addEventListener('focusin',pv);
+  });
+  app.querySelectorAll('input[name=o]').forEach(el=>el.addEventListener('change',()=>{
+    if(one){a[q.id]=el.value;save();setStage(el.closest('.opt').dataset.k||q.sc);setTimeout(next,260);return}
+    let ch=[...app.querySelectorAll('input[name=o]:checked')].map(x=>x.value);
+    if(q.none)ch=(el.checked&&el.value===q.none)?[q.none]:ch.filter(x=>x!==q.none);
+    if(q.max&&ch.length>q.max){el.checked=false;document.getElementById('hint').style.color='#c62828';return}
+    a[q.id]=ch;save();
+    app.querySelectorAll('input[name=o]').forEach(x=>{x.checked=ch.includes(x.value)});
+    setStage(keyFor(q,ch));
+  }));
+  document.getElementById('nx')?.addEventListener('click',next);
+  document.getElementById('bk')?.addEventListener('click',prev);
+  document.getElementById('sk').addEventListener('click',next);
+}
+
+function end(){
+  const v=vis().map(i=>Q[i]);
+  const secs=[...new Set(v.map(q=>q.s))];
+  const text='استبيان منصة الفيزياء\n\n'+secs.map(s=>`【${s}】\n`+v.filter(q=>q.s===s).map(q=>`- ${q.t}\n  ${fmt(q)||'—'}`).join('\n')).join('\n\n');
+  app.innerHTML=`<div class="card"><h1>انتهى الاستبيان</h1><p class="help">هذه إجاباتك مرتبة حسب الأقسام. اضغط على أي سؤال لتعديله.</p>
+  <div class="nav"><button type="button" class="btn pri" id="cp">نسخ الإجابات</button><button type="button" class="btn" id="dl">تنزيل ملف .txt</button><button type="button" class="btn" id="bk">السابق</button></div>
+  ${secs.map(s=>`<p class="sec gsec">${esc(s)}</p><ul class="list">${v.filter(q=>q.s===s).map(q=>`<li data-i="${Q.indexOf(q)}" tabindex="0"><b>${esc(q.t)}</b><span>${esc(fmt(q)||'—')}</span></li>`).join('')}</ul>`).join('')}
+  <div class="nav"><button type="button" class="btn" id="rs">مسح الإجابات والبدء من جديد</button></div></div>`;
+  app.querySelectorAll('.list li').forEach(li=>{const go=()=>{cur=+li.dataset.i;render()};li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+  document.getElementById('bk').addEventListener('click',prev);
+  document.getElementById('cp').addEventListener('click',e=>{const b=e.currentTarget;navigator.clipboard.writeText(text).then(()=>{b.textContent='تم النسخ'},()=>{b.textContent='تعذّر النسخ'})});
+  document.getElementById('dl').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/plain;charset=utf-8'}));const x=document.createElement('a');x.href=u;x.download='استبيان-منصة-الفيزياء.txt';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+  document.getElementById('rs').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.s){a={};cur=0;render()}else{b.dataset.s=1;b.textContent='اضغط مرة أخرى للتأكيد'}});
+}
+render();
+}
+</script>
+</body>
+</html>
