@@ -1,0 +1,56 @@
+{
+  "project": "great-pyramid",
+  "version": "v002",
+  "supersedes": "v001 (QC fail: true peak -0.4 dBTP after AAC; clipped 24-bit stems; dimension label crossing its line)",
+  "date": "2026-12-11",
+  "picture": {
+    "plates": "renders/v001/frames (Blender 5.3 Cycles, 1280x720, 10 spp + denoise, 1320 frames)",
+    "finish": "edit/composite.py -> 1920x1080 24 fps H.264 CRF 15 BT.709",
+    "duration_s": 55.0
+  },
+  "audio": {
+    "source": "audio/design.py (synthesised, maqam Hijaz on D, 120 BPM)",
+    "master": "measured gain 9.4 dB + 4x-oversampled limiter 0.63",
+    "integrated_lufs": -14.4,
+    "true_peak_dbtp_encoded": -2.1,
+    "stems": "music/sfx/ambience 32-bit float at master gain (pre-limiter, peaks above 0 dBFS by design); full_mix_no_vo 24-bit = master"
+  },
+  "qc": {
+    "result": "PASS",
+    "notes": [
+      "luma spikes at 25.0 s and 42.0 s are hard cuts into the dark interior / out of the void (intended)",
+      "last 0.45 s fade to black intended"
+    ]
+  },
+  "licenses": {
+    "textures_models": "Poly Haven CC0",
+    "fonts": "Readex Pro, Alexandria, Noto Sans Egyptian Hieroglyphs (SIL OFL)",
+    "music_sfx": "original, generated in code"
+  },
+  "files": {
+    "renders/v002/great_pyramid_16x9_v002.mp4": {
+      "bytes": 264027707,
+      "sha256": "5b511fad4b953a4e7778f25031044113d8cf6e163a536b58f09c6a2ab94e1632"
+    },
+    "renders/v002/great_pyramid_16x9_v002_share.mp4": {
+      "bytes": 104615590,
+      "sha256": "07d608c851c25f98ed9a474d2b24cb8a2ebd03532051d80cdc666707e008cf50"
+    },
+    "renders/v002/stems/great_pyramid_ambience_v002.wav": {
+      "bytes": 21120114,
+      "sha256": "d6e2ba02325bdfbacb38f169f1ef31b0d59ed406ad6a0ee329f123547c29a9d5"
+    },
+    "renders/v002/stems/great_pyramid_full_mix_no_vo_v002.wav": {
+      "bytes": 15840102,
+      "sha256": "667287aba40b8e1c7039ac99fa6fe03be5e460ee4dc635b7de3758485162b40d"
+    },
+    "renders/v002/stems/great_pyramid_music_v002.wav": {
+      "bytes": 21120114,
+      "sha256": "2273afd1a91a15ece89eae23e20c860505e385afdbf00871c837d7036afc051e"
+    },
+    "renders/v002/stems/great_pyramid_sfx_v002.wav": {
+      "bytes": 21120114,
+      "sha256": "981fc16ad20eff0d9a803916b0ca53a9a77296b68b442e092c51526d4cb3a8cc"
+    }
+  }
+}

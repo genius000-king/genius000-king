@@ -29,3 +29,10 @@
 ## Render
 - 1280×720, Cycles CPU, 10 spp + OIDN, motion blur 0.5, two resumable processes (forward/reverse, 0-byte claim files).
 - Composite → 1920×1080 (Lanczos + light sharpening), H.264 CRF 15, BT.709 tags. Audio −14 LUFS, ≤ −1 dBTP.
+
+## v001 → v002 (finish only; 3D plates unchanged)
+- v001 QC **FAIL**: true peak −0.4 dBTP on the AAC file (the PCM master read −1.9: AAC overshoot ≈ 1.5 dB). Fix: measure TP on the encoded file, limiter ceiling 0.63, loop until ≤ −1.2.
+- v001 stems (24-bit) clipped at 0.0 dBFS: pre-limiter stems at master gain exceed full scale. Fix: 32-bit float stems.
+- Self-review: the height label «١٤٦٫٦ م» was crossed by its own line and the base label sat on the centre line. Fix: labels pushed out by their projected half-extent; base label at 25 % along the edge.
+- v002 QC **PASS**: 1920×1080 24 fps BT.709, −14.4 LUFS, −2.1 dBTP, no black/freeze/silence. Luma spikes at 25.0 s and 42.0 s are intended hard cuts.
+- Known, left: the top relieving chamber reads black for ~2 frames before its glow comes on (f902–903).
