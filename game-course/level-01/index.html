@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المستوى 1: وش هي اللعبة</title>
+<meta name="claude:search" content="درس تفاعلي بالعربي عن أساسيات صناعة الألعاب: لعبة صغيرة تقدر تلعبها وتبطئ سرعتها إطاراً إطاراً عشان تشوف حلقة اللعبة (Input ثم Update ثم Render) وهي تشتغل. فيها مفاتيح تشيل منها الهدف أو التحدي أو الإحساس وتشوف وش يصير، ورسم لحلقة اللعب الأساسية (Core Loop) لألعاب مشهورة، وشرح لنموذج MDA ولمتغير delta في كود جودوت.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f2e);--ink:light-dark(#14163a,#eef0ff);--mute:light-dark(#4a4e7a,#aab0e8);--band:light-dark(#2b3fe0,#1a24a0);--soft:light-dark(#eef0ff,#151a48);--line:light-dark(#d5d9ff,#2a3170);--acc:#ffcf33;--red:#ff4d6d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .35em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(30px,4vw,44px)}
+h3{font-size:20px;margin:0 0 .3em}
+p{margin:0 0 .8em;max-width:68ch}
+.hero{background:var(--band);color:#fff}
+.lvl{display:inline-block;background:var(--acc);color:#14163a;font-weight:800;padding:2px 12px;border-radius:99px;font-size:15px;margin-bottom:12px}
+.lead{font-size:19px;opacity:.95}
+.demo{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);margin-top:20px;align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0b1240;border-radius:18px;padding:10px;box-shadow:0 18px 40px #0004}
+canvas{display:block;width:100%;aspect-ratio:8/5;border-radius:12px;touch-action:none;outline:none;cursor:crosshair}
+canvas:focus-visible{box-shadow:0 0 0 3px var(--acc)}
+.hint{font-size:14px;color:#c8cdff;margin:8px 4px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.lab{font-size:15px;font-weight:700;color:#dfe3ff;margin-inline-end:4px}
+button{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid #ffffff55;background:#ffffff14;color:#fff;cursor:pointer}
+button:hover{background:#ffffff26}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#14163a}
+.sw[aria-pressed=false]{text-decoration:line-through;opacity:.75}
+.why{background:#ffffff18;border-radius:14px;padding:12px 16px;margin-top:12px;font-size:16px;min-height:3.4em}
+.why b{color:var(--acc)}
+.loop{background:#ffffff12;border-radius:18px;padding:18px}
+.loop h3{color:#fff}
+.ph{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;background:#ffffff10;border:2px solid #ffffff30;border-radius:14px;padding:10px 14px;transition:background .08s,border-color .08s}
+.ph .k{font:22px Lalezar,sans-serif;grid-row:span 2}
+.ph .t{font-weight:800}
+.ph .d{font-size:14px;color:#d6daff;overflow-wrap:anywhere}
+.ph.on{background:var(--acc);border-color:var(--acc);color:#14163a}
+.ph.on .d{color:#14163a}
+.arr{text-align:center;font-size:20px;line-height:1.2;color:#c8cdff}
+.back{text-align:center;font-size:15px;color:#c8cdff;margin-top:6px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:15px;color:#dfe3ff}
+.stats b{font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.ingr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:18px;border-top:4px solid var(--ink)}
+@media(max-width:760px){.ingr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ingr div{padding:16px 14px 6px 10px}
+.ingr strong{display:block;font:30px/1.1 Lalezar,sans-serif;color:var(--band)}
+:root[data-theme=dark] .ingr strong{color:var(--acc)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ingr strong{color:var(--acc)}}
+.quote{font:clamp(22px,3vw,30px)/1.35 Lalezar,sans-serif;background:var(--acc);color:#14163a;padding:20px 24px;border-radius:18px;margin-top:22px}
+.quote small{display:block;font:15px Tajawal,sans-serif;margin-top:6px}
+.soft{background:var(--soft)}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-top:16px}
+@media(max-width:820px){.cl{grid-template-columns:minmax(0,1fr)}}
+.games{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.games button,.mx button{color:var(--ink);background:var(--bg);border-color:var(--line)}
+.games button[aria-pressed=true],.mx button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.ring{position:relative;width:min(100%,400px);aspect-ratio:1;margin-inline:auto}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(50%,-50%);width:34%;text-align:center;background:var(--bg);border:3px solid var(--band);border-radius:16px;padding:8px 6px;font-weight:800;font-size:15px;line-height:1.3}
+.node i{display:block;font-style:normal;font:22px/1 Lalezar,sans-serif;color:var(--band)}
+:root[data-theme=dark] .node i{color:var(--acc)}
+.mid{position:absolute;inset:0 33%;display:grid;place-items:center;text-align:center;font:clamp(17px,2.4vw,22px)/1.15 Lalezar,sans-serif;pointer-events:none;color:var(--mute)}
+.scales{margin-top:18px;display:grid;gap:8px}
+.sc{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center}
+.sc span:first-child{font-weight:800;color:var(--mute);font-size:15px}
+.sc span:last-child{background:var(--bg);border-inline-start:6px solid var(--band);border-radius:8px;padding:8px 12px}
+.sc:nth-child(2) span:last-child{border-color:var(--acc)}
+.sc:nth-child(3) span:last-child{border-color:var(--red)}
+.mda{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin-top:18px}
+@media(max-width:760px){.mda{grid-template-columns:minmax(0,1fr)}.mda .ar{transform:rotate(-90deg)}}
+.box{border-radius:18px;padding:16px 18px;color:#14163a}
+.box strong{display:block;font:28px/1.1 Lalezar,sans-serif}
+.box em{display:block;font-style:normal;font-size:14px;font-weight:700;opacity:.75;margin-bottom:8px}
+.bm{background:#9fb0ff}.bd{background:var(--acc)}.ba{background:#ff9fb2}
+.ar{display:grid;place-items:center;font:34px Lalezar,sans-serif;color:var(--mute)}
+.who{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;font-weight:700;color:var(--mute);font-size:15px}
+.mx{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.code{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:16px;align-items:start}
+@media(max-width:820px){.code{grid-template-columns:minmax(0,1fr)}}
+pre{overflow-x:auto;direction:ltr;text-align:left;background:#0b1240;color:#e8ebff;border-radius:16px;padding:18px 20px;font:15px/1.7 ui-monospace,Consolas,monospace;margin:0}
+pre .c{color:#8f99d6}pre .k{color:#ff9fb2}pre .f{color:var(--acc)}pre .n{color:#8be9c7}
+.copy{color:var(--ink);background:var(--soft);border-color:var(--line);margin-bottom:8px}
+.big{font:clamp(40px,6vw,64px)/1 Lalezar,sans-serif;color:var(--band)}
+:root[data-theme=dark] .big{color:var(--acc)}
+.sum{background:var(--band);color:#fff}
+.sum ol{margin:0;padding-inline-start:1.2em;font-size:19px;max-width:70ch}
+.sum li{margin-bottom:10px}
+.sum li::marker{font-family:Lalezar,sans-serif;color:var(--acc)}
+@media(prefers-reduced-motion:reduce){.ph{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<span class="lvl">المستوى 1 من 15</span>
+<h1>اللعبة آلة تعيد نفس الثلاث خطوات 60 مرة في الثانية</h1>
+<p class="lead">العب شوي، بعدين نزّل السرعة لـ <b>1 FPS</b> وراقب اللوحة اللي على الجنب. بتشوف اللعبة وهي "تفكّر" إطار بإطار.</p>
+
+<div class="demo">
+<div>
+<div class="stage">
+<canvas id="cv" tabindex="0" aria-label="لعبة صغيرة: حرّك الكرة الزرقاء واجمع العملات وتفادى الأشواك"></canvas>
+<p class="hint">التحكم: الأسهم أو WASD، أو المس الشاشة واسحب (بالجوال).</p>
+</div>
+<div class="row" role="group" aria-label="سرعة الإطارات">
+<span class="lab">الإطارات بالثانية (FPS):</span>
+<span id="fpsb"></span>
+</div>
+<div class="row">
+<button id="pause" type="button" aria-pressed="false">⏸ إيقاف</button>
+<button id="step" type="button">خطوة واحدة ⏭</button>
+</div>
+<div class="row" role="group" aria-label="مكونات اللعبة">
+<span class="lab">شيل قطعة:</span>
+<button class="sw" id="t-goal" type="button" aria-pressed="true">الهدف</button>
+<button class="sw" id="t-chal" type="button" aria-pressed="true">التحدي</button>
+<button class="sw" id="t-juice" type="button" aria-pressed="true">الإحساس</button>
+<button class="sw" id="t-delta" type="button" aria-pressed="true">delta</button>
+</div>
+<div class="why" id="why" aria-live="polite"></div>
+</div>
+
+<div class="loop">
+<h3>حلقة اللعبة (Game Loop)</h3>
+<div class="ph" id="p-in"><span class="k">1</span><span class="t">Input، قراءة الإدخال</span><span class="d" id="d-in">وش ضغط اللاعب؟</span></div>
+<div class="arr">↓</div>
+<div class="ph" id="p-up"><span class="k">2</span><span class="t">Update، تحديث العالم</span><span class="d" id="d-up">حرّك، اصطدم، احسب النقاط</span></div>
+<div class="arr">↓</div>
+<div class="ph" id="p-re"><span class="k">3</span><span class="t">Render، الرسم</span><span class="d" id="d-re">ارسم الصورة الجديدة</span></div>
+<div class="back">↺ وارجع للخطوة 1، للأبد</div>
+<div class="stats">
+<span>الإطار<br><b id="s-fr">0</b></span>
+<span>FPS<br><b id="s-fps">60</b></span>
+<span>delta<br><b id="s-dt">16.7</b> ms</span>
+<span>سرعتك الفعلية<br><b id="s-sp">180</b> px/s</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>متى تصير اللعبة "لعبة"؟ لما يجتمع فيها أربعة أشياء</h2>
+<p>اللي سويته فوق بأزرار "شيل قطعة" هو نفس هذا التعريف. شِلت الهدف؟ صارت ألعوبة (Toy) تتسلى فيها بس ما لها معنى. شِلت التحدي؟ ملل. شِلت الإحساس؟ نفس القوانين بالضبط بس اللعبة صارت ميتة.</p>
+<div class="ingr">
+<div><strong>هدف</strong>وش تبي توصل له؟ تجمع عملات، تفوز بالجولة، تخلّص القصة.</div>
+<div><strong>قوانين</strong>وش مسموح ووش ممنوع؟ ما تقدر تطير، الشوك يضرك، معك 3 أرواح.</div>
+<div><strong>تحدي</strong>شي يوقف بينك وبين الهدف: أعداء، وقت، لاعب ثاني، لغز.</div>
+<div><strong>إحساس</strong>اللعبة ترد عليك: صوت، اهتزاز، أرقام تطلع. اسمه Feedback، والمطورين يسمونه Juice.</div>
+</div>
+<div class="quote">"اللعبة سلسلة من القرارات المثيرة للاهتمام."<small>Sid Meier، مصمم سلسلة Civilization. إذا ما في قرار حقيقي (أروح يمين ولا يسار؟ أخاطر ولا ألعبها آمنة؟) فاللي قدامك فيلم، مو لعبة.</small></div>
+</div>
+</section>
+
+<section class="band soft">
+<div class="wrap">
+<h2>الحلقة الأساسية (Core Loop): الشي اللي يخليك ترجع للعبة</h2>
+<p>لكل لعبة ناجحة دائرة صغيرة يكررها اللاعب مئات المرات. إذا الدائرة ممتعة اللعبة تعيش، وإذا مملة ما تنقذها لا الرسومات ولا القصة. اختر لعبة:</p>
+<div class="games" id="games" role="group" aria-label="اختر لعبة"></div>
+<div class="cl">
+<div class="ring" id="ring"><svg id="rsvg" aria-hidden="true"></svg><div class="mid" id="rmid"></div></div>
+<div>
+<h3>نفس اللعبة فيها ثلاث حلقات، بثلاث أحجام</h3>
+<div class="scales" id="scales"></div>
+<p style="margin-top:16px">لما نصمم لعبتنا، أول سؤال بنجاوب عليه: <b>وش يسوي اللاعب كل ثانية، وليش يرجع بكرة؟</b> قبل الرسومات وقبل القصة.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>نموذج MDA: أنت تبني القوانين، واللاعب يحس بالمشاعر</h2>
+<p>هذا أهم إطار نظري في تصميم الألعاب. المطوّر ما يقدر "يبرمج" المتعة مباشرة. اللي يقدر يبرمجه هو القوانين، والقوانين تولّد تصرفات، والتصرفات تولّد مشاعر.</p>
+<div class="mx" id="mx" role="group" aria-label="اختر مثال"></div>
+<div class="mda" id="mda"></div>
+<div class="who"><span>← المطوّر يبدأ من هنا (يكتب القوانين)</span><span>اللاعب يبدأ من هنا (يحس) →</span></div>
+</div>
+</section>
+
+<section class="band soft">
+<div class="wrap">
+<h2>نفس الحلقة، بكود جودوت الحقيقي</h2>
+<div class="code">
+<div>
+<button class="copy" id="copy" type="button">نسخ الكود</button>
+<pre id="src"><span class="k">extends</span> Node2D
+
+<span class="k">var</span> speed = <span class="n">180.0</span>   <span class="c"># بكسل في الثانية</span>
+
+<span class="c"># جودوت يستدعي هذي الدالة كل إطار، لحالها</span>
+<span class="k">func</span> <span class="f">_process</span>(delta):
+    <span class="c"># 1) Input</span>
+    <span class="k">var</span> dir = Input.<span class="f">get_vector</span>(<span class="n">"ui_left"</span>, <span class="n">"ui_right"</span>, <span class="n">"ui_up"</span>, <span class="n">"ui_down"</span>)
+    <span class="c"># 2) Update</span>
+    position += dir * speed * delta
+    <span class="c"># 3) Render: جودوت يرسم المشهد بنفسه بعد ما تخلص</span></pre>
+</div>
+<div>
+<p class="big">delta ≈ 0.0167</p>
+<p><b>delta</b> هي الوقت اللي مرّ من الإطار السابق، بالثواني. لو اللعبة شغالة على 60 FPS فهي تقريباً 1/60.</p>
+<p><b>ليش نضرب فيها؟</b> لو كتبت <code>position += dir * 3</code> بدونها، الشخصية تمشي 3 بكسل <b>كل إطار</b>. على جوال قوي (60 FPS) تمشي 180 بكسل بالثانية، وعلى جوال ضعيف (15 FPS) تمشي 45 بس. يعني نفس اللعبة أبطأ 4 مرات على الجوال الضعيف.</p>
+<p><b>جرّبها بنفسك فوق:</b> اطفِ زر <b>delta</b> ونزّل السرعة لـ 15، وراقب رقم "سرعتك الفعلية". ألعاب قديمة كثيرة كان فيها هالخطأ بالضبط.</p>
+<p>ولاحظ إن الكود قريب من Python. لغة جودوت (GDScript) مبنية على نفس الأسلوب، فخلفيتك في Python بتختصر عليك كثير.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band sum">
+<div class="wrap">
+<h2>خلاصة المستوى 1</h2>
+<ol>
+<li>اللعبة تقنياً حلقة ما توقف: <b>اقرأ الإدخال، حدّث العالم، ارسم</b>. وهذا يتكرر 30 أو 60 أو 120 مرة في الثانية.</li>
+<li>اللعبة تصميمياً: <b>هدف + قوانين + تحدي + إحساس</b>، ويجمعها كلها <b>قرارات</b> لها وزن.</li>
+<li>سر النجاح: <b>Core Loop</b> ممتع يتكرر، وأنت ما تبني المتعة مباشرة، تبني <b>قوانين</b> تولّدها (MDA).</li>
+</ol>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const W=480,H=300;
+const cv=$('cv'),cx=cv.getContext('2d');
+const S={score:0,fps:60,goal:true,chal:true,juice:true,delta:true};
+let paused=false,frame=0,last=performance.now(),shake=0,flash=0,inv=0,squash=0,face=1;
+const P={x:240,y:150,r:16,vx:0,vy:0};
+let coins=[],foes=[],parts=[],pops=[];
+const keys=new Set();let ptr=null;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.width*d*H/W);cx.setTransform(cv.width/W,0,0,cv.height/H,0,0);render()}
+const fitObs=new ResizeObserver(fit);
+
+const grass=document.createElement('canvas');grass.width=W;grass.height=H;
+{const g=grass.getContext('2d');const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#86d65f');gr.addColorStop(1,'#5fb848');g.fillStyle=gr;g.fillRect(0,0,W,H);
+for(let i=0;i<140;i++){const x=rnd(0,W),y=rnd(0,H);g.strokeStyle='rgba(40,110,40,.35)';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x-3,y-6);g.moveTo(x,y);g.lineTo(x+2,y-7);g.stroke()}
+for(let i=0;i<22;i++){const x=rnd(10,W-10),y=rnd(10,H-10),c=['#fff','#ffe14d','#ff9fb2'][i%3];g.fillStyle=c;for(let k=0;k<5;k++){const a=k*1.2566;g.beginPath();g.arc(x+Math.cos(a)*3,y+Math.sin(a)*3,2.2,0,7);g.fill()}g.fillStyle='#f5a623';g.beginPath();g.arc(x,y,1.8,0,7);g.fill()}}
+
+function spawnCoin(){coins.push({x:rnd(30,W-30),y:rnd(30,H-30),t:rnd(0,6)})}
+function spawnFoe(){let x,y;do{x=rnd(30,W-30);y=rnd(30,H-30)}while(Math.hypot(x-P.x,y-P.y)<120);const a=rnd(0,6.28);foes.push({x,y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:15,t:0})}
+function burst(x,y,c,n){if(!S.juice)return;for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(60,200);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.35,.7),c})}}
+
+function readInput(){let x=0,y=0;
+if(keys.has('arrowleft')||keys.has('a'))x-=1;if(keys.has('arrowright')||keys.has('d'))x+=1;
+if(keys.has('arrowup')||keys.has('w'))y-=1;if(keys.has('arrowdown')||keys.has('s'))y+=1;
+if(ptr){const dx=ptr.x-P.x,dy=ptr.y-P.y,m=Math.hypot(dx,dy);if(m>6){x=dx/m;y=dy/m}}
+const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}return{x,y}}
+const names=v=>{const a=[];if(v.y<-.3)a.push('↑');if(v.y>.3)a.push('↓');if(v.x<-.3)a.push('←');if(v.x>.3)a.push('→');return a.length?'اللاعب ضاغط: '+a.join(' '):'ما في ضغط'};
+
+function step(dt){const per=S.delta?dt:1/60;return per}
+let lastMove=0,lastEvt='';
+function update(dt,inp){
+const k=step(dt);lastEvt='';
+const sp=180*k;P.x+=inp.x*sp;P.y+=inp.y*sp;lastMove=Math.hypot(inp.x,inp.y)*sp;
+if(inp.x)face=Math.sign(inp.x);
+P.x=Math.max(P.r,Math.min(W-P.r,P.x));P.y=Math.max(P.r,Math.min(H-P.r,P.y));
+if(lastMove>0)squash+=k*14;
+if(S.goal){while(coins.length<3)spawnCoin();
+for(const c of coins){c.t+=k*5;if(Math.hypot(c.x-P.x,c.y-P.y)<P.r+10){c.dead=1;S.score++;lastEvt='جمع عملة! النقاط +1';burst(c.x,c.y,'#ffcf33',14);if(S.juice)pops.push({x:c.x,y:c.y,t:.8,s:'+1',c:'#fff'})}}
+coins=coins.filter(c=>!c.dead)}else coins=[];
+if(S.chal){while(foes.length<2)spawnFoe();
+for(const f of foes){f.x+=f.vx*k;f.y+=f.vy*k;f.t+=k;
+if(f.x<f.r||f.x>W-f.r){f.vx*=-1;f.x=Math.max(f.r,Math.min(W-f.r,f.x))}
+if(f.y<f.r||f.y>H-f.r){f.vy*=-1;f.y=Math.max(f.r,Math.min(H-f.r,f.y))}
+if(inv<=0&&Math.hypot(f.x-P.x,f.y-P.y)<P.r+f.r-3){inv=1.2;const lost=Math.min(3,S.score);S.score-=lost;lastEvt='اصطدم بالشوك! النقاط −'+lost;
+const dx=P.x-f.x,dy=P.y-f.y,m=Math.hypot(dx,dy)||1;P.x+=dx/m*24;P.y+=dy/m*24;
+if(S.juice){shake=.35;flash=.25;burst(P.x,P.y,'#ff4d6d',18);pops.push({x:P.x,y:P.y-20,t:.9,s:'−'+lost,c:'#ff4d6d'})}}}}else foes=[];
+inv=Math.max(0,inv-k);shake=Math.max(0,shake-k);flash=Math.max(0,flash-k);
+for(const p of parts){p.x+=p.vx*k;p.y+=p.vy*k;p.vx*=.9;p.vy*=.9;p.l-=k}parts=parts.filter(p=>p.l>0);
+for(const p of pops){p.y-=40*k;p.t-=k}pops=pops.filter(p=>p.t>0);
+}
+
+function drawCoin(c){const s=Math.abs(Math.cos(c.t))*.8+.2;cx.save();cx.translate(c.x,c.y);
+cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(0,12,9,3,0,0,7);cx.fill();cx.scale(s,1);
+cx.fillStyle='#e0a400';cx.beginPath();cx.arc(0,0,10,0,7);cx.fill();cx.fillStyle='#ffcf33';cx.beginPath();cx.arc(-1,-1,8,0,7);cx.fill();
+cx.fillStyle='#fff3b0';cx.fillRect(-2,-6,2.5,10);cx.restore()}
+function drawFoe(f){cx.save();cx.translate(f.x,f.y);cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(0,f.r+3,f.r,4,0,0,7);cx.fill();
+cx.rotate(f.t*3);cx.fillStyle='#b3263f';cx.beginPath();for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2?f.r:f.r+7;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.closePath();cx.fill();
+cx.rotate(-f.t*3);cx.fillStyle='#ff4d6d';cx.beginPath();cx.arc(0,0,f.r-1,0,7);cx.fill();cx.fillStyle='#ff8099';cx.beginPath();cx.arc(-4,-5,5,0,7);cx.fill();
+cx.fillStyle='#fff';cx.beginPath();cx.arc(-5,0,4,0,7);cx.arc(5,0,4,0,7);cx.fill();cx.fillStyle='#14163a';cx.beginPath();cx.arc(-4,1,2,0,7);cx.arc(6,1,2,0,7);cx.fill();
+cx.strokeStyle='#14163a';cx.lineWidth=2;cx.beginPath();cx.moveTo(-9,-6);cx.lineTo(-2,-3);cx.moveTo(9,-6);cx.lineTo(2,-3);cx.stroke();cx.restore()}
+function drawPlayer(){if(inv>0&&Math.floor(inv*12)%2&&S.juice)return;
+const q=S.juice?Math.sin(squash)*.12:0;cx.save();cx.translate(P.x,P.y);
+cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(0,P.r+2,P.r,4.5,0,0,7);cx.fill();
+cx.scale(1+q,1-q);const g=cx.createRadialGradient(-5,-7,2,0,0,P.r+4);g.addColorStop(0,'#9aa8ff');g.addColorStop(1,'#3346e6');cx.fillStyle=g;
+cx.beginPath();cx.moveTo(-P.r,P.r*.6);cx.quadraticCurveTo(-P.r-2,-P.r,0,-P.r-2);cx.quadraticCurveTo(P.r+2,-P.r,P.r,P.r*.6);cx.quadraticCurveTo(0,P.r+3,-P.r,P.r*.6);cx.fill();
+cx.fillStyle='#fff';cx.beginPath();cx.arc(-5,-3,4.5,0,7);cx.arc(6,-3,4.5,0,7);cx.fill();
+cx.fillStyle='#14163a';cx.beginPath();cx.arc(-5+face*1.6,-2,2.3,0,7);cx.arc(6+face*1.6,-2,2.3,0,7);cx.fill();
+cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.ellipse(-7,-11,4,2.2,-.5,0,7);cx.fill();cx.restore()}
+let drawn=0;
+function render(){if(!cv.width)return;cx.save();
+if(shake>0&&S.juice&&!reduce)cx.translate(rnd(-5,5),rnd(-5,5));
+cx.drawImage(grass,0,0);drawn=1;
+coins.forEach(drawCoin);foes.forEach(drawFoe);drawPlayer();drawn+=coins.length+foes.length;
+for(const p of parts){cx.globalAlpha=Math.max(0,p.l*1.6);cx.fillStyle=p.c;cx.fillRect(p.x-2.5,p.y-2.5,5,5)}cx.globalAlpha=1;
+cx.font='bold 18px Tajawal,sans-serif';cx.textAlign='center';
+for(const p of pops){cx.globalAlpha=Math.min(1,p.t*2);cx.fillStyle='#14163a';cx.fillText(p.s,p.x+1,p.y+1);cx.fillStyle=p.c;cx.fillText(p.s,p.x,p.y)}cx.globalAlpha=1;
+if(flash>0){cx.fillStyle='rgba(255,77,109,'+(flash*1.2)+')';cx.fillRect(0,0,W,H)}
+cx.restore();
+if(S.goal){cx.fillStyle='rgba(11,18,64,.7)';cx.beginPath();cx.roundRect(10,10,92,34,10);cx.fill();drawCoin({x:30,y:27,t:0});cx.fillStyle='#fff';cx.font='bold 20px Tajawal,sans-serif';cx.textAlign='left';cx.fillText(S.score,48,34)}
+}
+
+const ph={in:$('p-in'),up:$('p-up'),re:$('p-re')};
+let timers=[];
+function light(k){for(const n in ph)ph[n].classList.toggle('on',n===k)}
+function tick(dt,slow){
+frame++;timers.forEach(clearTimeout);timers=[];
+const inp=readInput();
+const fms=slow||1000/S.fps;
+const doUp=()=>{update(dt,inp);$('d-up').textContent=lastEvt||(lastMove>0?'اللاعب تحرك '+lastMove.toFixed(1)+' بكسل':'ما في حركة، العالم يكمل')};
+const doRe=()=>{render();$('d-re').textContent='رسم '+drawn+' أشياء في صورة جديدة'};
+$('d-in').textContent=names(inp);
+$('s-fr').textContent=frame;$('s-fps').textContent=slow?'خطوة':S.fps;$('s-dt').textContent=(dt*1000).toFixed(1);
+$('s-sp').textContent=Math.round(S.delta?180:180*Math.min(S.fps,60)/60);
+if(fms>=120){light('in');timers.push(setTimeout(()=>{light('up');doUp()},fms*.3),setTimeout(()=>{light('re');doRe()},fms*.6))}
+else{doUp();doRe();light(frame%3===0?'in':frame%3===1?'up':'re')}
+}
+
+function loop(now){requestAnimationFrame(loop);
+if(paused){last=now;return}
+const fms=1000/S.fps;
+if(now-last>=fms-1){const dt=Math.min((now-last)/1000,1.1);last=now;tick(dt)}}
+
+const fpsList=[1,5,15,30,60];
+$('fpsb').innerHTML=fpsList.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===S.fps}">${f}</button>`).join(' ');
+$('fpsb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fps=+b.dataset.f;syncUI()});
+$('pause').addEventListener('click',()=>{paused=!paused;syncUI()});
+$('step').addEventListener('click',()=>{paused=true;syncUI();tick(1/60,900)});
+const sw={goal:'t-goal',chal:'t-chal',juice:'t-juice',delta:'t-delta'};
+for(const k in sw)$(sw[k]).addEventListener('click',()=>{S[k]=!S[k];syncUI();render()});
+
+function why(){
+if(!S.delta&&S.fps<60)return'<b>بدون delta:</b> كل شي صار أبطأ لأن الحركة محسوبة "لكل إطار" مو "لكل ثانية". على '+S.fps+' FPS تمشي '+Math.round(180*S.fps/60)+' بكسل بالثانية بدل 180. هذا اللي يصير لما لعبة تشتغل على جوال ضعيف.';
+if(!S.delta)return'<b>delta مطفية:</b> على 60 FPS ما راح تلاحظ فرق. نزّل السرعة لـ 15 وشوف وش يصير.';
+const off=[];if(!S.goal)off.push('goal');if(!S.chal)off.push('chal');if(!S.juice)off.push('juice');
+if(off.length>=2)return'<b>شِلت أكثر من قطعة:</b> اللي باقي ما يعتبر لعبة. كرة تتحرك في حديقة، وبس.';
+if(!S.goal)return'<b>بدون هدف:</b> صارت ألعوبة (Toy). تتحرك وتهرب، بس ليش؟ ما في سبب. زي عالم مفتوح ما فيه ولا مهمة.';
+if(!S.chal)return'<b>بدون تحدي:</b> تجمع عملات بلا خطر. ممتع 10 ثواني وبعدها ملل. التحدي هو اللي يعطي قراراتك وزن: أروح للعملة القريبة من الشوك ولا لا؟';
+if(!S.juice)return'<b>بدون إحساس:</b> نفس القوانين بالضبط، ونفس النقاط، بس اللعبة صارت ميتة. لا اهتزاز ولا شرار ولا "+1". هذا الفرق اسمه <b>Game Feel</b>.';
+if(S.fps<=5)return'<b>شايف؟</b> اللعبة ما هي فيديو. هي صور ثابتة تنرسم وحدة ورا الثانية، وقبل كل صورة تقرأ الإدخال وتحدّث العالم. راقب اللوحة.';
+return'هذي <b>لعبة كاملة</b>: هدف (العملات)، قوانين، تحدي (الشوك)، وإحساس (الشرار والاهتزاز). جرّب تشيل وحدة منها.';
+}
+function syncUI(){
+for(const b of $('fpsb').children)b.setAttribute('aria-pressed',+b.dataset.f===S.fps);
+$('pause').setAttribute('aria-pressed',paused);$('pause').textContent=paused?'▶ كمّل':'⏸ إيقاف';
+for(const k in sw)$(sw[k]).setAttribute('aria-pressed',S[k]);
+$('why').innerHTML=why();
+$('s-sp').textContent=Math.round(S.delta?180:180*S.fps/60);
+if(S.fps>8&&!paused)light(null);
+}
+
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+if(['w','a','s','d'].includes(k)&&!/input|textarea/i.test(e.target.tagName))keys.add(k);
+if(k.startsWith('arrow')&&document.activeElement===cv){keys.add(k);e.preventDefault()}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>keys.clear());
+const toLocal=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+cv.addEventListener('pointerdown',e=>{cv.focus();ptr=toLocal(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(ptr)ptr=toLocal(e)});
+const up=()=>{ptr=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* Core loop */
+const games=[
+{n:'Clash of Clans',l:['اجمع ذهب وإكسير','ابنِ وطوّر قريتك','هاجم قرى لاعبين','اغنم مواردهم'],m:'اجمع، ابنِ، هاجم',s:['تحط جنودك في المكان الصح','غارة وحدة، 3 دقايق','ترقية قاعة القرية (Town Hall)']},
+{n:'Genshin Impact',l:['استكشف وقاتل','اجمع مواد وغنائم','طوّر شخصياتك وأسلحتك','افتح مناطق أصعب'],m:'استكشف وتقوَّ',s:['تبدّل بين الشخصيات وتدمج العناصر','تخلّص مهمة أو Domain','تجمع عملة لسحب شخصية جديدة']},
+{n:'Minecraft',l:['اجمع خشب وحجر وحديد','اصنع أدوات (Craft)','ابنِ واصمد بالليل','انزل أعمق، موارد أندر'],m:'اجمع، اصنع، اصمد',s:['تكسر بلوك وتحط بلوك','ليلة كاملة تصمد فيها','توصل للـ Nether ثم الـ End']},
+{n:'Subway Surfers',l:['اركض وتفادى','اجمع عملات','اشترِ قدرات وشخصيات','تروح أبعد'],m:'اركض واجمع',s:['يمين، يسار، نط، انزلق','جولة وحدة لين تطيح','تفتح شخصية أو تكمّل مهام اليوم']},
+{n:'PUBG Mobile',l:['انزل من الطيارة','التقط سلاح ومعدات','قاتل وتحرك مع الدائرة','انجُ أو مت، وابدأ جولة'],m:'انزل، التقط، انجُ',s:['تصوّب وتطلق','جولة من 20 لـ 30 دقيقة','ترفع رانكك ومستوى الـ Pass']}];
+let gi=0;
+const gb=$('games');
+gb.innerHTML=games.map((g,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===gi}">${g.n}</button>`).join('');
+gb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gi=+b.dataset.i;for(const c of gb.children)c.setAttribute('aria-pressed',c===b);drawRing()});
+const ring=$('ring'),rsvg=$('rsvg');
+function drawRing(){
+const g=games[gi],n=g.l.length,w=ring.clientWidth||300,c=w/2,R=w*.35;
+const col=getComputedStyle(document.documentElement).getPropertyValue('--band').trim()||'#2b3fe0';
+let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/>`;
+for(let i=0;i<n;i++){const a0=-Math.PI/2+i*2*Math.PI/n+.42,a1=-Math.PI/2+(i+1)*2*Math.PI/n-.42;
+s+=`<path d="M${c+R*Math.cos(a0)} ${c+R*Math.sin(a0)} A${R} ${R} 0 0 1 ${c+R*Math.cos(a1)} ${c+R*Math.sin(a1)}" fill="none" stroke="var(--acc)" stroke-width="5" marker-end="url(#ah)"/>`}
+rsvg.setAttribute('viewBox',`0 0 ${w} ${w}`);rsvg.innerHTML=s;
+ring.querySelectorAll('.node').forEach(x=>x.remove());
+g.l.forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,d=document.createElement('div');d.className='node';
+const x=c+R*Math.cos(a),y=c+R*Math.sin(a);d.style.right=((w-x)/w*100)+'%';d.style.top=(y/w*100)+'%';
+const i2=document.createElement('i');i2.textContent=i+1;d.append(i2,t);ring.append(d)});
+$('rmid').textContent=g.m;
+$('scales').innerHTML=['كل ثانية','كل جلسة','كل أسبوع'].map((k,i)=>`<div class="sc"><span>${k}</span><span>${g.s[i]}</span></div>`).join('');
+}
+const ringObs=new ResizeObserver(drawRing);ringObs.observe(ring);
+
+/* MDA */
+const mdas=[
+{n:'PUBG',m:['الدائرة تضيق كل فترة','اللي برا الدائرة ينضر'],d:['اللاعبين ينجبرون يتحركون','يتصادمون ببعض بالنص'],a:['توتر وأدرينالين','"لازم أتحرك الحين!"']},
+{n:'Clash of Clans',m:['لو هاجموك يسرقون جزء من مخزنك'],d:['الناس يصرفون مواردهم بسرعة','يحمون المخازن بالأسوار'],a:['إحساس بالملكية','وخوف من الخسارة']},
+{n:'Minecraft',m:['الوحوش تطلع بالظلام','تقدر تحط بلوك في أي مكان'],d:['الناس يبنون بيوت ويحطون إضاءة'],a:['أمان بعد خوف','فخر بشي بنيته بيدك']}];
+let mi=0;const mx=$('mx');
+mx.innerHTML=mdas.map((g,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===mi}">${g.n}</button>`).join('');
+mx.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mi=+b.dataset.i;for(const c of mx.children)c.setAttribute('aria-pressed',c===b);drawMDA()});
+function drawMDA(){const g=mdas[mi];const box=(cl,t,e,arr)=>`<div class="box ${cl}"><em>${e}</em><strong>${t}</strong>${arr.join('<br>')}</div>`;
+$('mda').innerHTML=box('bm','Mechanics','القوانين، اللي تكتبه بالكود',g.m)+'<div class="ar">←</div>'+box('bd','Dynamics','التصرفات اللي تطلع منها',g.d)+'<div class="ar">←</div>'+box('ba','Aesthetics','المشاعر اللي يحسها اللاعب',g.a)}
+drawMDA();
+
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('src').textContent);$('copy').textContent='تم النسخ ✓'}catch(e){$('copy').textContent='انسخ يدوياً'}setTimeout(()=>$('copy').textContent='نسخ الكود',1600)});
+
+function start(d){
+if(d&&typeof d==='object'){for(const k of ['goal','chal','juice','delta'])if(typeof d[k]==='boolean')S[k]=d[k];if(fpsList.includes(d.fps))S.fps=d.fps;if(Number.isFinite(d.score))S.score=d.score}
+fitObs.observe(cv);syncUI();requestAnimationFrame(loop)}
+window.claude?.hot?.snapshot?.(()=>({...S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
