@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="الرصد"
-run/main_scene="res://scenes/cave_demo.tscn"
+run/main_scene="res://proto/proto_cave.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 
 [display]
