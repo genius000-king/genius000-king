@@ -127,7 +127,7 @@ CUES = [
     ("courses", 196, 336, dict(pos=(0.92, 0.10))),
     ("count", 300, 336, dict(to=6_000_000, fmt="{:,}", unit="طن · الوزن الكلّي", pre="≈ ", pos=(0.90, 0.72), size=104, dur=14)),
     ("dim", 368, 430, dict(a="base_c", b="apex", label=[("١٤٦٫٦ م", "Alexandria-800", 84, IVORY), ("الارتفاع الأصلي", "ReadexPro-500", 36, IVORY)], side=1)),
-    ("dim", 388, 430, dict(a="base_se", b="base_ne", label=[("٢٣٠ م", "Alexandria-800", 84, IVORY), ("طول الضلع", "ReadexPro-500", 36, IVORY)], side=0)),
+    ("dim", 388, 430, dict(a="base_se", b="base_ne", label=[("٢٣٠ م", "Alexandria-800", 84, IVORY), ("طول الضلع", "ReadexPro-500", 36, IVORY)], side=0, along=0.25)),
     ("callout", 500, 528, dict(anchor="entrance", lines=[("المدخل الأصلي", "ReadexPro-700", 50, IVORY),
                                                         ("≈ ١٧ م فوق القاعدة", "ReadexPro-500", 36, IVORY)], pos=(0.86, 0.22))),
     ("caption", 572, 600, dict(lines=[("مقطع شمال – جنوب", "ReadexPro-500", 40, IVORY)], pos=(0.94, 0.08))),
@@ -253,7 +253,10 @@ def draw_cue(canvas, f, kind, f0, f1, P):
         lineset(lay, segs); over(canvas, lay)
         if t >= 8:
             im = timg(("dim", f0), P["label"], align="center")
-            mid = a + off + d * 0.5 + off * 1.6
+            # keep the label clear of its own line: push it out along the normal by its projected half-extent
+            ns = off / (np.linalg.norm(off) + 1e-6) * P.get("lside", 1)
+            ex = abs(ns[0]) * im.size[0] / 2 + abs(ns[1]) * im.size[1] / 2
+            mid = a + off + d * P.get("along", 0.5) + ns * (ex + 26)
             paste(canvas, im, int(mid[0] - im.size[0] / 2), int(mid[1] - im.size[1] / 2 + (1 - spring(t - 8)) * 12), vis * clamp01((t - 8) / 6))
     elif kind == "cartouche":
         a, ok = pt(f, P["anchor"])
