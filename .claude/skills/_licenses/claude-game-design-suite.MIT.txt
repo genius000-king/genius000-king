@@ -1,0 +1,1 @@
+claude-game-design-suite by baxatron-git: MIT (declared in its README; repo ships no LICENSE file).

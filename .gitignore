@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.import.tmp
+build/
+export_credentials.cfg
+# Secrets: never commit keystores
+*.keystore
+*.jks
+# Python
+__pycache__/
+*.pyc
