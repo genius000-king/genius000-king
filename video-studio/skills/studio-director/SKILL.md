@@ -61,7 +61,7 @@ in front of the user. Everything else you decide and log.
 |---|---|---|---|
 | Text, data, charts, maps, UI, diagrams, kinetic type, logos | **Code** (Remotion kit: `tools/remotion-kit/`) | deterministic, exact text (Arabic shaping correct), cheap | — |
 | Photoreal people/places, organic nature, short cinematic B-roll | **AI video** from a consistent keyframe (image model → image-to-video) | realism at low cost | stock footage |
-| Exact layout/camera/product geometry, architecture, environments needing continuity | **Blender** full render (`tools/blender/studio_bpy.py`) | total control, repeatable | hybrid |
+| Exact layout/camera/product geometry, architecture, environments needing continuity | **Blender** full render, run through `skills/3d-studio` (budget → teardown → look-dev metrics → flipbook → render → finish) | total control, repeatable | hybrid |
 | Controlled composition but photoreal/stylized look | **Hybrid**: Blender blockout → passes (`tools/blender/ai_passes.py`) → AI video with control | layout fidelity + AI look | AI video |
 | Recurring cartoon characters, dialogue | **2D puppet rig** (code) or **toon-shaded 3D**; AI only for backgrounds/props | identity never drifts | — |
 | Real presenter / product in hand | **Live action** (16§4) | authenticity | — |
@@ -72,6 +72,7 @@ in front of the user. Everything else you decide and log.
 - **Every style frame is audited before the user sees it:** `python3 -I tools/qc/design_audit.py FRAME.png audit.json --out audit.report.json [--strict]`. Hard checks (WCAG contrast, 9:16 zones) must pass; advisory checks (60-30-10, type scale, squint) are reported next to the frame with your judgment. The chosen direction becomes `spec.theme` (`tools/remotion-kit/src/lib/theme.tsx`); a render that still shows the grey `draft` theme has skipped G2. [T]
 - Never let AI generate on-screen text, numbers, logos or maps; composite them in code. (→ 07§1, 08§1, 04§6)
 - Route the method per shot, never one method for the whole video by habit.
+- Any 3D / Blender / CGI video, or a request to match a 3D reference: follow `skills/3d-studio/SKILL.md` §0 (agree length, quality bar and render hours with the user) before any modelling.
 - Look at real outputs (frames, contact sheets, measurements) before passing any gate from G4 on.
 - On the 3rd failed generation of a shot, change the METHOD, not the prompt. (→ 07§5)
 - Never overwrite a version; only the director edits `manifest.json`.
@@ -93,7 +94,7 @@ in front of the user. Everything else you decide and log.
 | `arabic-typographer` | fonts, type scale, RTL motion, captions, canary | color-typography, motion-design-code |
 | `character-designer` | character bible, turnarounds, reference packs, consistency | cartoon-animation, ai-image-generation |
 | `motion-designer` | code-driven motion (Remotion) | motion-design-code |
-| `blender-artist` | 3D scenes, renders, AI passes | blender-3d, hybrid-previz-to-ai |
+| `blender-artist` | 3D films and scenes, renders, AI passes | 3d-studio, blender-3d, hybrid-previz-to-ai |
 | `ai-generator` | AI images and video | ai-image-generation, ai-video-generation |
 | `editor` | assembly, pacing, master render | editing-assembly |
 | `sound-designer` | VO, music, SFX, mix | sound-design |

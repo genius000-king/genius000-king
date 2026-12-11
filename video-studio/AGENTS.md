@@ -26,7 +26,7 @@ The **framework root** is the folder that holds this file. Every path in `skills
 | arabic-typographer | خبير الخط العربي | fonts, RTL motion, captions, Arabic canary | color-typography, motion-design-code |
 | character-designer | مصمم الشخصيات | character bible, turnarounds, consistency | cartoon-animation, ai-image-generation |
 | motion-designer | مصمم الموشن | code-driven motion (Remotion) | motion-design-code |
-| blender-artist | فنان ثلاثي الأبعاد | 3D scenes and renders, AI-control passes | blender-3d, hybrid-previz-to-ai |
+| blender-artist | فنان ثلاثي الأبعاد | 3D films end to end (reference teardown → look-dev → light → performance → render → finish), AI-control passes | 3d-studio, blender-3d, hybrid-previz-to-ai |
 | ai-generator | مولّد الذكاء الاصطناعي | AI images and video | ai-image-generation, ai-video-generation |
 | editor | المونتير | assembly, pacing, master | editing-assembly |
 | sound-designer | مصمم الصوت | VO, music, SFX, mix | sound-design |

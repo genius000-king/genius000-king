@@ -43,7 +43,7 @@ video-studio/                 ← جذر الإطار (مكتبة للقراءة
 | **arabic-typographer** | **خبير الخط العربي** | الخطوط وتراخيصها، الحركة من اليمين لليسار، الترجمة، اختبار الكناري العربي | color-typography، motion-design-code |
 | **character-designer** | **مصمم الشخصيات** | دليل الشخصية، الدوران الكامل، حزم المراجع، قياس الاتساق | cartoon-animation، ai-image-generation |
 | motion-designer | مصمم الموشن | الموشن بالكود (Remotion) | motion-design-code |
-| blender-artist | فنان ثلاثي الأبعاد | مشاهد Blender وتمريرات التحكم للذكاء الاصطناعي | blender-3d، hybrid-previz-to-ai |
+| blender-artist | فنان ثلاثي الأبعاد | أفلام 3D كاملة (تحليل المرجع ← المظهر ← الإضاءة ← الأداء ← الرندر ← التشطيب) وتمريرات التحكم | 3d-studio، blender-3d، hybrid-previz-to-ai |
 | ai-generator | مولّد الذكاء الاصطناعي | الصور والفيديو بالنماذج | ai-image-generation، ai-video-generation |
 | editor | المونتير | التجميع والإيقاع والنسخة النهائية | editing-assembly |
 | sound-designer | مصمم الصوت | التعليق الصوتي، الموسيقى، المؤثرات، المكساج | sound-design |

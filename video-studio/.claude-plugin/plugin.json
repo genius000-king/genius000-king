@@ -1,7 +1,7 @@
 {
   "name": "video-studio",
-  "version": "0.3.0",
-  "description": "AI-orchestrated video production studio: a director skill, 15 craft skills and 13 expert subagents (script, packaging, visual direction, cinematography, color, Arabic typography, characters, motion, Blender, AI generation, edit, sound, QC), backed by an evidence-graded research base and tested tools.",
+  "version": "0.4.0",
+  "description": "AI-orchestrated video production studio: a director skill, a 3D studio pipeline skill, 15 craft skills and 13 expert subagents (script, packaging, visual direction, cinematography, color, Arabic typography, characters, motion, Blender, AI generation, edit, sound, QC), backed by an evidence-graded research base and tested tools.",
   "author": { "name": "genius000-king" },
   "keywords": ["video", "film", "motion-graphics", "blender", "remotion", "ai-video", "arabic", "color-grading", "cinematography"]
 }
