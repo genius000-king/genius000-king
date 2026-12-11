@@ -40,7 +40,7 @@ ramp = nt.nodes.new("ShaderNodeValToRGB")
 ramp.color_ramp.interpolation = "CONSTANT"
 ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (0.45, 0.42, 0.6, 1)
 e = ramp.color_ramp.elements.new(0.12); e.color = (0.8, 0.75, 0.85, 1)
-ramp.color_ramp.elements[1].position = 0.45; ramp.color_ramp.elements[1].color = (1.15, 1.0, 0.85, 1)
+ramp.color_ramp.elements[1].position = 0.45; ramp.color_ramp.elements[1].color = (1.0, 0.92, 0.82, 1)
 mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
 mul.inputs["Factor"].default_value = 1.0
 emit = nt.nodes.new("ShaderNodeEmission")
@@ -61,7 +61,7 @@ oe = on.nodes.new("ShaderNodeEmission"); oe.inputs[0].default_value = (0.05, 0.0
 oo = on.nodes.new("ShaderNodeOutputMaterial"); on.links.new(oe.outputs[0], oo.inputs[0])
 ob.data.materials.append(outline)
 sol = ob.modifiers.new("outline", "SOLIDIFY")
-sol.thickness = -0.012; sol.use_flip_normals = True; sol.material_offset = 1
+sol.thickness = -0.02; sol.use_flip_normals = True; sol.material_offset = 1
 
 # ضوء: مشعل دافئ من الأمام-اليمين، وسماء باردة
 key = bpy.data.objects.new("key", bpy.data.lights.new("key", "POINT"))
@@ -76,9 +76,9 @@ sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier
 sc.render.film_transparent = True
 sc.view_settings.view_transform = "Standard"
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-cam.data.type = "ORTHO"; cam.data.ortho_scale = 2.3
+cam.data.type = "ORTHO"; cam.data.ortho_scale = 2.0
 sc.collection.objects.link(cam); sc.camera = cam
-px = int(height_px * 2.3 / 1.75 / 1.15)
+px = int(height_px * 2.0 / 1.75)
 sc.render.resolution_x = sc.render.resolution_y = px
 sc.render.filter_size = 0.0
 
