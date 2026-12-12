@@ -6,6 +6,11 @@ config/name="الرصد"
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 
+[autoload]
+
+Game="*res://core/game.gd"
+Music="*res://audio/music.gd"
+
 [display]
 window/size/viewport_width=640
 window/size/viewport_height=360

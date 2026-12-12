@@ -68,10 +68,12 @@ void fragment() { ALBEDO = color.rgb; }
 func setup(name_: String, h: float, color: Color) -> void:
 	who = name_
 	height = h
-	if h < 1.3:  # صخر: خطوته أقصر، وأخف فيقفز أعلى
+	if name_ == "sakhr":  # صخر: خطوته أقصر، وأخف فيقفز أعلى (1.10 م مقابل 0.81: سور 0.9 م بوابة بينهما)
 		stride_walk = 0.95
 		stride_run = 2.1
-		jump_v = 6.1
+		jump_v = 6.3
+	else:
+		jump_v = 5.4
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32

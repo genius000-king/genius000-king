@@ -7,6 +7,9 @@ extends RefCounted
 var st := SurfaceTool.new()
 var tris := 0
 var rng := RandomNumberGenerator.new()
+## تحويل حالي يُطبَّق على كل ما يُضاف (يبقى الهوية افتراضياً). push/pop يسمحان ببناء قطعة بإحداثيات محلية.
+var cur := Transform3D.IDENTITY
+var _stack: Array[Transform3D] = []
 
 
 func _init(seed_ := 1) -> void:
@@ -30,8 +33,78 @@ func put(prim: PrimitiveMesh, xf: Transform3D, c: Color, var_k := 0.06, jitter :
 			var p: Vector3 = v[idx[i + j]]
 			if jitter > 0.0:
 				p += _noise3(p) * jitter
-			st.add_vertex(xf * p)
+			st.add_vertex(cur * (xf * p))
 		tris += 1
+
+
+## تحويل محلي: كل ما يُضاف بعده يُزاح ويُدار (yaw) ويُحجَّم (s) حتى pop().
+func push(p: Vector3, yaw := 0.0, s := 1.0) -> void:
+	_stack.append(cur)
+	cur = cur * Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s)), p)
+
+
+func pop() -> void:
+	if not _stack.is_empty():
+		cur = _stack.pop_back()
+
+
+func _fc(c: Color, var_k: float) -> Color:
+	if var_k <= 0.0:
+		return c
+	var k := rng.randf_range(-var_k, var_k)
+	return Color(clampf(c.r + k, 0, 1), clampf(c.g + k, 0, 1), clampf(c.b + k * 0.8, 0, 1))
+
+
+## مثلث بلون واحد. الترتيب عكس عقارب الساعة كما يُرى من الخارج (قاعدة اليد اليمنى).
+func tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	st.set_color(col)
+	st.add_vertex(cur * a)
+	st.add_vertex(cur * c)
+	st.add_vertex(cur * b)
+	tris += 1
+
+
+## رباعي مسطح (a,b,c,d عكس عقارب الساعة من الخارج). إن لم يكن مسطحاً يُقسَّم لمثلثين.
+func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	tri(a, b, c, col)
+	tri(a, c, d, col)
+
+
+## يصل حلقات متتالية (كل حلقة PackedVector3Array بنفس العدد، باتجاه عقارب الساعة من الأعلى كما في lathe).
+## cols: لون واحد أو Array ألوان لكل شريحة. close=false لقوس مفتوح (قبو، مظلة). inner (alpha>0) يضيف الوجه الداخلي.
+func loft(rings: Array, cols, close := true, inner := Color(0, 0, 0, 0)) -> void:
+	for i in rings.size() - 1:
+		var ra: PackedVector3Array = rings[i]
+		var rb: PackedVector3Array = rings[i + 1]
+		var n := ra.size()
+		var last := n if close else n - 1
+		for j in last:
+			var j2 := (j + 1) % n
+			var c: Color = cols[i % cols.size()] if cols is Array else cols
+			quad(ra[j2], ra[j], rb[j], rb[j2], c)
+			if inner.a > 0.0:  # وجه داخلي (قماش مزدوج الوجه)
+				quad(rb[j2], rb[j], ra[j], ra[j2], inner)
+
+
+## مخرطة: profile = Array من Vector2(نصف القطر، الارتفاع) من أسفل لأعلى. squash يضغط x/z (بيضاوي).
+## cols: لون أو Array ألوان لكل شريحة. cap يغلق القمة إن كان نصف قطرها > 0.
+func lathe(pos: Vector3, profile: Array, seg: int, cols, squash := Vector2.ONE, cap := true, phase := 0.0) -> void:
+	var rings: Array = []
+	for pr in profile:
+		var pv: Vector2 = pr
+		var ring := PackedVector3Array()
+		for j in seg:
+			var a := phase + TAU * float(j) / seg
+			ring.append(pos + Vector3(cos(a) * pv.x * squash.x, pv.y, sin(a) * pv.x * squash.y))
+		rings.append(ring)
+	loft(rings, cols)
+	var top: Vector2 = profile[profile.size() - 1]
+	if cap and top.x > 0.001:
+		var cc: Color = cols[(profile.size() - 2) % cols.size()] if cols is Array else cols
+		var tr: PackedVector3Array = rings[rings.size() - 1]
+		var ctr := pos + Vector3(0, top.y, 0)
+		for j in seg:
+			tri(ctr, tr[(j + 1) % seg], tr[j], cc)
 
 
 func _noise3(p: Vector3) -> Vector3:

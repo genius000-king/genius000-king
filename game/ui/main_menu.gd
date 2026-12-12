@@ -3,7 +3,7 @@ extends Control
 ## المختار تحته ضربة فرشاة بالمغرة وعنخ صغير يتمايل. لا خراطيش ذهبية ولا أزرار لامعة.
 ## خياران فقط: لا نعرض «تابع» و«إعدادات» قبل أن يعملا فعلاً.
 
-const ITEMS := [["ابدأ", "start"], ["خروج", "quit"]]
+var ITEMS := [["ابدأ", "start"], ["خروج", "quit"]]
 var sel := 0
 var labels: Array[Label] = []
 var strokes: Array[TextureRect] = []
@@ -13,6 +13,11 @@ var t := 0.0
 
 
 func _ready() -> void:
+	var mu := get_node_or_null("/root/Music")
+	if mu != null:
+		mu.play("menu", 1.0)
+	if LevelBase.game_node(get_tree()).has_save() and LevelBase.game_node(get_tree()).load_game() and LevelBase.game_node(get_tree()).chapter != "cave":
+		ITEMS = [["تابع", "continue"], ["من البداية", "start"], ["خروج", "quit"]]
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := TextureRect.new()
 	bg.texture = load("res://assets/ui/menu_bg.png")
@@ -114,6 +119,8 @@ func _activate() -> void:
 			add_child(fade)
 			var tw := create_tween()
 			tw.tween_property(fade, "color:a", 1.0, 0.5)
-			tw.tween_callback(func(): get_tree().change_scene_to_file("res://proto/proto_cave.tscn"))
+			tw.tween_callback(func(): LevelBase.game_node(get_tree()).new_game())
+		"continue":
+			LevelBase.game_node(get_tree()).continue_game()
 		"quit":
 			get_tree().quit()

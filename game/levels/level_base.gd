@@ -62,10 +62,23 @@ var cam_zoom := 1.0
 var cam_zoom_to := 1.0
 const ZOOM_MIN := 0.45
 const ZOOM_MAX := 1.9
+var cam_fixed = null    # Vector3: إطار ثابت (مهمة الرعي: الساحة كلها بلا تتبّع ولا تدوير)
+var dialog_focus = null  # Vector3: مركز لقطة الحوار إن كان فيها شخص ثالث
+var game: Node  # autoload «Game» (يُنشأ إن غاب، كما في اختبارات -s)
 var _rdrag := {}  # لمسة يمين الشاشة: سحب = تدوير/تقريب، نقرة = قفز
 
 
+static func game_node(tree: SceneTree) -> Node:
+	var g := tree.root.get_node_or_null("Game")
+	if g == null:
+		g = load("res://core/game.gd").new()
+		g.name = "Game"
+		tree.root.add_child(g)
+	return g
+
+
 func _ready() -> void:
+	game = game_node(get_tree())
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Engine.time_scale = 1.0
 	_build_view()
@@ -158,7 +171,8 @@ func set_palette(name: String, sec := 4.0, eye_lift := 1.0) -> void:
 	if pal_mat == null or name == pal_name:
 		return
 	var cur: Texture2D = pal_mat.get_shader_parameter("pal_b")
-	var t: float = pal_mat.get_shader_parameter("pal_t")
+	var tv = pal_mat.get_shader_parameter("pal_t")
+	var t: float = tv if tv != null else 0.0
 	if t > 0.5:
 		pal_mat.set_shader_parameter("pal_a", cur)
 	pal_mat.set_shader_parameter("pal_b", load("res://render/palette_%s.png" % name))
@@ -307,6 +321,18 @@ func _build_view() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
+
+
+func music(cue: String, fade := 2.0) -> void:
+	var m := get_node_or_null("/root/Music")
+	if m != null:
+		m.play(cue, fade)
+
+
+func sting(cue: String) -> void:
+	var m := get_node_or_null("/root/Music")
+	if m != null:
+		m.stinger(cue)
 
 
 func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
@@ -1061,8 +1087,12 @@ func _update_camera(delta: float) -> void:
 	var fl := _flying()
 	if fl.size() > 0:  # شيء طائر: الكاميرا تحاول أن ترى مكان سقوطه أيضاً
 		want = want.lerp((fl[0] as Throwable).land_point + Vector3(0, 0.8, 0), 0.35)
+	if cam_fixed != null:
+		want = cam_fixed
 	if dialog.active:
 		want = (ghanim.position + sakhr.position) * 0.5 + Vector3(0, 0.9, 0)
+		if dialog_focus != null:
+			want = dialog_focus
 		off = off * 0.72
 	_cam_snap = maxf(0.0, _cam_snap - delta)
 	var rate := 3.5 + (9.0 if _cam_snap > 0.0 else 0.0)

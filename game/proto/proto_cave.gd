@@ -389,6 +389,7 @@ func _seg(i: int, a: Vector3, b: Vector3) -> void:
 func _update_chase(delta: float) -> void:
 	if not chase_on and active.position.x > 26.5 and solved:
 		chase_on = true
+		music("chase", 0.6)
 		chase_t = -0.6
 		ghanim.chase_boost = true
 		sakhr.chase_boost = true
@@ -448,27 +449,22 @@ func _finish() -> void:
 
 
 func _end_scene() -> void:
+	music("cave_explore", 2.0)
 	await get_tree().create_timer(0.6).timeout
 	await dialog.play([
 		["", "غانم ينزلق على حافة الانهيار… ويد صغيرة تقبض على معصمه."],
 		["صخر", "مسكتك!"],
 		["غانم", "…من متى صرت أنت اللي يمسك؟"],
 	])
-	var card := Px.nine("papyrus", 16)
-	Hud.pin(card, Vector2(0.5, 0.5), Vector2(-130, -32), Vector2(260, 64))
-	card.modulate.a = 0
-	add_child(card)
-	var l := Px.label("ــ نهاية المغارة التجريبية ــ", 18, Px.OCHRE, "ruqaa")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = Vector2(260, 64)
-	card.add_child(l)
-	create_tween().tween_property(card, "modulate:a", 1.0, 0.8)
+	await get_tree().create_timer(0.5).timeout
+	if is_inside_tree() and not Engine.has_meta("no_chapter_jump"):
+		game.next_chapter()
 
 
 # ---------- ما تخصّصه هذه المرحلة من الأساس ----------
 
 func _level_start() -> void:
+	music("cave_explore", 3.0)
 	if not OS.has_feature("no_intro") and not Engine.has_meta("skip_intro"):
 		_intro.call_deferred()
 
