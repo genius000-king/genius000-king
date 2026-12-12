@@ -158,11 +158,13 @@ def s01():
 
 # ================================================================ S02 · SLC-41, ignition and liftoff
 def s02():
-    s = L.setup_render(RES, SPP, exposure=-0.55, look="AgX - Medium High Contrast", mblur=0.5)
+    s = L.setup_render(RES, SPP, exposure=-0.15, look="AgX - Medium High Contrast", mblur=0.5)   # = s01b: no jump at the join
     el, az = 16.0, 77.0   # 07:50 EDT, 30 July: low morning sun in the ENE (computed, see s01)
     w, sd, sun = LX.world_hdri(az, el, strength=0.62, sun_scale=0.4)
     LX.volume_settings(step_rate=3.0, max_steps=64, bounces=2)
-    pad = S.launch_pad(); LX.apply_pad_look(); LX.add_mlp_detail(); LX.scrub_vegetation()
+    # the same SLC-41 set as the drone shot before it: this shot continues that camera move without a cut
+    pad = S.launch_pad(); LX.apply_pad_look(conc_tint=(3.6, 3.55, 3.45), ground_tint=(0.45, 0.8, 1.4))
+    LX.add_mlp_detail(); LX.add_slc41_site(); LX.scrub_vegetation(keep_out=LX.SLC41_KEEP_OUT)
     A = MD.build_atlas(); root = A["root"]; Z0 = 9.8
     LX.add_atlas_detail(A); LX.apply_atlas_look(A)
     # liftoff: RD-180 at f121, SRBs + release at f146; z = 1/2 a t^2
@@ -184,32 +186,49 @@ def s02():
         S.plume(f"srbpl_o{k}", srb, (0, 0, -0.25), 0.62, 2.4, 34, msrb_o, rot=(0, math.radians(-3), 0))
     # strengths kept below the point where the view transform clips everything to white: the eye should read a
     # white-hot root, a yellow body and an orange fringe (the earlier 45-70 rendered a featureless white rod)
-    fk = float(os.environ.get("M2020_FLAMEK", "1.0"))
-    set_pstr(mrd_c, [(120, 0.0), (123, 12.0 * fk), (216, 14.0 * fk)]); set_pstr(mrd_o, [(120, 0.0), (124, 2.6 * fk), (216, 3.2 * fk)])
-    set_pstr(msrb_c, [(145, 0.0), (147, 16.0 * fk), (216, 18.0 * fk)]); set_pstr(msrb_o, [(145, 0.0), (148, 3.6 * fk), (216, 4.2 * fk)])
+    fk = float(os.environ.get("M2020_FLAMEK", "2.0"))
+    set_pstr(mrd_c, [(120, 0.0), (123, 12.0 * fk), (216, 14.0 * fk)]); set_pstr(mrd_o, [(120, 0.0), (124, 4.5 * fk), (216, 5.0 * fk)])
+    set_pstr(msrb_c, [(145, 0.0), (147, 16.0 * fk), (216, 18.0 * fk)]); set_pstr(msrb_o, [(145, 0.0), (148, 6.5 * fk), (216, 7.5 * fk)])
     pl = light("plume_light", "POINT", (0, 0, -6), 0.0, (1.0, 0.66, 0.34), 4.0, core)
     # (was 1.2-1.5e6: that lit the smoke column behind the vehicle into a white rod that hid the actual flame)
     L.kprop(pl.data, "energy", [(120, 0), (126, 6e4), (145, 8e4), (150, 2.2e5), (216, 2.6e5)])
-    pl.visible_volume_scatter = False     # flame light on the pad and rocket only; the smoke glows via emission
+    # the flame lights the smoke around it: that golden glow is what reads as "fire" in every launch photo
+    pl.visible_volume_scatter = True
+    pl2 = light("plume_light2", "POINT", (0, 0, -22), 0.0, (1.0, 0.5, 0.18), 8.0, core)
+    e2 = float(os.environ.get("M2020_PL2", 7e6))
+    L.kprop(pl2.data, "energy", [(120, 0), (124, 0.2 * e2), (145, 0.25 * e2), (150, e2), (216, e2)])
     # exhaust: volumetric clouds forced out of both ends of the east-west flame trench, rolling along the ground,
     # lit orange from beneath by the flame; then the SRB smoke column left behind the rising vehicle
-    vm = LX.smoke_vol("exhaust_vol", (0.9, 0.89, 0.87), density=0.9, glow=((1.0, 0.72, 0.48), 0.0))
+    vm = LX.smoke_vol("exhaust_vol", (0.86, 0.82, 0.76), density=0.9, glow=((1.0, 0.66, 0.36), 0.0))
     L.kinput(vm.node_tree.nodes["glow"].outputs[0], [(120, 0.0), (126, 0.25), (146, 0.3), (150, 0.7), (216, 0.4)])
     rnd = random.Random(3)
+    # Atlas V at SLC-41 vents its exhaust through an east-west flame trench: two walls of smoke roll out sideways
+    # within a second of ignition, then climb and swell until they tower over the pad (KSC footage, 30 July 2020)
     for side in (-1, 1):
-        for i in range(int(os.environ.get('M2020_TRENCH', 16))):
-            x = side * rnd.uniform(8, 85); k = abs(x) / 85.0
-            c = Vector((x, rnd.uniform(-9, 9) * (1 + 1.4 * k), rnd.uniform(2.0, 9.0) * (1 - 0.4 * k) + 2.0))
-            r = rnd.uniform(8.0, 13.0) * (0.7 + 0.6 * k)
+        for i in range(int(os.environ.get('M2020_TRENCH', 26))):
+            x = side * rnd.uniform(10, 150); k = abs(x) / 150.0
+            c = Vector((x, rnd.uniform(-12, 12) * (1 + 1.6 * k), rnd.uniform(4.0, 12.0) * (1 - 0.3 * k) + 3.0))
+            r = rnd.uniform(12.0, 20.0) * (0.75 + 0.7 * k)
             o = LX.vpuff(f"trench{side}_{i}", tuple(c), r, vm, seed=i + 7 * side)
-            fb = 121 + int(k * 18) + rnd.randint(0, 6)          # born as the front reaches it
-            fb2 = max(fb, 146 + int(k * 12))
-            jit = rnd.uniform(0.8, 1.2)
-            L.kscale(o, [(fb - 1, 0.01), (fb + 5, 0.55 * jit), (fb2 + 10, 0.95 * jit), (216, 1.3 * jit)])
-            out = Vector((side, c.y / 40.0, 0.15))
-            L.kloc(o, [(fb, tuple(c)), (216, tuple(c + out * rnd.uniform(6, 18) + Vector((0, 0, rnd.uniform(2, 8)))))])
+            fb = 121 + int(k * 16) + rnd.randint(0, 5)          # born as the front reaches it
+            fb2 = max(fb, 146 + int(k * 14))
+            jit = rnd.uniform(0.85, 1.2)
+            L.kscale(o, [(fb - 1, 0.01), (fb + 5, 0.5 * jit), (fb2 + 12, 1.0 * jit), (216, 1.55 * jit)])
+            out = Vector((side * 0.8, c.y / 60.0, 0.0))
+            rise = Vector((0, 0, rnd.uniform(14, 34) * (0.6 + 0.6 * k)))
+            L.kloc(o, [(fb, tuple(c)), (216, tuple(c + out * rnd.uniform(10, 26) + rise))])
             vis(o, [(97, False), (fb - 1, True)])
-    cmv = LX.smoke_vol("column_vol", (0.74, 0.73, 0.72), density=2.6, core=(0.02, 0.28))
+    # the cloud that wells up around the launch platform itself once the solids light (f146)
+    for i in range(8):
+        a = TAU * i / 8 + rnd.uniform(-0.3, 0.3)
+        c = Vector((22 * math.cos(a), 22 * math.sin(a), 6.0))
+        o = LX.vpuff(f"base{i}", tuple(c), rnd.uniform(14, 20), vm, seed=60 + i)
+        fb = 146 + rnd.randint(0, 6)
+        L.kscale(o, [(fb - 1, 0.01), (fb + 8, 0.7), (216, 1.5)])
+        L.kloc(o, [(fb, tuple(c)), (216, tuple(c * 1.6 + Vector((0, 0, rnd.uniform(10, 22)))))])
+        vis(o, [(97, False), (fb - 1, True)])
+    cmv = LX.smoke_vol("column_vol", (0.86, 0.84, 0.8), density=1.6, core=(0.02, 0.28), glow=((1.0, 0.62, 0.3), 0.0))
+    L.kinput(cmv.node_tree.nodes["glow"].outputs[0], [(146, 0.0), (150, float(os.environ.get("M2020_CGLOW", 3.0))), (216, float(os.environ.get("M2020_CGLOW", 3.0)) * 0.8)])
     for i in range(5):   # column behind the rising vehicle: born as the nozzle exits pass each height
         zc = 2.0 + i * 4.5
         fb = next((f for f in range(146, 217) if zf(f) - 2.3 > zc + 22.0), 999)   # smoke stays behind the ~25 m flame
@@ -224,9 +243,12 @@ def s02():
         o = LX.vpuff(f"vent{i}", (2.6 + i * 1.2, 0.5, 40 + i * 2.5), 1.8 + 0.4 * i, vv, seed=i + 30)
         L.kloc(o, [(97, (2.6 + i * 1.2, 0.5, 40 + i * 2.5)), (146, (9.0 + i * 2.5, 3.0, 42 + i * 3))])
         L.kscale(o, [(97, 0.8), (140, 1.4), (150, 0.01)])
-    cam, cr, ca = cam_rig([(97, (44, 128, 2.6), (0, 0, 31)), (150, (42, 122, 2.8), (0, 0, 33)),
-                           (216, (40, 116, 3.0), (0, 0, 52))], lens=40, dof=None,
-                          shake=(0.006, 2.5, 124, 216))
+    # continuous with s01b: its drone ends at (70,-185,44) looking at (0,0,38); here the drone drifts on, the
+    # engines light, and the camera tilts up with the vehicle while the trench smoke rolls out east and west
+    # (framing after the KSC long-lens and aerial launch views of 30 July 2020)
+    cam, cr, ca = cam_rig([(97, (70, -185, 44), (0, 0, 38)), (146, (78, -194, 50), (0, 0, 42)),
+                           (216, (94, -214, 92), (0, 0, 66))], lens=32, dof=None,
+                          shake=(0.003, 2.5, 124, 216))
     LABELS.update({"atlas": root})
 
 
