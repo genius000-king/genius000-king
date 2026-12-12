@@ -43,6 +43,14 @@ var ready_pose := false  # ينتظر شيئاً طائراً ليمسكه
 var look_at_pos = null   # الأخ الذي لا تتحكم فيه يلتفت لما يهمه (أخوه، أو شيء طائر)
 var scared := false
 var _air_t := 0.0
+# مساعدات خفية (Celeste وأمثالها): اللعبة تحكم بما يراه اللاعب لا بالبكسل
+const COYOTE := 0.10      # تقدر تقفز بعد ما تطلع من الحافة بعُشر ثانية
+const JUMP_BUFFER := 0.12  # ضغطة القفز قبل الهبوط بقليل لا تضيع
+const EDGE_PROBE := 0.32   # الحافة اللاصقة: الماشي ببطء يقف عند الحافة، والراكض يقفز منها
+var _since_floor := 0.0
+var _jump_buf := 0.0
+var _jumped := false
+var edge_hold := true
 var _oneshot := ""
 var carry_anchor := Marker3D.new()
 const LOOPS := ["idle", "walk", "run", "carry_idle", "carry_walk", "ready", "push", "fall", "scared"]
@@ -234,6 +242,22 @@ func _animate() -> void:
 	anim.speed_scale = clampf(spd, 0.4, 2.6) if want.ends_with("walk") or want == "run" else 1.0
 
 
+## هل أمامي فراغ (حافة أعلى من 0.6 م)؟ الراكض بسرعة كاملة لا يُوقف: يقفز من الحافة عمداً.
+func _edge_ahead() -> bool:
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	if hv.length() < 0.2 or hv.length() > jog * 0.97:
+		return false
+	var space := get_world_3d().direct_space_state
+	# مسباران: شق صغير بين بلاطتين ليس حافة، الحافة فراغ عند الاثنين
+	for d: float in [EDGE_PROBE, EDGE_PROBE + 0.3]:
+		var from := global_position + hv.normalized() * d + Vector3(0, 0.3, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -0.95, 0))
+		q.exclude = [get_rid()]
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
 ## السرعة المطلوبة من ميلان العصا: منطقة ميتة، ثم مشي متدرج، ثم هرولة عند الميلان الكامل.
 func _speed_for(tilt: float) -> float:
 	if tilt < 0.18:
@@ -301,15 +325,28 @@ func _physics_process(delta: float) -> void:
 		velocity.z = cur.z
 		face = dir
 	var was_air := _air_t > 0.25
+	if want_jump and active:
+		_jump_buf = JUMP_BUFFER
+	want_jump = false
+	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if is_on_floor():
+		_since_floor = 0.0
+		_jumped = false
 		if velocity.y < 0:
 			velocity.y = 0
-		if want_jump and active:
-			velocity.y = jump_v * (0.85 if carrying != null else 1.0)
-			_air_t = 0.1
-			if anim:
-				anim.play("jump", 0.04)
-	want_jump = false
+	else:
+		_since_floor += delta
+	if _jump_buf > 0.0 and active and not _jumped and _since_floor <= COYOTE:
+		velocity.y = jump_v * (0.85 if carrying != null else 1.0)
+		_air_t = 0.1
+		_jumped = true
+		_jump_buf = 0.0
+		if anim:
+			anim.play("jump", 0.04)
+	elif active and edge_hold and is_on_floor() and _edge_ahead():
+		# حافة أمامك وأنت ماشٍ (مو راكض): توقف عندها بدل السقوط. تجاوز بكسل أو بكسلين لا يُسقطك
+		velocity.x = 0.0
+		velocity.z = 0.0
 	velocity.y -= GRAV * delta
 	move_and_slide()
 	if is_on_floor():

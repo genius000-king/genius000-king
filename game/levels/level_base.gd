@@ -50,6 +50,9 @@ var _slow_left := 0.0
 var catches := 0
 var drops := 0
 var env: Environment
+var view3d: SubViewport
+var pal_mat: ShaderMaterial
+var pal_name := ""
 var fill: DirectionalLight3D
 # كاميرا مدارية: تلف 360° حول الأخ النشط وتقرّب/تبعّد. الحركة دائماً نسبةً للشاشة
 var orbit_enabled := false
@@ -145,9 +148,27 @@ func _fear_paused() -> bool:
 	return false
 
 
-## لوحة ألوان المكان (صورة n×1). فارغة = بلا تحديد للألوان.
+## لوحة المكان عند البداية: cave / dawn / noon / sunset / night (render/palette_*.png). فارغة = بلا لوحة.
 func _palette() -> String:
 	return ""
+
+
+## انتقال الجو إلى لوحة أخرى خلال sec ثانية (خانةً بخانة، بلا قفزة)
+func set_palette(name: String, sec := 4.0, eye_lift := 1.0) -> void:
+	if pal_mat == null or name == pal_name:
+		return
+	var cur: Texture2D = pal_mat.get_shader_parameter("pal_b")
+	var t: float = pal_mat.get_shader_parameter("pal_t")
+	if t > 0.5:
+		pal_mat.set_shader_parameter("pal_a", cur)
+	pal_mat.set_shader_parameter("pal_b", load("res://render/palette_%s.png" % name))
+	pal_mat.set_shader_parameter("pal_t", 0.0)
+	pal_name = name
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pal_mat, "shader_parameter/pal_t", 1.0, sec).set_trans(Tween.TRANS_SINE)
+	if eye_lift != 1.0:  # تكيّف العين: سطوع زائد ثم يهدأ
+		pal_mat.set_shader_parameter("lift", eye_lift)
+		tw.tween_property(pal_mat, "shader_parameter/lift", 1.0, sec * 0.6).set_delay(sec * 0.4)
 
 
 ## بكسل لكل متر عند التقريب الافتراضي (غانم 1.8 م ≈ 45-50 بكسل في 180 سطراً)
@@ -214,28 +235,41 @@ func _play(name: String, pitch := 1.0, db := -4.0) -> void:
 
 
 func _build_view() -> void:
-	var svc := SubViewportContainer.new()
-	svc.stretch = true
-	# بكسل آرت حقيقي: العالم يُرسم بـ320×180 (نفس كثافة صورة المغارة) ويُكبَّر بلا تنعيم،
-	# والواجهة والنصوص فوقه تبقى بدقة 640×360 فتبقى العربية مقروءة
-	svc.stretch_shrink = PIX
-	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var pal := _palette()
-	var pmat := ShaderMaterial.new()
-	pmat.shader = load("res://render/pixel_palette.gdshader")
-	pmat.set_shader_parameter("low_res", Vector2(640.0 / PIX, LOW_H))
-	pmat.set_shader_parameter("enabled", pal != "")
-	if pal != "":
-		var ptex: Texture2D = load(pal)
-		pmat.set_shader_parameter("palette", ptex)
-		pmat.set_shader_parameter("pal_n", ptex.get_width())
-	svc.material = pmat
-	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(svc)
+	# بكسل آرت حقيقي: العالم يُرسم في SubViewport ثابت 320×180 (نفس كثافة صورة المغارة)،
+	# ثم مرور اللوحة في SubViewport ثانٍ بنفس الدقة (57 ألف بكسل فقط: خفيف على الجوال)،
+	# ثم يُعرض مكبَّراً بلا تنعيم. الواجهة والنصوص فوقه تبقى 640×360 فتبقى العربية مقروءة.
+	var low := Vector2i(int(640.0 / PIX), int(LOW_H))
 	var sv := SubViewport.new()
+	sv.size = low
 	sv.msaa_3d = Viewport.MSAA_DISABLED
-	svc.add_child(sv)
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
+	view3d = sv
+	var pv := SubViewport.new()
+	pv.size = low
+	pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(pv)
+	var tr := TextureRect.new()
+	tr.texture = sv.get_texture()
+	tr.size = Vector2(low)
+	pal_mat = ShaderMaterial.new()
+	pal_mat.shader = load("res://render/pixel_palette.gdshader")
+	var pal := _palette()
+	pal_mat.set_shader_parameter("enabled", pal != "")
+	if pal != "":
+		var pt: Texture2D = load("res://render/palette_%s.png" % pal)
+		pal_mat.set_shader_parameter("pal_a", pt)
+		pal_mat.set_shader_parameter("pal_b", pt)
+		pal_name = pal
+	tr.material = pal_mat
+	pv.add_child(tr)
+	var screen := TextureRect.new()
+	screen.texture = pv.get_texture()
+	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	screen.stretch_mode = TextureRect.STRETCH_SCALE
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(screen)
 	sv.add_child(world)
 	world.add_child(level)
 	cam.fov = 38

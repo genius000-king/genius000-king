@@ -523,4 +523,4 @@ func _cam_lead_k() -> float:
 
 
 func _palette() -> String:
-	return "res://render/palette_cave.png"
+	return "cave"

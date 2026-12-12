@@ -1,28 +1,27 @@
 shader_type canvas_item;
-// يُطبَّق على SubViewportContainer: الصورة ثلاثية الأبعاد (320x180) تتحول إلى لوحة ألوان محدودة
-// مأخوذة من صورة المغارة، مع تنقيط Bayer 4x4 لكل بكسل منطقي، فتصير الظلال درجات منقطة
-// كما في البكسل آرت المرسوم يدوياً. الواجهة فوقها لا تتأثر.
-uniform sampler2D palette : filter_nearest;
-uniform int pal_n = 22;
-uniform vec2 low_res = vec2(320.0, 180.0);
+// مرور اللوحة بدقة 320×180 نفسها (لا بدقة الشاشة): كل بكسل منطقي يتحول إلى أقرب لون
+// في لوحة الوقت الحالي مع تنقيط Bayer 4x4. لوحتان بنفس ترتيب الأدوار تُمزجان خانةً بخانة
+// (pal_t) فينتقل الجو من المغارة إلى الفجر بلا قفزة. الواجهة فوقها لا تتأثر.
+uniform sampler2D pal_a : filter_nearest;
+uniform sampler2D pal_b : filter_nearest;
+uniform float pal_t = 0.0;
 uniform float dither = 0.05;
-uniform float lift = 1.0;
+uniform float lift = 1.0;   // تكيّف العين عند الخروج من الظلمة: >1 ثم يهبط إلى 1
 uniform bool enabled = true;
 
 const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 void fragment() {
-	vec2 px = floor(UV * low_res);
-	vec3 c = texture(TEXTURE, (px + 0.5) / low_res).rgb * lift;
+	vec3 c = texture(TEXTURE, UV).rgb * lift;
 	if (enabled) {
-		int bi = int(mod(px.x, 4.0)) + int(mod(px.y, 4.0)) * 4;
-		c += (BAYER[bi] / 16.0 - 0.5) * dither;
+		ivec2 q = ivec2(mod(FRAGCOORD.xy, 4.0));
+		c += (BAYER[q.x + q.y * 4] / 16.0 - 0.5) * dither;
 		vec3 best = vec3(0.0);
 		float bd = 1e9;
-		for (int i = 0; i < pal_n; i++) {
-			vec3 p = texture(palette, vec2((float(i) + 0.5) / float(pal_n), 0.5)).rgb;
+		for (int i = 0; i < 22; i++) {
+			vec3 p = mix(texelFetch(pal_a, ivec2(i, 0), 0).rgb, texelFetch(pal_b, ivec2(i, 0), 0).rgb, pal_t);
 			vec3 d = c - p;
-			// المسافة تعطي الإضاءة وزناً أكبر من اللون، فتبقى الأشكال مقروءة
+			// الإضاءة لها وزن أكبر من الصبغة: الأشكال تبقى مقروءة
 			float dl = dot(d, vec3(0.30, 0.59, 0.11));
 			float dd = dl * dl * 4.0 + dot(d, d) * 0.6;
 			if (dd < bd) { bd = dd; best = p; }
