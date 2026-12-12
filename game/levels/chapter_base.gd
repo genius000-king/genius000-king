@@ -123,6 +123,22 @@ func _palette() -> String:
 	return "noon"
 
 
+func _floor_tex() -> Array:
+	var st: String = ground.style if ground != null and "style" in ground else ""
+	match st:
+		"dunes":
+			return ["aerial_sand", 0.12]
+		"camp_earth":
+			return ["dirt_floor", 0.3]
+		"street":
+			return ["cobblestone_floor_08", 0.55]
+		"cave_stone":
+			return ["dry_riverbed_rock", 0.3]
+		"nile_bank":
+			return ["brown_mud_dry", 0.25]
+	return ["large_sandstone_blocks_01", 0.25]
+
+
 func _ppm() -> float:
 	return cam_ppm
 

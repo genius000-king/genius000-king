@@ -520,3 +520,7 @@ func _cam_lead_k() -> float:
 
 func _palette() -> String:
 	return "cave"
+
+
+func _floor_tex() -> Array:
+	return ["dry_riverbed_rock", 0.3]

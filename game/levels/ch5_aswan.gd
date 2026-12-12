@@ -23,8 +23,8 @@ func _spawn_points() -> Array:
 func _build_chapter() -> void:
 	# ضفتان وبينهما الماء (لا أرض في النهر)
 	var lp := LowPoly.new(61)
-	solid_box(Vector3(-8, -0.5, 0), Vector3(12, 1.0, 14), Color("b0916a"), lp)
-	solid_box(Vector3(42, -0.5, 0), Vector3(22, 1.0, 14), Color("b0916a"), lp)
+	_box(Vector3(-8, -0.5, 0), Vector3(12, 1.0, 14), Color("b0916a"))
+	_box(Vector3(42, -0.5, 0), Vector3(22, 1.0, 14), Color("b0916a"))
 	kit("nile_edge", lp, [Vector3(-2, 0, -7), Vector3(-2, 0, 7), 1])
 	kit("nile_edge", lp, [Vector3(31, 0, 7), Vector3(31, 0, -7), 2])
 	for k in 4:
@@ -215,3 +215,7 @@ func _test_run(t) -> void:
 	place(sakhr, Vector3(33, 0.1, -1))
 	await t.until(func(): return finished, 60.0)
 	t.check(game.flags.get("consent_afraa", false), "ch5: عفراء أعطت برضاها")
+
+
+func _floor_tex() -> Array:
+	return ["aerial_sand", 0.15]

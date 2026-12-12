@@ -890,3 +890,7 @@ func _make_arrow() -> Control:
 	t.timeout.connect(c.queue_redraw)
 	c.add_child(t)
 	return c
+
+
+func _floor_tex() -> Array:
+	return ["aerial_sand", 0.12]

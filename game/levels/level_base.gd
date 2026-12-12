@@ -16,6 +16,9 @@ const EXPLORE_CAM := Vector3(0, 7.2, 8.6)
 const SLOWMO := 0.35
 const PIX := 2  # كل بكسل فن = 2×2 من شاشة 640×360 (ثم ×3 على 1080p)
 const LOW_H := 180.0
+## المظهر الواقعي (قرار عبدالله): نسيج حقيقي CC0، دقة 640×360، بلا اختزال الألوان
+static var real_look := true
+const REAL := "res://assets/tex/real/"
 const SLOW_REAL := 0.75  # ثوانٍ حقيقية يدوم فيها التباطؤ بعد التبديل
 
 var world := Node3D.new()
@@ -87,6 +90,8 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	_build_view()
 	_build_level()
+	if real_look:
+		_realify(level)
 	_build_ui()
 	_make_marker()
 	ghanim.setup("ghanim", 1.8, Color(0.75, 0.45, 0.25))
@@ -128,6 +133,58 @@ func _ready() -> void:
 	_look = ghanim.position
 	_start_audio()
 	_level_start()
+
+
+# ---------- المظهر الواقعي ----------
+
+## أرضية المرحلة: [اسم النسيج، تكرار/م]
+func _floor_tex() -> Array:
+	return ["large_sandstone_blocks_01", 0.25]
+
+
+func _real_mat(name: String, scale: float, detail := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(REAL + name + ("_detail.png" if detail else "_diff.jpg"))
+	m.normal_enabled = true
+	m.normal_texture = load(REAL + name + "_nor_gl.jpg")
+	m.normal_scale = 1.0 if detail else 1.4
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * scale
+	m.vertex_color_use_as_albedo = detail  # التفاصيل تضرب لون المجسم ولا تغيّر صبغته
+	m.roughness = 0.95
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
+
+
+## يمر على المشهد: الأرضيات الواسعة تأخذ نسيج الأرض، وكل مجسم ملوّن يأخذ حُبيبات جص/حجر فوق لونه
+func _realify(root: Node) -> void:
+	var ft := _floor_tex()
+	var floor_m := _real_mat(ft[0], ft[1])
+	var detail_m := _real_mat("clay_plaster", 0.6, true)
+	var rock_m := _real_mat("dry_riverbed_rock", 0.5, true)
+	_realify_node(root, floor_m, detail_m, rock_m)
+
+
+func _realify_node(n: Node, floor_m: Material, detail_m: Material, rock_m: Material) -> void:
+	if n is Brother or n.has_meta("keep_look"):
+		return
+	for c in n.get_children():
+		_realify_node(c, floor_m, detail_m, rock_m)
+	if not (n is MeshInstance3D) or n.mesh == null:
+		return
+	var bb: AABB = n.get_aabb()
+	var mo = n.material_override
+	if bb.size.x * bb.size.z > 20.0 and bb.size.y < maxf(1.2, 0.12 * sqrt(bb.size.x * bb.size.z)) and (mo == null or mo is StandardMaterial3D):
+		n.material_override = floor_m
+	elif mo is StandardMaterial3D and mo.vertex_color_use_as_albedo and mo.albedo_texture == null:
+		n.material_override = rock_m if n.has_meta("rock") else detail_m
+	elif mo is StandardMaterial3D and mo.albedo_texture == null and not mo.vertex_color_use_as_albedo and mo.emission_enabled == false:
+		var dm: StandardMaterial3D = detail_m.duplicate()
+		dm.vertex_color_use_as_albedo = false
+		dm.albedo_color = mo.albedo_color
+		n.material_override = dm
 
 
 # ---------- ما تعيد المرحلة تعريفه ----------
@@ -256,7 +313,7 @@ func _build_view() -> void:
 	# بكسل آرت حقيقي: العالم يُرسم في SubViewport ثابت 320×180 (نفس كثافة صورة المغارة)،
 	# ثم مرور اللوحة في SubViewport ثانٍ بنفس الدقة (57 ألف بكسل فقط: خفيف على الجوال)،
 	# ثم يُعرض مكبَّراً بلا تنعيم. الواجهة والنصوص فوقه تبقى 640×360 فتبقى العربية مقروءة.
-	var low := Vector2i(int(640.0 / PIX), int(LOW_H))
+	var low := Vector2i(640, 360) if real_look else Vector2i(int(640.0 / PIX), int(LOW_H))
 	var sv := SubViewport.new()
 	sv.size = low
 	sv.msaa_3d = Viewport.MSAA_DISABLED
@@ -273,7 +330,7 @@ func _build_view() -> void:
 	pal_mat = ShaderMaterial.new()
 	pal_mat.shader = load("res://render/pixel_palette.gdshader")
 	var pal := _palette()
-	pal_mat.set_shader_parameter("enabled", pal != "")
+	pal_mat.set_shader_parameter("enabled", pal != "" and not real_look)
 	if pal != "":
 		var pt: Texture2D = load("res://render/palette_%s.png" % pal)
 		pal_mat.set_shader_parameter("pal_a", pt)
@@ -1120,7 +1177,7 @@ func _update_camera(delta: float) -> void:
 		cam.position += cam.global_basis.x * randf_range(-1, 1) * 0.22 * k + cam.global_basis.y * randf_range(-1, 1) * 0.22 * k
 		shake = maxf(0.0, shake - delta * 1.6)
 	# تثبيت على شبكة البكسل: الكاميرا تتحرك بخطوات بكسل كامل فلا «تسبح» البكسلات ولا ترتعش الحواف
-	var tx := cam.size / LOW_H
+	var tx := cam.size / float(view3d.size.y)
 	var bs := cam.global_basis
 	var lp := bs.inverse() * cam.position
 	lp.x = roundf(lp.x / tx) * tx
