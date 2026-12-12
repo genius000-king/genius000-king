@@ -548,3 +548,5 @@ bpy.ops.export_scene.gltf(filepath=DST, use_selection=True, export_format="GLB",
                           export_animation_mode="NLA_TRACKS", export_skins=True, export_apply=False,
                           export_vertex_color="ACTIVE", export_all_vertex_colors=False)
 print("V4 done", DST)
+# نسخة .blend بجانب glb لفتحها في واجهة بلندر وفحصها بالعين
+bpy.ops.wm.save_as_mainfile(filepath=DST.replace(".glb", ".blend"))
