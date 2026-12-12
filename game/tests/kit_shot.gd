@@ -20,6 +20,10 @@ func _save(nm: String) -> void:
 
 
 func _initialize() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("kit_shot: needs a display (DISPLAY=:1); skipping in headless")
+		quit()
+		return
 	DirAccess.make_dir_recursive_absolute(OUT)
 	Engine.set_meta("skip_intro", true)
 	lab = load("res://tests/kit_lab.gd").new()
