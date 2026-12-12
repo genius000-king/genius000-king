@@ -1,98 +1,106 @@
 extends Control
-## قائمة البداية: لقطة حقيقية من المغارة، والخيارات داخل خراطيش فرعونية، وعين حورس تشير للمختار.
+## قائمة البداية: لقطة حقيقية من المغارة، وعلى يمينها ورقة بردي ممزقة مكتوب عليها بالحبر.
+## المختار تحته ضربة فرشاة بالمغرة وعنخ صغير يتمايل. لا خراطيش ذهبية ولا أزرار لامعة.
+## خياران فقط: لا نعرض «تابع» و«إعدادات» قبل أن يعملا فعلاً.
 
-const ITEMS := [["ابدأ", "start"], ["تابِع", "continue"], ["الإعدادات", "settings"], ["خروج", "quit"]]
+const ITEMS := [["ابدأ", "start"], ["خروج", "quit"]]
 var sel := 0
-var rows: Array[NinePatchRect] = []
 var labels: Array[Label] = []
-var eye: TextureRect
-var note: Label
+var strokes: Array[TextureRect] = []
+var ankh: TextureRect
+var sheet: NinePatchRect
 var t := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := TextureRect.new()
 	bg.texture = load("res://assets/ui/menu_bg.png")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	# ظلام يزداد نحو اليمين حيث القائمة
-	# ظلام يزداد نحو اليمين حيث القائمة: شرائح بكسل بدل تدرّج ناعم
-	for k in 24:
-		var strip := ColorRect.new()
-		strip.color = Color(0.03, 0.02, 0.07, clampf((k - 8) / 14.0, 0.0, 1.0) * 0.85)
-		strip.anchor_left = k / 24.0
-		strip.anchor_right = (k + 1) / 24.0
-		strip.anchor_bottom = 1.0
-		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(strip)
-	var col := Control.new()
-	col.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	col.position = Vector2(-206, -110)
-	add_child(col)
-	var emblem := TextureRect.new()
-	emblem.texture = Px.tex("cursor_eye")
-	emblem.scale = Vector2(3, 3)
-	emblem.position = Vector2(52, 0)
-	col.add_child(emblem)
-	var nm := Px.label("ــ اسم اللعبة لم يُختر بعد ــ", 10, Px.DIM, "kufi", 3)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 46)
-	nm.size = Vector2(170, 14)
-	col.add_child(nm)
+	sheet = Px.nine("papyrus", 16)
+	Hud.pin(sheet, Vector2(1, 0.5), Vector2(-226, -100), Vector2(190, 196))
+	sheet.pivot_offset = Vector2(95, 98)
+	sheet.rotation_degrees = -2.5
+	add_child(sheet)
+	var title := Px.label("اسمها لم يُكتب بعد", 20, Px.OCHRE, "ruqaa")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, 16)
+	title.size = Vector2(190, 30)
+	sheet.add_child(title)
+	var sub := Px.label("غانم وصخر · المغارة الأولى", 12, Px.INK_C, "lalezar")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate.a = 0.7
+	sub.position = Vector2(0, 48)
+	sub.size = Vector2(190, 18)
+	sheet.add_child(sub)
 	for i in ITEMS.size():
-		var r := Px.nine("cartouche_off", 10, false)
-		r.size = Vector2(150, 26)
-		r.position = Vector2(10, 70 + i * 32)
-		r.mouse_filter = Control.MOUSE_FILTER_STOP
-		r.gui_input.connect(_on_row_input.bind(i))
-		r.mouse_entered.connect(func(): _select(i))
-		col.add_child(r)
-		var l := Px.label(ITEMS[i][0], 13, Px.CREAM, "kufi", 3)
+		var y := 86 + i * 44
+		var st := TextureRect.new()
+		st.texture = Px.tex("brush")
+		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		st.position = Vector2(55, y + 26)
+		sheet.add_child(st)
+		strokes.append(st)
+		var l := Px.label(ITEMS[i][0], 24, Px.INK_C, "lalezar")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size = r.size
-		r.add_child(l)
-		rows.append(r)
+		l.position = Vector2(20, y)
+		l.size = Vector2(150, 34)
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.gui_input.connect(_on_row_input.bind(i))
+		l.mouse_entered.connect(func(): _select(i))
+		sheet.add_child(l)
 		labels.append(l)
-	eye = TextureRect.new()
-	eye.texture = Px.tex("cursor_eye")
-	eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(eye)
-	note = Px.label("", 10, Px.GOLD, "kufi", 3)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.position = Vector2(0, 202)
-	note.size = Vector2(170, 14)
-	col.add_child(note)
+	ankh = TextureRect.new()
+	ankh.texture = Px.tex("ankh")
+	ankh.scale = Vector2(2, 2)
+	ankh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(ankh)
+	var music := AudioStreamPlayer.new()
+	var amb: AudioStreamWAV = (Px.sfx("ambience") as AudioStreamWAV).duplicate()
+	amb.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	amb.loop_end = amb.data.size() / 2
+	music.stream = amb
+	music.volume_db = -12
+	music.autoplay = true
+	add_child(music)
 	_select(0)
 
 
 func _select(i: int) -> void:
+	if i != sel:
+		var p := AudioStreamPlayer.new()
+		p.stream = Px.sfx("step")
+		p.pitch_scale = 1.6
+		p.volume_db = -10
+		add_child(p)
+		p.play()
+		p.finished.connect(p.queue_free)
 	sel = i
-	for k in rows.size():
-		rows[k].texture = Px.tex("cartouche_on" if k == i else "cartouche_off")
-		labels[k].add_theme_color_override("font_color", Px.GOLD if k == i else Px.CREAM)
-	eye.position = Vector2(rows[i].position.x + rows[i].size.x + 4, rows[i].position.y + 7)
+	for k in labels.size():
+		strokes[k].visible = k == i
+		labels[k].modulate.a = 1.0 if k == i else 0.55
 
 
 func _process(delta: float) -> void:
 	t += delta
-	eye.position.x = rows[sel].position.x + rows[sel].size.x + 4 + (1 if fmod(t, 0.8) < 0.4 else 0)
+	var l := labels[sel]
+	ankh.position = Vector2(l.position.x + 128, l.position.y + 4 + roundf(sin(t * 3.0) * 1.5))
 
 
 func _on_row_input(e: InputEvent, i: int) -> void:
-	if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_select(i)
 		_activate()
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_down"):
-		_select((sel + 1) % rows.size())
+		_select((sel + 1) % labels.size())
 	elif e.is_action_pressed("ui_up"):
-		_select((sel - 1 + rows.size()) % rows.size())
+		_select((sel - 1 + labels.size()) % labels.size())
 	elif e.is_action_pressed("ui_accept"):
 		_activate()
 
@@ -100,10 +108,12 @@ func _unhandled_input(e: InputEvent) -> void:
 func _activate() -> void:
 	match ITEMS[sel][1]:
 		"start":
-			get_tree().change_scene_to_file("res://proto/proto_cave.tscn")
-		"continue":
-			note.text = "ما فيه حفظ للحين"
-		"settings":
-			note.text = "الإعدادات: قريباً"
+			var fade := ColorRect.new()
+			fade.color = Color(0.02, 0.01, 0.03, 0)
+			fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			add_child(fade)
+			var tw := create_tween()
+			tw.tween_property(fade, "color:a", 1.0, 0.5)
+			tw.tween_callback(func(): get_tree().change_scene_to_file("res://proto/proto_cave.tscn"))
 		"quit":
 			get_tree().quit()

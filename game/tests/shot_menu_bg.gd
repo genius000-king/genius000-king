@@ -9,8 +9,11 @@ func _init() -> void:
 		if c is Control and not (c is SubViewportContainer):
 			c.visible = false
 	g.set_physics_process(false)
+	g.hud.visible = false
 	g.ghanim.position = Vector3(2.2, 0.05, -2.6)
 	g.sakhr.position = Vector3(3.0, 0.05, -2.0)
+	g.sakhr.position = Vector3(2.9, 0.05, -2.2)
+	g._hold(true)
 	g.ghanim.pivot.rotation.y = deg_to_rad(-150)
 	g.sakhr.pivot.rotation.y = deg_to_rad(-170)
 	g.cam.position = Vector3(5.2, 3.2, 3.6)

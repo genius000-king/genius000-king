@@ -1,10 +1,12 @@
 extends Control
-## النموذج الرمادي للمغارة (الغرف 2 و5 و7 من docs/13-cave-level.md).
-## مكعبات بلا رسم: الهدف أن نعرف هل اللعب ممتع قبل أي فن.
-## تحكم: أسهم/WASD، Shift جري، E فعل، Q تبديل، C نادِ أخاك. وعلى الجوال: عصا يسار وأزرار يمين.
+## المغارة التجريبية (الغرف 2 و5 و7 من docs/13-cave-level.md)، النسخة الثانية:
+## بردي وسخام ومغرة، ومسك اليد، وخوف صخر من الظلمة، وكلام فوق الرؤوس بدل التلميحات.
+## لوحة المفاتيح: أسهم/WASD، Shift جري، E أو مسافة = الفعل، Q تبديل، C نادِ أخاك.
+## اللمس: المس يسار الشاشة واسحب = عصا، بصمة اليد = الفعل، المس وجه أخيك = تبديل.
 
 const EXPLORE_CAM := Vector3(0, 7.2, 8.6)
 const CHASE_CAM := Vector3(-1.5, 3.6, 7.5)
+const STUCK_T := 20.0  # ثوانٍ بلا تقدم قبل أن يتكلم أحدهما بتلميح
 
 var world := Node3D.new()
 var level := Node3D.new()
@@ -15,6 +17,7 @@ var active: Brother
 
 # الغرفة 2
 var plate_area: Area3D
+var plate_vis: StaticBody3D
 var door_a: Node3D
 var lever_locked := false
 var lever_mesh: MeshInstance3D
@@ -23,6 +26,7 @@ var door_a_open := false
 var mirrors := []  # [{body, plate, state, heavy}]
 var beam_src := Vector3(13.0, 1.0, 3.0)
 var beam_segs: Array[MeshInstance3D] = []
+var beam_lines := []  # [[a, b]] أجزاء الشعاع المضيئة الآن
 var eye: StaticBody3D
 var eye_mat := StandardMaterial3D.new()
 var door_b: Node3D
@@ -35,23 +39,30 @@ var chase_t := 0.0
 var fallen := 0
 var deaths := 0
 var finished := false
-var shake := 0.0
+var shake := 0.0  # «صدمة» الكاميرا: تُربَّع قبل الاهتزاز فتخف بنعومة
 
-var hint: Label
-var who_label: Label
-var prompt: NinePatchRect
-var hint_box: NinePatchRect
-var dialog: PixelDialog
-var stick_base: TextureRect
-var stick_knob: TextureRect
+var hud: Hud
+var dialog: PapyrusDialog
 var stick_vec := Vector2.ZERO
 var touch_run := false
-var shown_hints := {}
+var holding := false
+var fear := 0.0
+var _fear_said := 0
+var said := {}
+var stage := 0
+var stage_t := 0.0
+var stage_hint := 0
 var flames: Array[OmniLight3D] = []
+var brazier_pos: Array[Vector3] = []
+var torch: OmniLight3D
 var time := 0.0
+var _look := Vector3.ZERO
+var _steps := {}
+var _sfx := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_view()
 	_build_level()
 	_build_ui()
@@ -64,35 +75,78 @@ func _ready() -> void:
 	sakhr.position = Vector3(2, 0.1, 1.5)
 	world.add_child(ghanim)
 	world.add_child(sakhr)
-	var torch := OmniLight3D.new()
+	torch = OmniLight3D.new()
 	torch.light_color = Color(1, 0.62, 0.3)
 	torch.light_energy = 2.6
 	torch.omni_range = 8.0
 	torch.shadow_enabled = true
 	torch.position = Vector3(0.35, 1.7, -0.2)
 	ghanim.add_child(torch)
-	var glow := OmniLight3D.new()
+	var glow := OmniLight3D.new()  # لمسة ضوء خافتة كي لا يختفي صخر تماماً
 	glow.light_color = Color(0.6, 0.7, 1.0)
-	glow.light_energy = 0.35
-	glow.omni_range = 2.5
+	glow.light_energy = 0.2
+	glow.omni_range = 1.6
 	glow.position.y = 1.0
 	sakhr.add_child(glow)
+	for b in [ghanim, sakhr]:
+		var p := AudioStreamPlayer3D.new()
+		p.stream = Px.sfx("step")
+		p.unit_size = 14.0
+		p.volume_db = -8.0 if b == ghanim else -11.0
+		b.add_child(p)
+		_steps[b] = {"player": p, "dist": 0.0}
 	_set_active(ghanim)
 	sakhr.follow_target = ghanim
 	cam.position = ghanim.position + EXPLORE_CAM
+	_look = ghanim.position
+	_start_audio()
 	if not OS.has_feature("no_intro") and not Engine.has_meta("skip_intro"):
 		_intro.call_deferred()
-	else:
-		_hint("start", "الباب قدّام مقفل… شوف البلاطة اللي على الأرض.")
 
 
 func _intro() -> void:
 	await dialog.play([
-		["صخر", "غانم… تسمع؟ كأن أحد يمشي فوقنا."],
-		["غانم", "هذا صدى خطواتنا بس. امسك طرف ثوبي ولا تبعد."],
-		["صخر", "الباب اللي قدّام مقفل. وفيه بلاطة غريبة على الأرض."],
+		["صخر", "غانم… تسمع؟"],
+		["غانم", "أسمع أنفاسك. هدّها شوي."],
+		["صخر", "لا… فوق. كأن أحد يمشي فوق السقف."],
+		["غانم", "هذي المغارة تكذب بالأصوات. امسك يدي وامشِ."],
 	])
-	_hint("start", "البلاطة تفتح الباب ما دام أحد واقف عليها. بدّل للأخ الثاني وخلّه ينتظر فوقها.")
+	stage_t = 0.0
+
+
+func _start_audio() -> void:
+	add_child(_sfx)
+	var amb := AudioStreamPlayer.new()
+	amb.stream = _loop(Px.sfx("ambience"))
+	amb.volume_db = -14
+	amb.autoplay = true
+	add_child(amb)
+	for p in brazier_pos:
+		var f := AudioStreamPlayer3D.new()
+		f.stream = _loop(Px.sfx("fire"))
+		f.unit_size = 3.0
+		f.volume_db = -10
+		f.autoplay = true
+		f.position = p + Vector3(0, 1.2, 0)
+		level.add_child(f)
+
+
+func _loop(s: AudioStream) -> AudioStream:
+	var w: AudioStreamWAV = (s as AudioStreamWAV).duplicate()
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = w.data.size() / 2  # 16-bit أحادي
+	return w
+
+
+func _play(name: String, pitch := 1.0, db := -4.0) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = Px.sfx(name)
+	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 
 # ---------- البناء ----------
@@ -102,7 +156,8 @@ func _build_view() -> void:
 	svc.stretch = true
 	svc.stretch_shrink = 1  # الشاشة كلها 640×360 تُكبَّر ×3: كل بكسل ثلاثي الأبعاد = بكسل فن
 	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(svc)
 	var sv := SubViewport.new()
 	sv.msaa_3d = Viewport.MSAA_DISABLED
@@ -199,7 +254,7 @@ func _build_level() -> void:
 	_wall_x(24, -5, -1)
 	_wall_x(24, 1, 5)
 	# الغرفة 2: زر الأرضية والباب والرافعة
-	var plate_vis := _box(Vector3(6, 0.03, -3), Vector3(1.4, 0.06, 1.4), Color(0.75, 0.6, 0.25))
+	plate_vis = _box(Vector3(6, 0.03, -3), Vector3(1.4, 0.06, 1.4), Color(0.75, 0.6, 0.25))
 	var pq := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1.4, 1.4)
@@ -238,7 +293,7 @@ func _build_level() -> void:
 	_box(Vector3(17.0, 2.1, -1.5), Vector3(1.2, 1.8, 0.4), Color(0.36, 0.33, 0.3))  # عتبة فوق الفتحة (ارتفاعها 1.2)
 	_box(Vector3(18.5, 0.3, -3.25), Vector3(0.4, 0.6, 3.5), Color(0.3, 0.28, 0.26))  # جدار منخفض: الشعاع يمر فوقه
 	var src := _box(beam_src - Vector3(0.6, 0, 0), Vector3(0.5, 0.5, 0.5), Color(1, 0.85, 0.4))
-	src.get_child(1).material_override = _mat(Color(1, 0.85, 0.4), 3.0)
+	src.get_child(1).material_override = _mat(Color(1, 0.8, 0.4), 1.2)
 	var sl := OmniLight3D.new()
 	sl.light_color = Color(1, 0.85, 0.5)
 	sl.light_energy = 1.5
@@ -253,7 +308,13 @@ func _build_level() -> void:
 	for i in 6:
 		var seg := MeshInstance3D.new()
 		seg.mesh = BoxMesh.new()
-		seg.material_override = _mat(Color(1, 0.9, 0.5), 4.0)
+		var bmat := StandardMaterial3D.new()  # شعاع شمس دافئ: لا أبيض محروق
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.albedo_color = Color(1.0, 0.78, 0.32)
+		bmat.emission_enabled = true
+		bmat.emission = Color(1.0, 0.6, 0.15)
+		bmat.emission_energy_multiplier = 0.9
+		seg.material_override = bmat
 		seg.visible = false
 		level.add_child(seg)
 		beam_segs.append(seg)
@@ -302,84 +363,12 @@ func _orient(m: Dictionary) -> void:
 
 
 func _build_ui() -> void:
-	# تلميح أعلى الشاشة داخل إطار حجري صغير
-	hint_box = Px.nine("frame_dialog", 12)
-	hint_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	hint_box.size = Vector2(400, 40)
-	hint_box.position = Vector2(-200, 6)
-	add_child(hint_box)
-	hint = Px.label("", 11, Px.CREAM)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.position = Vector2(12, 4)
-	hint.size = Vector2(376, 32)
-	hint_box.add_child(hint)
-	# من تتحكم فيه: لافتة ذهبية أعلى اليمين
-	var plate := Px.nine("frame_name", 6, false)
-	plate.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	plate.size = Vector2(64, 18)
-	plate.position = Vector2(-70, 8)
-	add_child(plate)
-	who_label = Px.label("", 11, Px.GOLD, "kufi", 3)
-	who_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	who_label.size = plate.size
-	plate.add_child(who_label)
-	# تلميح التفاعل فوق الشيء نفسه: يد + فعل
-	prompt = Px.nine("frame_name", 6, false)
-	prompt.size = Vector2(90, 18)
-	var pl := Px.label("", 11, Px.CREAM, "kufi", 3)
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pl.offset_left = 18
-	prompt.add_child(pl)
-	var hi := TextureRect.new()
-	hi.texture = Px.tex("icon_hand")
-	hi.position = Vector2(2, 1)
-	prompt.add_child(hi)
-	prompt.visible = false
-	add_child(prompt)
-	# عصا التحكم: تظهر حيث يلمس الإبهام في النصف الأيسر
-	stick_base = TextureRect.new()
-	stick_base.texture = Px.tex("stick_base")
-	stick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stick_base.modulate.a = 0.55
-	stick_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	stick_base.position = Vector2(26, -96)
-	add_child(stick_base)
-	stick_knob = TextureRect.new()
-	stick_knob.texture = Px.tex("stick_knob")
-	stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stick_knob.position = Vector2(19, 19)
-	stick_base.add_child(stick_knob)
-	# الأزرار: «فعل» الكبير في الزاوية، والبقية حوله كقوس تحت الإبهام الأيمن
-	var pad := Control.new()
-	pad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	pad.position = Vector2(-150, -136)
-	pad.name = "Pad"
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(pad)
-	var act := Px.round_button("hand", "فعل")
-	act.scale = Vector2(1.5, 1.5)
-	act.position = Vector2(88, 50)
-	act.pressed.connect(_interact)
-	pad.add_child(act)
-	var sw := Px.round_button("swap", "بدّل")
-	sw.position = Vector2(40, 74)
-	sw.pressed.connect(_switch)
-	pad.add_child(sw)
-	var cl := Px.round_button("call", "تعال")
-	cl.position = Vector2(92, 2)
-	cl.pressed.connect(_call)
-	pad.add_child(cl)
-	var rb := Px.round_button("run", "جري")
-	rb.position = Vector2(40, 22)
-	rb.button_down.connect(func(): touch_run = true)
-	rb.button_up.connect(func(): touch_run = false)
-	pad.add_child(rb)
-	dialog = PixelDialog.new()
+	hud = Hud.new()
+	hud.cam = cam
+	add_child(hud)
+	hud.action.connect(_action)
+	hud.swap.connect(_switch)
+	dialog = PapyrusDialog.new()
 	add_child(dialog)
 
 
@@ -508,7 +497,7 @@ func _brazier(p: Vector3) -> void:
 	l.set_meta("flicker", true)
 	level.add_child(l)
 	flames.append(l)
-
+	brazier_pos.append(p)
 
 # ---------- اللعب ----------
 
@@ -520,7 +509,9 @@ func _set_active(b: Brother) -> void:
 	active = b
 	b.active = true
 	b.follow_target = null
-	who_label.text = "غانم" if b == ghanim else "صخر"
+	hud.set_active(b.who)
+	if holding:  # اليدان تبقيان ممسوكتين: الآخر الآن هو الذي يلتصق
+		_place_hold()
 
 
 func _other() -> Brother:
@@ -528,24 +519,91 @@ func _other() -> Brother:
 
 
 func _switch() -> void:
-	if finished:
+	if finished or dialog.active:
 		return
 	var prev := active
 	_set_active(_other())
-	prev.follow_target = null  # ينتظر مكانه
-	if active == sakhr:
-		_hint("switch", "صخر صغير: يمر من الفتحات الضيقة. وغانم واقف ينتظرك.")
+	if not holding:
+		prev.follow_target = null  # ينتظر مكانه
 
 
 func _call() -> void:
-	_other().follow_target = active
-
-
-func _hint(key: String, text: String) -> void:
-	if shown_hints.has(key):
+	if holding:
 		return
-	shown_hints[key] = true
-	hint.text = text
+	_other().follow_target = active
+	_say(active, "تعال يا صخر!" if active == ghanim else "غانم! تعال!", "call", true)
+
+
+## الفعل حسب السياق: يقرره المكان لا اللاعب. هذا ما يجعل الزر واحداً.
+func _context() -> Dictionary:
+	if finished or dialog.active:
+		return {}
+	var it := _nearest()
+	if not it.is_empty():
+		return {"verb": it.label, "id": "interact"}
+	if chase_on:
+		return {}
+	var d := _flat(active.position - _other().position)
+	if holding:
+		return {"verb": "اترك يده", "id": "release"}
+	if d < 1.9 and absf(active.position.y - _other().position.y) < 0.5:
+		return {"verb": "امسك يده", "id": "hold"}
+	if d > 2.5 and _other().follow_target != active:
+		return {"verb": "ناده", "id": "call"}
+	return {}
+
+
+func _action() -> void:
+	var c := _context()
+	match c.get("id", ""):
+		"interact":
+			_interact()
+		"hold":
+			_hold(true)
+		"release":
+			_hold(false)
+		"call":
+			_call()
+
+
+func _hold(on: bool) -> void:
+	holding = on
+	var f := _other()
+	if on:
+		active.hold_target = f
+		f.hold_target = active
+		_place_hold()
+		_play("turn", 1.6, -10)
+		if fear > 1.5:
+			_say(sakhr, "خلاص… ما راح أفلت", "hold_scared", true)
+	else:
+		active.hold_target = null
+		f.hold_target = null
+		f.follow_target = null
+	active.set_holding(f, on)
+	f.set_holding(active, on)
+
+
+func _place_hold() -> void:
+	var f := _other()
+	f.follow_target = null
+	var rel := f.global_position - active.global_position
+	f.hold_side = 1.0 if rel.dot(active.pivot.global_basis.x) >= 0.0 else -1.0
+	active.set_holding(f, true)
+	f.set_holding(active, true)
+
+
+func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+## كلام قصير فوق الرأس لا يوقف اللعب. key يمنع التكرار (إلا إذا again).
+func _say(b: Brother, text: String, key := "", again := false) -> void:
+	if key != "" and said.has(key) and not again:
+		return
+	if key != "":
+		said[key] = true
+	hud.bark(b, b.height + 0.45, b.who, text)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -556,27 +614,38 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E, KEY_SPACE:
-				_interact()
+				_action()
 			KEY_Q, KEY_TAB:
 				_switch()
 			KEY_C:
 				_call()
+	# عصا عائمة: تولد حيث يلمس الإبهام، وتلحقه إذا ابتعد
 	if e is InputEventScreenTouch:
-		if e.pressed and e.position.x < get_viewport_rect().size.x * 0.45:
+		if e.pressed and e.position.x < get_viewport_rect().size.x * 0.55 and get_meta("stick_id", -1) == -1:
 			set_meta("stick_origin", e.position)
-			stick_base.global_position = e.position - Vector2(32, 32)
 			set_meta("stick_id", e.index)
+			hud.show_stick(e.position)
 		elif not e.pressed and get_meta("stick_id", -1) == e.index:
 			set_meta("stick_id", -1)
 			stick_vec = Vector2.ZERO
+			hud.hide_stick()
 	if e is InputEventScreenDrag and get_meta("stick_id", -1) == e.index:
-		stick_vec = ((e.position - get_meta("stick_origin")) / 24.0).limit_length(1.0)
+		var o: Vector2 = get_meta("stick_origin")
+		var v: Vector2 = e.position - o
+		if v.length() > 30.0:
+			o = e.position - v.normalized() * 30.0
+			set_meta("stick_origin", o)
+			hud.show_stick(o)
+		stick_vec = ((e.position - o) / 26.0).limit_length(1.0)
+		hud.set_knob(stick_vec)
 
 
 func _interactables() -> Array:
-	var list := [{"pos": Vector3(14.5, 0, -4.3), "label": "اسحب الرافعة", "id": "lever"}]
+	var list := []
+	if not lever_locked:
+		list.append({"pos": Vector3(14.5, 0, -4.3), "label": "اسحب", "id": "lever"})
 	for i in mirrors.size():
-		list.append({"pos": mirrors[i].body.position, "label": "دوّر المرآة", "id": "mirror%d" % i})
+		list.append({"pos": mirrors[i].body.position, "label": "دوّر", "id": "mirror%d" % i})
 	return list
 
 
@@ -598,48 +667,151 @@ func _interact() -> void:
 	if it.id == "lever":
 		if not lever_locked:
 			lever_locked = true
-			lever_mesh.rotation_degrees.x = 35
-			hint.text = "الباب ثبت مفتوح. الحين نادِ صخر (زر «تعال»)."
+			var tw := create_tween()
+			tw.tween_property(lever_mesh, "rotation_degrees:x", 45.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(lever_mesh, "rotation_degrees:x", 35.0, 0.15)
+			_play("crack", 0.8)
+			shake = maxf(shake, 0.35)
+			_say(ghanim if active == ghanim else sakhr, "ثبت. تعال يا صخر" if active == ghanim else "ثبت! غانم تعال", "lever")
 	else:
 		var m: Dictionary = mirrors[int(it.id.substr(6))]
 		if m.heavy and active == sakhr:
-			hint.text = "صخر: «ثقيل علي… خل غانم يدوّره.»"
+			_say(sakhr, "ثقيلة… ما تتحرك لي", "heavy", true)
+			var tw := create_tween()  # يحاول: المرآة ترتج قليلاً ولا تدور
+			tw.tween_property(m.plate, "rotation:y", m.plate.rotation.y + 0.06, 0.05)
+			tw.tween_property(m.plate, "rotation:y", m.plate.rotation.y - 0.04, 0.07)
+			tw.tween_property(m.plate, "rotation:y", m.plate.rotation.y, 0.06)
 			return
 		m.state = (m.state + 1) % 4
-		_orient(m)
+		var target := deg_to_rad(45.0 + 90.0 * m.state)
+		var cur: float = m.plate.rotation.y
+		while target < cur - 0.01:
+			target += TAU
+		create_tween().tween_property(m.plate, "rotation:y", target, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_play("turn")
 
 
 func _physics_process(delta: float) -> void:
 	if finished:
+		_update_camera(delta)
 		return
 	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	dir += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
-	if stick_vec.length() > 0.2:
+	if stick_vec.length() > 0.05:
 		dir = stick_vec
 	if dialog.active:
 		dir = Vector2.ZERO
 	active.input_dir = dir.limit_length(1.0)
-	active.running = Input.is_key_pressed(KEY_SHIFT) or touch_run
+	active.running = (Input.is_key_pressed(KEY_SHIFT) or touch_run) and not holding
+	active.speed_mult = 0.8 if holding else 1.0  # مسك اليد أبطأ قليلاً: الصغير لا يجاري الكبير
 	_update_room2()
 	_trace_beam()
 	_update_chase(delta)
+	_update_fear(delta)
+	_update_stage(delta)
 	_update_camera(delta)
+	_footsteps()
 	time += delta
 	for i in flames.size():
 		flames[i].light_energy = 1.5 + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
-	hint_box.visible = hint.text != "" and not dialog.active
-	get_node("Pad").visible = not dialog.active
-	stick_base.visible = not dialog.active
-	stick_knob.position = Vector2(19, 19) + stick_vec * 20.0
-	stick_base.modulate.a = 0.85 if stick_vec.length() > 0.05 else 0.55
-	var it := _nearest()
-	if it.is_empty():
-		prompt.visible = false
+	torch.light_energy = 2.5 + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
+	hud.set_action(_context().get("verb", ""))
+	for f in hud.faces.values():  # في الحوار: لا شيء غير الكلام
+		f.visible = not dialog.active
+	hud.brush.visible = not dialog.active
+
+
+func _footsteps() -> void:
+	for b in [ghanim, sakhr]:
+		var st: Dictionary = _steps[b]
+		if not b.is_on_floor():
+			continue
+		st.dist += _flat(b.velocity) / Engine.physics_ticks_per_second
+		var stride: float = 0.75 if b == ghanim else 0.48
+		if st.dist > stride:
+			st.dist = 0.0
+			var p: AudioStreamPlayer3D = st.player
+			p.pitch_scale = (0.85 if b == ghanim else 1.3) * randf_range(0.9, 1.1)
+			p.play()
+
+
+# ---------- خوف صخر من الظلمة ----------
+
+func _lit(p: Vector3) -> bool:
+	for bp in brazier_pos:
+		if _flat(p - bp) < 4.5:
+			return true
+	if _flat(p - ghanim.position) < 4.0:
+		return true
+	for ln in beam_lines:
+		var a: Vector3 = ln[0]
+		var b: Vector3 = ln[1]
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var ap := Vector2(p.x - a.x, p.z - a.z)
+		var t := clampf(ap.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if (ap - ab * t).length() < 1.6:
+			return true
+	return false
+
+
+func _update_fear(delta: float) -> void:
+	if chase_on or dialog.active:
+		fear = maxf(0.0, fear - delta * 3.0)
+	elif holding or _lit(sakhr.position):
+		fear = maxf(0.0, fear - delta * 2.0)
 	else:
-		prompt.visible = true
-		prompt.get_child(0).text = it.label
-		prompt.size.x = Px.font().get_string_size(it.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 34
-		prompt.position = cam.get_viewport().get_camera_3d().unproject_position(it.pos + Vector3(0, 2.0, 0)) - Vector2(prompt.size.x / 2.0, 0)
+		fear = minf(6.0, fear + delta)
+	hud.fear = fear if sakhr == active or fear > 2.0 else fear * 0.5
+	sakhr.speed_mult = lerpf(1.0, 0.5, clampf((fear - 1.0) / 3.0, 0.0, 1.0)) if sakhr.active else 1.0
+	# كلامه يتصاعد مع الخوف، ثم يهدأ إذا عاد للضوء
+	var lines := ["غانم؟", "غانم… وينك؟!", "لا تخليني بالظلمة!"]
+	var lvl := 0
+	for th in [1.2, 3.0, 5.0]:
+		if fear > th:
+			lvl += 1
+	if lvl > _fear_said:
+		_say(sakhr, lines[lvl - 1], "fear%d" % lvl, true)
+	_fear_said = lvl if lvl > _fear_said or fear < 0.3 else _fear_said
+	# إذا تُرك في الظلمة طويلاً وهو ليس من تتحكم فيه: يركض لأخيه
+	if not sakhr.active and fear > 4.0 and sakhr.follow_target == null and not holding:
+		sakhr.follow_target = ghanim
+		_say(ghanim, "صخر؟ تعال عندي", "fear_run", true)
+
+
+# ---------- التلميحات: كلام عند التعثر فقط ----------
+
+func _cur_stage() -> int:
+	if solved:
+		return 3
+	if lever_locked:
+		return 2
+	if door_a_open:
+		return 1
+	return 0
+
+
+func _update_stage(delta: float) -> void:
+	var s := _cur_stage()
+	if s != stage:
+		stage = s
+		stage_t = 0.0
+		stage_hint = 0
+	if dialog.active:
+		return
+	stage_t += delta
+	if stage_t < STUCK_T * (1 + stage_hint):
+		return
+	var hints := {
+		0: [[ghanim, "البلاطة تبي ثقل. واحد يوقف عليها… والثاني يعدّي"], [sakhr, "أنا خفيف… بس يمكن أكفي؟ خلني أجرّب"]],
+		1: [[ghanim, "لو نزل صخر بيتسكّر… لازم شي يثبّته من الجهة الثانية"], [sakhr, "شفت شي يشبه الذراع ورا الباب"]],
+		2: [[sakhr, "النور يرتد من المراية… لو ندوّرها يمكن يوصل للعين"], [ghanim, "الكبيرة لي. والصغيرة ورا الفتحة… هذي لك يا صخر"]],
+		3: [[ghanim, "الباب مفتوح. يلّا قبل لا يغيّر رأيه"]],
+	}
+	var list: Array = hints[s]
+	if stage_hint < list.size():
+		var h: Array = list[stage_hint]
+		_say(h[0], h[1], "", true)
+	stage_hint += 1
 
 
 func _update_room2() -> void:
@@ -650,16 +822,24 @@ func _update_room2() -> void:
 	var want := pressed or lever_locked
 	if want != door_a_open:
 		door_a_open = want
-		create_tween().tween_property(door_a, "position:y", -1.6 if want else 1.5, 0.5)
+		var tw := create_tween()
+		tw.tween_property(door_a, "position:y", -1.6 if want else 1.5, 0.9 if want else 0.35).set_trans(Tween.TRANS_SINE if want else Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_play("door", 1.0 if want else 1.3)
+		shake = maxf(shake, 0.3 if want else 0.45)
 		if want and not lever_locked:
-			_hint("plate_ok", "انفتح! بس لو نزل صخر من الزر بيتسكّر… بدّل لغانم وادخل.")
-	if not pressed and not lever_locked and active.position.x < 6:
-		if Vector2(active.position.x - 6, active.position.z + 3).length() < 3:
-			_hint("plate", "خل صخر يوقف على الزر: اضغط «بدّل»، امشِ به للبلاطة، ثم بدّل لغانم.")
-	if ghanim.position.x > 12.5 and not lever_locked:
-		_hint("lever", "إذا نزل صخر بيتسكّر الباب… دوّر على رافعة تثبّته.")
-	if lever_locked and active.position.x > 13 and sakhr.position.x > 12.5:
-		_hint("mirrors", "شعاع الشمس… وجّهه بالمرايا لعين الصقر على الجدار. المرآة الكبيرة ثقيلة، والثانية ورا فتحة ضيقة.")
+			_say(sakhr if sakhr.position.distance_to(plate_area.position) < 1.5 else ghanim, "انفتح! بس لا تطوّل… الظلمة هنا تخوّف", "plate_ok")
+		elif not want:
+			_say(ghanim, "يسكّر لو نزلت. لازم شي يثبّته", "door_closed")
+	if plate_vis and pressed != plate_vis.get_meta("down", false):  # البلاطة تنزل حين يُضغط عليها
+		plate_vis.set_meta("down", pressed)
+		create_tween().tween_property(plate_vis, "position:y", -0.02 if pressed else 0.03, 0.08)
+		_play("plate", 1.0 if pressed else 1.4, -6)
+	if not door_a_open and active.position.x > 9.5 and active.position.x < 12:
+		_say(sakhr, "الباب ما يتحرك… بس شوف البلاطة اللي تلمع", "door_locked")
+	if lever_locked and active.position.x > 13 and _other().position.x > 12.5:
+		_say(sakhr, "شوف النور اللي داخل من الشق! والعين اللي على الجدار… كأنها تنتظره", "mirror_room")
+	if lever_locked and active == ghanim and _flat(ghanim.position - Vector3(17, 0, -1.2)) < 1.3:
+		_say(sakhr, "الفتحة صغيرة… أنا أدخل، بس ضوّي لي", "alcove")
 
 
 func _trace_beam() -> void:
@@ -671,6 +851,7 @@ func _trace_beam() -> void:
 		exclude.append(m.body.get_rid())
 	var hit_eye := false
 	var n := 0
+	beam_lines.clear()
 	for bounce in 6:
 		var best_t := INF
 		var best_m = null
@@ -689,6 +870,7 @@ func _trace_beam() -> void:
 			wall_t = p.distance_to(hit.position)
 		var end_t: float = min(best_t, wall_t)
 		_seg(n, p, p + d * end_t)
+		beam_lines.append([p, p + d * end_t])
 		n += 1
 		if best_m != null and best_t < wall_t:
 			p = p + d * best_t
@@ -698,7 +880,8 @@ func _trace_beam() -> void:
 		else:
 			hit_eye = hit and hit.collider == eye
 			if hit and hit.collider is Brother:
-				_hint("blocked", "الشعاع واقف على " + ("صخر" if hit.collider == sakhr else "غانم") + "… ابعد عن طريقه.")
+				var who: Brother = hit.collider
+				_say(who, "أنا واقف بطريق النور…" if who == ghanim else "النور علي! أبعد؟", "blocked")
 			break
 	for i in range(n, beam_segs.size()):
 		beam_segs[i].visible = false
@@ -708,16 +891,19 @@ func _trace_beam() -> void:
 		eye_mat.emission_enabled = solved
 		eye_mat.emission = Color(1, 0.7, 0.2)
 		eye_mat.emission_energy_multiplier = 3.0
-		create_tween().tween_property(door_b, "position:y", -1.6 if solved else 1.5, 0.6)
+		create_tween().tween_property(door_b, "position:y", -1.6 if solved else 1.5, 0.9).set_trans(Tween.TRANS_SINE)
+		_play("door", 0.85)
+		_play("rumble", 1.0, -8)
+		shake = maxf(shake, 0.4)
 		if solved:
-			hint.text = "عين الصقر انفتحت! الباب الأخير مفتوح."
+			_say(sakhr, "العين انفتحت!", "solved")
 
 
 func _seg(i: int, a: Vector3, b: Vector3) -> void:
 	var s := beam_segs[i]
 	s.visible = true
 	var len := a.distance_to(b)
-	(s.mesh as BoxMesh).size = Vector3(0.08, 0.08, len)
+	(s.mesh as BoxMesh).size = Vector3(0.05, 0.05, len)
 	s.position = (a + b) / 2.0
 	if len > 0.01:
 		s.look_at_from_position(s.position, b, Vector3.UP)
@@ -729,16 +915,19 @@ func _update_chase(delta: float) -> void:
 		chase_t = -0.6
 		ghanim.chase_boost = true
 		sakhr.chase_boost = true
-		_other().follow_target = active
-		hint.text = "الأرض تنهار! اركض! (اضغط «جري»)"
-		shake = 0.4
+		if not holding:
+			_other().follow_target = active
+		_say(ghanim, "الأرض! اركض يا صخر! اركض!", "chase", true)
+		_play("rumble", 0.9, 0)
+		shake = 0.9
 	if chase_on:
 		chase_t += delta
 		var should := int(chase_t / 0.36)
 		while fallen < min(should, tiles.size()):
 			_drop(tiles[fallen])
 			fallen += 1
-			shake = 0.25
+			shake = maxf(shake, 0.4)
+			_play("crack", randf_range(0.8, 1.2), -6)
 		for b in [ghanim, sakhr]:
 			if b.position.y < -4.0:
 				_restart_chase()
@@ -750,7 +939,7 @@ func _update_chase(delta: float) -> void:
 func _drop(t: StaticBody3D) -> void:
 	var tw := create_tween()
 	tile_tweens.append(tw)
-	tw.tween_interval(0.15)
+	tw.tween_property(t, "position:y", t.position.y - 0.12, 0.15).set_trans(Tween.TRANS_BOUNCE)  # ترتجف قبل أن تسقط
 	tw.tween_callback(func(): t.get_child(0).disabled = true)
 	tw.tween_property(t, "position:y", -20.0, 1.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
@@ -771,20 +960,52 @@ func _restart_chase() -> void:
 	sakhr.position = Vector3(25.0, 0.2, 0.8)
 	ghanim.velocity = Vector3.ZERO
 	sakhr.velocity = Vector3.ZERO
-	hint.text = "طحت! جرّب مرة ثانية… والجري لازم من أول خطوة. (محاولة %d)" % (deaths + 1)
+	var lines := ["مرة ثانية… لا تتوقف", "ادفع للآخر! لا توقف ولا تلتفت", "صخر… أنا وراك. اركض"]
+	_say(ghanim, lines[mini(deaths - 1, lines.size() - 1)], "", true)
 
 
 func _finish() -> void:
 	finished = true
-	hint.text = "غانم ينزلق على الحافة… وصخر يمسك يده.\n— نهاية المغارة التجريبية —"
+	hud.set_action("")
+	_end_scene.call_deferred()
+
+
+func _end_scene() -> void:
+	await get_tree().create_timer(0.6).timeout
+	await dialog.play([
+		["", "غانم ينزلق على حافة الانهيار… ويد صغيرة تقبض على معصمه."],
+		["صخر", "مسكتك!"],
+		["غانم", "…من متى صرت أنت اللي يمسك؟"],
+	])
+	var card := Px.nine("papyrus", 16)
+	Hud.pin(card, Vector2(0.5, 0.5), Vector2(-130, -32), Vector2(260, 64))
+	card.modulate.a = 0
+	add_child(card)
+	var l := Px.label("ــ نهاية المغارة التجريبية ــ", 18, Px.OCHRE, "ruqaa")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(260, 64)
+	card.add_child(l)
+	create_tween().tween_property(card, "modulate:a", 1.0, 0.8)
 
 
 func _update_camera(delta: float) -> void:
-	var off := CHASE_CAM if (active.position.x > 24.5) else EXPLORE_CAM
-	var look := active.position + Vector3(2.5 if active.position.x > 24.5 else 0.0, 0.8, 0)
-	var target := active.position + off
+	var chase := active.position.x > 24.5
+	var off := CHASE_CAM if chase else EXPLORE_CAM
+	# النظر يسبق الحركة قليلاً: ترى إلى أين تمشي لا من أين أتيت
+	var lead := Vector3(active.velocity.x, 0, active.velocity.z) * (0.18 if chase else 0.32)
+	var want := active.position + lead + Vector3(2.5 if chase else 0.0, 0.8, 0)
+	if dialog.active:  # الحوار: الكاميرا تقترب من الاثنين
+		want = (ghanim.position + sakhr.position) * 0.5 + Vector3(0, 0.9, 0)
+		off = off * 0.72
+	_look = _look.lerp(want, 1.0 - exp(-3.5 * delta))
+	var target := _look - Vector3(0, 0.8, 0) + off
 	cam.position = cam.position.lerp(target, 1.0 - exp(-4.0 * delta))
+	cam.look_at(cam.position - off + Vector3(0, 0.8, 0), Vector3.UP)
 	if shake > 0:
-		shake -= delta
-		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.08
-	cam.look_at(cam.position - off + (look - active.position), Vector3.UP)
+		var k := shake * shake
+		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * k
+		cam.rotation.z = randf_range(-1, 1) * 0.02 * k
+		shake = maxf(0.0, shake - delta * 1.6)
+	else:
+		cam.rotation.z = 0.0

@@ -7,6 +7,9 @@ const GOLD := Color("ecc05a")
 const CREAM := Color("f2e6c8")
 const INK := Color("0b0a1e")
 const DIM := Color("8f8070")
+const INK_C := Color("1d1512")
+const OCHRE := Color("a83a22")
+const PAPER := Color("ead6ac")
 
 static var _fonts := {}
 
@@ -15,7 +18,7 @@ static var _fonts := {}
 static func font(kind := "kufi") -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind]
-	var path: String = {"kufi": "NotoKufiArabic.ttf", "lalezar": "Lalezar-Regular.ttf", "naskh": "NotoNaskhArabic.ttf"}[kind]
+	var path: String = {"kufi": "NotoKufiArabic.ttf", "lalezar": "Lalezar-Regular.ttf", "naskh": "NotoNaskhArabic.ttf", "ruqaa": "ArefRuqaa-Bold.ttf"}[kind]
 	var ff: FontFile = load("res://assets/fonts/" + path).duplicate()
 	ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	ff.hinting = TextServer.HINTING_NORMAL
@@ -57,7 +60,14 @@ static func rich(size := 13) -> RichTextLabel:
 
 
 static func tex(name: String) -> Texture2D:
+	if ResourceLoader.exists("res://assets/ui2/" + name + ".png"):
+		return load("res://assets/ui2/" + name + ".png")
 	return load(UI + name + ".png")
+
+
+static func sfx(name: String) -> AudioStream:
+	var st: AudioStreamWAV = load("res://assets/sfx/%s.wav" % name)
+	return st
 
 
 static func nine(name: String, margin: int, tile := true) -> NinePatchRect:

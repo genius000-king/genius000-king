@@ -75,7 +75,7 @@ func _initialize() -> void:
 	s._call()
 	s.sakhr.position = Vector3(23, 0.1, 0.5)
 	s.ghanim.position = Vector3(26, 0.1, 0)
-	s.stick_vec = Vector2(1, 0)
+	s.stick_vec = Vector2(0.5, 0)  # نصف ميلان = مشي
 	await _frames(150)
 	_check(s.chase_on and s.fallen > 2, "الانهيار يبدأ وتسقط البلاطات (%d)" % s.fallen)
 	await _frames(200)
