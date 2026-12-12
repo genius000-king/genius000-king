@@ -31,7 +31,7 @@ func _initialize() -> void:
 	var names: Array = []
 	for a in args.slice(1):
 		names.append(a)
-	if names.is_empty():
+	if names.is_empty() and not tag.begins_with("looks") and not tag.begins_with("wide"):
 		names = lab.spots.keys()
 	lab.apply_look("noon")
 	for nm in names:
@@ -41,5 +41,24 @@ func _initialize() -> void:
 		lab.place_ref(lab.spots[nm] + Vector3(-3.0, 0, 2.0))
 		await _frames(25)
 		await _save("%s_%s" % [tag, nm])
+	if tag.begins_with("looks"):
+		for lk in ["dawn", "noon", "sunset", "night"]:
+			lab.apply_look(lk)
+			for nm2 in ["camp_west", "camp_tents", "camp_fire"]:
+				lab.look_at_spot(nm2, 40.0, Vector3(0, 8.0, 7.0))
+				lab.place_ref(lab.spots[nm2] + Vector3(-2.0, 0, 2.0))
+				await _frames(20)
+				await _save("%s_%s_%s" % [tag, lk, nm2])
+	if tag.begins_with("wide"):
+		for lk in ["dawn", "noon"]:
+			lab.apply_look(lk)
+			lab.look_at_spot("camp_tents", 22.0, Vector3(0, 9.0, 7.0), 0.0)
+			lab.view_t += Vector3(4, 0, 0)
+			lab.place_ref(lab.spots["camp_fire"] + Vector3(-1.5, 0, 1.5))
+			await _frames(20)
+			await _save("%s_%s_camp" % [tag, lk])
+			lab.look_at_spot("camp_flock", 33.0, Vector3(0, 8.0, 7.0), 0.5)
+			await _frames(20)
+			await _save("%s_%s_flock" % [tag, lk])
 	print("STATS ", lab.stats)
 	quit()

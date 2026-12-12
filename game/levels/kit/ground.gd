@@ -24,7 +24,7 @@ const RAMPS := {
 	"temple_paving": [Color("b0916a"), Color("d0b384"), Color("e6cf9f"), Color("f4e6c0"), Color(0.98, 0.94, 0.82)],
 	"nile_bank": [Color(0.25, 0.2, 0.18), Color(0.42, 0.34, 0.27), Color("8a6f56"), Color("b0916a"), Color("d0b384")],
 }
-const GROUT := {"cave_stone": Color(0.08, 0.07, 0.09), "street": Color(0.2, 0.15, 0.12), "temple_paving": Color(0.3, 0.25, 0.2)}
+const GROUT := {"cave_stone": Color(0.14, 0.11, 0.13), "street": Color(0.4, 0.3, 0.24), "temple_paving": Color(0.5, 0.42, 0.34)}
 
 var origin := Vector3.ZERO
 var size := Vector2(40, 30)
@@ -557,12 +557,12 @@ func _scatter_camp() -> void:
 func _build_paved() -> void:
 	var slab_w := Vector2(0.9, 1.7)
 	var row_d := Vector2(0.8, 1.15)
-	var gap := 0.07
+	var gap := 0.045
 	match style:
 		"street":
 			slab_w = Vector2(0.45, 0.9)
 			row_d = Vector2(0.45, 0.7)
-			gap = 0.06
+			gap = 0.04
 		"temple_paving":
 			slab_w = Vector2(1.5, 2.4)
 			row_d = Vector2(1.4, 1.8)
@@ -666,7 +666,7 @@ func _build_paved() -> void:
 				_tops.append(cc)
 		# حافة أمامية: سمك البلاطة يُرى على جهة الكاميرا (+z)
 		var drop := 0.09
-		var edge := col.darkened(0.38)
+		var edge := col.darkened(0.22)
 		_up(Vector3(a, h01 - drop, d), Vector3(b, h11 - drop, d), Vector3(b, h11, d), edge)
 		_up(Vector3(a, h01 - drop, d), Vector3(b, h11, d), Vector3(a, h01, d), edge)
 		# شق: خط داكن رفيع عبر بعض البلاطات (طويل ومنكسر)

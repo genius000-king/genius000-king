@@ -25,6 +25,13 @@ func setup(kind_: String) -> void:
 		_part(_cyl(0.13, 0.16, 0.1), Vector3(0, 0.31, 0), Color("8a4424"))
 		_part(_cyl(0.07, 0.09, 0.08), Vector3(0, 0.4, 0), Color("a0532c"))
 		_part(_cyl(0.165, 0.165, 0.03), Vector3(0, 0.2, 0), Color("e0c08a"))  # خط زخرفي
+	elif kind == "crate":  # صندوق خشب صغير (لا ينكسر)
+		_part(_box(Vector3(0.42, 0.3, 0.32)), Vector3(0, 0.15, 0), Color("8a5a32"))
+		_part(_box(Vector3(0.44, 0.05, 0.34)), Vector3(0, 0.27, 0), Color("6a4227"))
+		_part(_box(Vector3(0.05, 0.31, 0.33)), Vector3(0, 0.15, 0), Color("b8803e"))
+	elif kind == "lamp":  # فانوس نحاس
+		_part(_cyl(0.1, 0.12, 0.26), Vector3(0, 0.13, 0), Color("b8803e"))
+		_part(_sphere(0.07), Vector3(0, 0.15, 0), Color("f3c141"), 1.5)
 	else:  # تمثال فرقد الذهبي الصغير
 		var gold := Color("e0a93a")
 		_part(_box(Vector3(0.16, 0.05, 0.12)), Vector3(0, 0.025, 0), Color("8a6a2a"))
