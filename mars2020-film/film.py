@@ -274,19 +274,18 @@ def s01b():
 
 # ================================================================ S03 · ascent, SRB jettison (T+1:49)
 def s03():
-    L.setup_render(RES, SPP, exposure=-0.5, look="AgX - Medium High Contrast", mblur=0.5)
-    w, sk, bg = L.world_sky_earth(28.0, 80.0, altitude=40000.0, strength=0.45, air=1.0)
-    sk.sun_disc = True; sk.sun_size = math.radians(0.6); sk.sun_intensity = 0.4
+    # ~45 km over the Atlantic east of the Cape: the real Earth below (ocean, cloud) under a dark-blue sky, the
+    # same planet model as the fairing shot that follows. (A sky-texture world put a white fog under the horizon.)
     el, az = math.radians(28), math.radians(80)
     sd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
-    L.sun_from(sd, strength=4.0)
+    E = space_earth_setup(45e3, 28.9, -79.0, 0.0, sd, exposure=-0.5)
     A = MD.build_atlas(); root = A["root"]; LX.add_atlas_detail(A); LX.apply_atlas_look(A)
     root.rotation_euler = (0, math.radians(52), 0)     # pitched over toward the east (+X)
     root.location = (-20, 0, -25)
     for h in A["fairing"]:
         pass
     # at ~40 km the RD-180 plume balloons: white-hot cores at the nozzles inside a wide, fading orange envelope
-    mrd = S.plume_mat("rd180_vac", core=(1.0, 0.7, 0.38), edge=(1.0, 0.36, 0.1), strength=1.4, length=90)
+    mrd = S.plume_mat("rd180_vac", core=(1.0, 0.7, 0.38), edge=(1.0, 0.36, 0.1), strength=0.18, length=90)
     S.plume("rd_alt", A["core"], (0, 0, -2.85), 1.4, 22.0, 90, mrd)
     mcore = S.plume_mat("rd180_alt_core", core=(1.0, 0.95, 0.8), edge=(1.0, 0.72, 0.4), strength=28.0, length=10)
     for i, x in enumerate((-0.72, 0.72)):
@@ -316,8 +315,10 @@ def s03():
             o = S.puff(f"sep_puff{k}{zz}", srb, (-0.5, 0, zz), 0.6, pm, seed=k)
             o.parent = A["core"]; o.location = (p0.x * 0.82, p0.y * 0.82, zz)
             L.kscale(o, [(f0 - 1, 0.01), (f0, 0.3), (f0 + 10, 1.1), (f0 + 30, 1.9)])
+    earthshine(craft_coll("s03_craft", [root]), 1.3)        # sunlit ocean below fills the shadow side
     tgt = Vector((-20, 0, -25)) + Vector((math.sin(math.radians(52)), 0, math.cos(math.radians(52)))) * 15
-    cam_rig([(217, tgt + Vector((-6, -62, 6)), tgt), (312, tgt + Vector((-16, -58, 10)), tgt + Vector((-6, 0, -4)))],
+    # camera on the sunlit (east) side: from the old west-side position the vehicle was a silhouette over the sea
+    cam_rig([(217, tgt + Vector((24, -58, 4)), tgt), (312, tgt + Vector((12, -58, 8)), tgt + Vector((-6, 0, -4)))],
             lens=38, shake=(0.004, 2.0, 217, 312))
     LABELS.update({"srb": A["srbs"][1]})
 
