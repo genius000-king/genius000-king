@@ -50,8 +50,11 @@ func _build_chapter() -> void:
 	lp.cone(bell + Vector3(0, 1.7, 0), 0.5, 0.3, Color("b8803e"), 8)
 	# المقبرة (صخر): ممر 4 م، ثلاث بوابات، طاقات للاختباء، سلم جانبي للحارس، وقاعة النقوش
 	var stone := Color("4a3a55")
-	seg_wall(TOMB + Vector3(0, 0, -2), TOMB + Vector3(46, 0, -2), 3.0, "glyph", lp)
-	seg_wall(TOMB + Vector3(0, 0, 2), TOMB + Vector3(46, 0, 2), 3.0, "plain", lp, stone)
+	# الشمال عالٍ (خلفية)، والجنوب منخفض للعين صلب للحارس (قطع للكاميرا). فتحات عند الطاقات.
+	seg_wall(TOMB + Vector3(0, 0, -2), TOMB + Vector3(19, 0, -2), 3.0, "glyph", lp)
+	seg_wall(TOMB + Vector3(21, 0, -2), TOMB + Vector3(46, 0, -2), 3.0, "glyph", lp)
+	for seg in [[0.0, 16.0], [18.0, 22.0], [24.0, 46.0]]:
+		_low_wall(lp, TOMB + Vector3(seg[0], 0, 2), TOMB + Vector3(seg[1], 0, 2), stone)
 	seg_wall(TOMB + Vector3(0, 0, -2), TOMB + Vector3(0, 0, 2), 3.0, "plain", lp, stone)
 	for nx in [17.0, 23.0]:  # طاقة جنوبية للاختباء
 		_cut_niche(lp, TOMB + Vector3(nx, 0, 2), 1, stone)
@@ -99,9 +102,22 @@ func _build_chapter() -> void:
 func _cut_niche(lp: LowPoly, at: Vector3, side: int, c: Color) -> void:
 	# طاقة 2 م عرض و1.6 م عمق خلف الجدار
 	var z2 := at.z + side * 1.6
+	if side > 0:
+		_low_wall(lp, Vector3(at.x - 1, 0, z2), Vector3(at.x + 1, 0, z2), c)
+		_low_wall(lp, Vector3(at.x - 1, 0, at.z), Vector3(at.x - 1, 0, z2), c)
+		_low_wall(lp, Vector3(at.x + 1, 0, at.z), Vector3(at.x + 1, 0, z2), c)
+		return
 	seg_wall(Vector3(at.x - 1, 0, z2), Vector3(at.x + 1, 0, z2), 3.0, "plain", lp, c)
 	seg_wall(Vector3(at.x - 1, 0, at.z), Vector3(at.x - 1, 0, z2), 3.0, "plain", lp, c)
 	seg_wall(Vector3(at.x + 1, 0, at.z), Vector3(at.x + 1, 0, z2), 3.0, "plain", lp, c)
+
+
+func _low_wall(lp: LowPoly, a: Vector3, b: Vector3, c: Color) -> void:
+	seg_wall(a, b, 0.6, "plain", lp, c)
+	var mid := (a + b) * 0.5
+	var ln := Vector2(b.x - a.x, b.z - a.z).length()
+	var blk := _box(mid + Vector3(0, 1.5, 0), Vector3(ln + 0.3, 3.0, 0.3), Color.WHITE, false)
+	blk.rotation.y = -atan2(b.z - a.z, b.x - a.x)
 
 
 func _start_chapter() -> void:

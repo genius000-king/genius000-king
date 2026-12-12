@@ -2,6 +2,8 @@
 config_version=5
 
 [application]
+
+config/icon="res://icon.png"
 config/name="الرصد"
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")

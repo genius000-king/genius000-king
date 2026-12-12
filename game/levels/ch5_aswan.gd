@@ -34,7 +34,7 @@ func _build_chapter() -> void:
 	kit("nubian_house", lp, [HOUSE + Vector3(8, 0, 3), PI * 0.9, 0.9, 2, false])
 	kit("small_boat", lp, [Vector3(-3.5, WATER_Y, 5.5), 0.4, 1.0, 1])
 	for k in 3:
-		kit("date_palm", lp, [Vector3(34 + k * 3, 0, 5 - k * 0.8), k * 1.7, 1.0, k])
+		kit("date_palm", lp, [Vector3(33 + k * 3.5, 0, -6.5 - k * 0.8), k * 1.7, 1.0, k])
 	mesh_of(lp)
 	_water = MeshInstance3D.new()
 	var pm := PlaneMesh.new()

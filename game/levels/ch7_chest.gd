@@ -47,7 +47,7 @@ func _build_chapter() -> void:
 	# ممر الآباء: سطران منقوشان على الجانبين
 	_box(CORR + Vector3(4, -0.25, 0), Vector3(30, 0.5, 4), Color("5a4a3e"), true, "")
 	kit("glyph_wall", lp, [CORR + Vector3(-10, 0, -2.1), CORR + Vector3(18, 0, -2.1), 2.6, 1])
-	kit("glyph_wall", lp, [CORR + Vector3(-10, 0, 2.1), CORR + Vector3(18, 0, 2.1), 2.6, 2])
+	kit("glyph_wall", lp, [CORR + Vector3(-10, 0, 2.1), CORR + Vector3(18, 0, 2.1), 0.6, 2])  # جنوب منخفض: قطع للكاميرا
 	_box(CORR + Vector3(4, 1.3, -2.3), Vector3(30, 2.6, 0.4), Color.WHITE, false)
 	_box(CORR + Vector3(4, 1.3, 2.3), Vector3(30, 2.6, 0.4), Color.WHITE, false)
 	_box(CORR + Vector3(-11, 1.3, 0), Vector3(0.4, 2.6, 4), Color.WHITE, false)
@@ -57,7 +57,7 @@ func _build_chapter() -> void:
 	# الغرفة
 	var room_w := HALF * 2 * TILE + 4.0
 	for z in [-room_w / 2, room_w / 2]:
-		kit("glyph_wall", lp, [ROOM + Vector3(-room_w / 2, 0, z), ROOM + Vector3(room_w / 2, 0, z), 3.2, 7])
+		kit("glyph_wall", lp, [ROOM + Vector3(-room_w / 2, 0, z), ROOM + Vector3(room_w / 2, 0, z), 3.2 if z < 0 else 0.6, 7])
 		_box(ROOM + Vector3(0, 1.6, z), Vector3(room_w, 3.2, 0.4), Color.WHITE, false)
 	for x in [-room_w / 2, room_w / 2]:
 		_box(ROOM + Vector3(x, 1.6, 0), Vector3(0.4, 3.2, room_w), Color.WHITE, false)
@@ -112,6 +112,13 @@ func _make_tile(k: Vector2i) -> void:
 	var shade := 0.9 + 0.1 * float((k.x * 7 + k.y * 13) % 5) / 4.0
 	var body := _box(pos, Vector3(TILE - 0.06, 0.5, TILE - 0.06), Color("6e5b4b") * shade, true, "")
 	tiles[k] = {"body": body, "state": "ok", "t": 0.0, "y0": pos.y}
+
+
+func _tint(t: Dictionary, c: Color) -> void:
+	var mi: MeshInstance3D = t.body.get_child(1)
+	if not t.has("c0"):
+		t.c0 = mi.material_override.albedo_color
+	mi.material_override.albedo_color = t.c0 if c == Color.WHITE else t.c0.lerp(c, 0.6)
 
 
 func _safe_tile(k: Vector2i) -> bool:
@@ -324,6 +331,7 @@ func _update_round(delta: float) -> void:
 				t.t -= delta
 				if t.t <= 0.0:
 					t.state = "ok"
+					_tint(t, Color.WHITE)
 					t.body.get_child(0).disabled = false
 					var tw := create_tween()
 					tw.tween_property(t.body, "position:y", t.y0, 0.8).set_ease(Tween.EASE_OUT)
@@ -352,6 +360,7 @@ func _crack_some(n: int) -> void:
 		var t: Dictionary = tiles[cands[i][1]]
 		t.state = "crack"
 		t.t = CRACK_T
+		_tint(t, Color("b0405a"))
 	if n > 0:
 		snd("door", 1.6, -14.0)
 

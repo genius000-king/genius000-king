@@ -44,12 +44,12 @@ func _build_chapter() -> void:
 		p.y = gy(p.x, p.z)
 		kit("rock_cluster" if i % 2 else "shrub", lp, [p, rng.randf() * TAU, 1.0, i] + (["m"] if i % 2 else []))
 	mesh_of(lp)
-	var fl := flame_light(CAMP + Vector3(2, 0.6, 0.5), 1.8, 7.0)
+	var fl := flame_light(CAMP + Vector3(2, 0.6, 0.5), 0.8, 5.0)
 	flames.append(fl)
 	npc("مرزوق", {"robe": Color("4a3a55"), "head": "turban", "beard": true, "height": 1.7, "staff": true}, CAMP + Vector3(3.2, 0, -0.4), PI * 0.75, 7)
 	var lantern := OmniLight3D.new()
 	lantern.light_color = Color(1, 0.7, 0.35)
-	lantern.light_energy = 1.0
+	lantern.light_energy = 0.5
 	lantern.omni_range = 4.0
 	lantern.position = Vector3(0.3, 1.0, 0)
 	npcs["مرزوق"].add_child(lantern)

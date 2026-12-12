@@ -18,16 +18,16 @@ var _bars := {}
 var _bar_box: VBoxContainer
 var _fade: ColorRect
 var npcs := {}             # اسم ← Node3D (لفقاعات الكلام)
-var cam_ppm := 40.0
+var cam_ppm := 24.0
 var cam_off := Vector3(0, 8.2, 7.4)
 var _no_switch := false
 
 const SKY := {
 	"dawn": [Vector3(-14, 95, 0), Color("f2b8a2"), 0.85, Color("5d5878"), 0.75, Color("8a8aa8")],
-	"noon": [Vector3(-62, 40, 0), Color("fff1d6"), 0.95, Color("8a86a0"), 0.55, Color("d8cdb8")],
+	"noon": [Vector3(-52, 40, 0), Color("fff1d6"), 0.8, Color("8a86a0"), 0.55, Color("d8cdb8")],
 	"sunset": [Vector3(-11, -80, 0), Color("ff9550"), 1.05, Color("6e4a68"), 0.6, Color("b07060")],
 	"night": [Vector3(-40, -150, 0), Color("7d8cff"), 0.22, Color("262a55"), 0.55, Color("10122a")],
-	"cave": [Vector3(-70, 20, 0), Color("6a5a8a"), 0.05, Color("403555"), 0.5, Color("0b0a12")],
+	"cave": [Vector3(-70, 20, 0), Color("6a5a8a"), 0.12, Color("4a3f66"), 0.9, Color("0b0a12")],
 	"indoor": [Vector3(-60, 30, 0), Color("ffd9a0"), 0.25, Color("5a4040"), 0.55, Color("1e1530")],
 	"rain": [Vector3(-50, 60, 0), Color("b8c4d8"), 0.45, Color("5a6078"), 0.7, Color("5a6078")],
 }
@@ -50,6 +50,10 @@ func _chapter_physics(_delta: float) -> void:
 # ---------- الربط بالأساس ----------
 
 func _build_level() -> void:
+	dialog_zoom = 0.86
+	box_plain = true
+	torch_base = 1.3
+	flame_base = 0.9
 	if ResourceLoader.exists("res://levels/kit/kit.gd"):
 		K = load("res://levels/kit/kit.gd")
 	sun = DirectionalLight3D.new()

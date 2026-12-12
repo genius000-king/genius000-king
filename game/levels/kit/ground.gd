@@ -560,16 +560,18 @@ func _build_paved() -> void:
 	var gap := 0.045
 	match style:
 		"street":
-			slab_w = Vector2(0.45, 0.9)
-			row_d = Vector2(0.45, 0.7)
-			gap = 0.04
+			slab_w = Vector2(0.9, 1.6)
+			row_d = Vector2(0.8, 1.1)
+			gap = 0.0
 		"temple_paving":
 			slab_w = Vector2(1.5, 2.4)
 			row_d = Vector2(1.4, 1.8)
-			gap = 0.08
+			gap = 0.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 31 + 5
 	var grout := GROUT.get(style, Color(0.1, 0.08, 0.08)) as Color
+	if style != "cave_stone":  # فواصل هادئة: قريبة من لون البلاط (رسم يدوي لا شبكة)
+		grout = _col(2.0).darkened(0.12)
 	var x1 := origin.x + size.x
 	var z1 := origin.z + size.y
 	# أرضية الفواصل: قاعدة داكنة تحت كل شيء (تظهر كخطوط بين البلاطات)
@@ -615,10 +617,10 @@ func _build_paved() -> void:
 		var b: float = s[1] - gap
 		var c: float = s[2] + gap
 		var d: float = s[3] - gap
-		var jit := 0.012 if style != "street" else 0.02
+		var jit := 0.012 if style == "cave_stone" else 0.0
 		var tilt_x := rng.randf_range(-jit, jit)
 		var tilt_z := rng.randf_range(-jit, jit)
-		var sink := rng.randf_range(-0.03, 0.01) if style != "temple_paving" else rng.randf_range(-0.012, 0.004)
+		var sink := rng.randf_range(-0.03, 0.01) if style == "cave_stone" else 0.0  # المصقول مستوٍ: لا حواف يرسمها خط الحدود
 		var h00 := _final(a, c) + sink + tilt_x + tilt_z
 		var h10 := _final(b, c) + sink - tilt_x + tilt_z
 		var h01 := _final(a, d) + sink + tilt_x - tilt_z
@@ -628,7 +630,8 @@ func _build_paved() -> void:
 		var lvl := _nzf(_n5, cxs, czs, 0.05)
 		base_t += 1.0 if lvl > 0.3 else (-1.0 if lvl < -0.3 else 0.0)
 		var r := rng.randf()
-		base_t += (1.0 if r > 0.82 else (-1.0 if r < 0.18 else 0.0))
+		var odd := 0.82 if style == "cave_stone" else 0.95
+		base_t += (1.0 if r > odd else (-1.0 if r < 1.0 - odd else 0.0))
 		var pd := _path_dist(cxs, czs)
 		if pd < path_w * 1.1:
 			base_t = maxf(base_t, 3.0) if style != "cave_stone" else base_t + 1.0  # بلاطات مصقولة بالمشي
@@ -665,13 +668,14 @@ func _build_paved() -> void:
 				_tops.append(bb)
 				_tops.append(cc)
 		# حافة أمامية: سمك البلاطة يُرى على جهة الكاميرا (+z)
-		var drop := 0.09
+		var drop := 0.09 if style == "cave_stone" else 0.0
 		var edge := col.darkened(0.22)
-		_up(Vector3(a, h01 - drop, d), Vector3(b, h11 - drop, d), Vector3(b, h11, d), edge)
-		_up(Vector3(a, h01 - drop, d), Vector3(b, h11, d), Vector3(a, h01, d), edge)
+		if drop > 0.0:
+			_up(Vector3(a, h01 - drop, d), Vector3(b, h11 - drop, d), Vector3(b, h11, d), edge)
+			_up(Vector3(a, h01 - drop, d), Vector3(b, h11, d), Vector3(a, h01, d), edge)
 		# شق: خط داكن رفيع عبر بعض البلاطات (طويل ومنكسر)
 		if style != "temple_paving" or rng.randf() < 0.5:
-			if rng.randf() < (0.2 if style == "cave_stone" else 0.1):
+			if rng.randf() < (0.2 if style == "cave_stone" else 0.025):
 				var p0 := Vector2(rng.randf_range(a, b), c)
 				var mid := Vector2(rng.randf_range(a, b), (c + d) * 0.5)
 				var p2 := Vector2(rng.randf_range(a, b), d)

@@ -50,7 +50,7 @@ func _build_chapter() -> void:
 	_box(CAVE + Vector3(0, -0.25, 0), Vector3(30, 0.5, 6), Color("4d4038"), true, "")
 	var cl := LowPoly.new(90)
 	kit("glyph_wall", cl, [CAVE + Vector3(-14, 0, -2.6), CAVE + Vector3(14, 0, -2.6), 2.8, 4])
-	kit("glyph_wall", cl, [CAVE + Vector3(-14, 0, 2.6), CAVE + Vector3(14, 0, 2.6), 2.8, 5])
+	kit("glyph_wall", cl, [CAVE + Vector3(-14, 0, 2.6), CAVE + Vector3(14, 0, 2.6), 0.6, 5])
 	kit("person", cl, [CAVE + Vector3(10, 0, 0), -PI / 2, 1.0, {"robe": Color("8d8478"), "head": "none", "beard": true, "height": 1.8, "skin": Color("9a9184")}])
 	mesh_of(cl)
 	_box(CAVE + Vector3(0, 1.4, -2.8), Vector3(30, 2.8, 0.4), Color.WHITE, false)

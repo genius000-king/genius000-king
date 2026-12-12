@@ -37,6 +37,10 @@ var _fear_said := 0
 var said := {}
 var flames: Array[OmniLight3D] = []
 var brazier_pos: Array[Vector3] = []
+var dialog_zoom := 0.72   # تقريب الكاميرا وقت الحوار
+var box_plain := false
+var torch_base := 2.5
+var flame_base := 1.5
 var torch: OmniLight3D
 var time := 0.0
 var _look := Vector3.ZERO
@@ -372,7 +376,9 @@ func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true, tex := ""
 		var bm := BoxMesh.new()
 		bm.size = size
 		mi.mesh = bm
-		if tex == "":  # لا صناديق رمادية: كل كتلة حجر منقوش بلون قريب من لونها
+		if tex == "" and box_plain:  # الفصول: لون مسطح يظلّله الضوء واللوحة (لا طوب مكرر)
+			mi.material_override = _mat(c)
+		elif tex == "":  # لا صناديق رمادية: كل كتلة حجر منقوش بلون قريب من لونها
 			var k: float = maxf(c.r, maxf(c.g, c.b))
 			mi.material_override = _tex_mat("wall_bricks", Color(c.r / k, c.g / k, c.b / k).lerp(Color.WHITE, 0.5))
 		else:
@@ -794,8 +800,8 @@ func _physics_process(delta: float) -> void:
 	_footsteps()
 	time += delta
 	for i in flames.size():
-		flames[i].light_energy = 1.5 + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
-	torch.light_energy = 2.5 + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
+		flames[i].light_energy = flame_base + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
+	torch.light_energy = torch_base + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
 	hud.set_action(_context().get("verb", ""))
 	for f in hud.faces.values():  # في الحوار: لا شيء غير الكلام
 		f.visible = not dialog.active
@@ -1106,7 +1112,7 @@ func _update_camera(delta: float) -> void:
 	# كثافة ثابتة: عدد صحيح من البكسلات لكل متر (التقريب يغيّرها بخطوات صحيحة فلا تتمدد البكسلات)
 	var zk := cam_zoom if orbit_enabled else 1.0
 	if dialog.active:
-		zk *= 0.72
+		zk *= dialog_zoom
 	var ppm := maxf(8.0, roundf(_ppm() / zk))
 	cam.size = LOW_H / ppm
 	if shake > 0:
