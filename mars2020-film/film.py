@@ -21,6 +21,7 @@ SHOTS = {  # name: (first, last)
     "s05_centaur": (409, 504), "s06_sep": (505, 600), "s07_cruise": (601, 720), "s08_approach": (721, 816),
     "s09_entry": (817, 936), "s10_chute": (937, 1032), "s11_powered": (1033, 1128), "s12_skycrane": (1129, 1272),
     "s13_surface": (1273, 1392), "s14_end": (1393, 1440),
+    "s01b_slc41": (1441, 1536), "s05x_layers": (1537, 1776),
 }
 LABELS = {}   # name -> object whose screen position the overlay uses for call-outs
 
@@ -223,6 +224,26 @@ def s02():
     LABELS.update({"atlas": root})
 
 
+# ================================================================ S01B · Space Launch Complex 41 from the air, final seconds
+def s01b():
+    F0, F1 = SHOTS["s01b_slc41"]
+    L.setup_render(RES, SPP, exposure=-0.15, look="AgX - Medium High Contrast", mblur=0.5)
+    w, sd, sun = LX.world_hdri(77.0, 16.0, strength=0.62, sun_scale=0.4)
+    LX.volume_settings(step_rate=2.0, max_steps=48, bounces=2)
+    S.launch_pad(); LX.apply_pad_look(conc_tint=(3.6, 3.55, 3.45), ground_tint=(0.45, 0.8, 1.4))   # albedo ~0.32 concrete, green July scrub
+    LX.add_mlp_detail(); LX.add_slc41_site()
+    LX.scrub_vegetation(keep_out=LX.SLC41_KEEP_OUT)
+    A = MD.build_atlas(); root = A["root"]; root.location = (0, 0, 9.8)
+    LX.add_atlas_detail(A); LX.apply_atlas_look(A)
+    # low drone push from the south: side-lit by the sunrise (ENE), lightning towers framing the vehicle,
+    # the Atlantic on the right horizon
+    cam_rig([(F0, (-40, -320, 36), (0, 0, 34)), (F1, (70, -185, 44), (0, 0, 38))], lens=32,
+            shake=(0.0015, 6.0, F0, F1))
+    LABELS.update({"pad": L.empty("lab_pad", (0, 0, 8)), "atlas": L.empty("lab_atlas", (0, 0, 58)),
+                   "vif": L.empty("lab_vif", (-480, 20, 92)), "tower": L.empty("lab_tower", (70, -60, 66)),
+                   "lh2": L.empty("lab_lh2", (-150, 150, 26))})
+
+
 # ================================================================ S03 · ascent, SRB jettison (T+1:49)
 def s03():
     L.setup_render(RES, SPP, exposure=-0.5, look="AgX - Medium High Contrast", mblur=0.5)
@@ -270,6 +291,30 @@ def s03():
 
 
 # ---------------------------------------------------------------- shared: rocket in space over Earth
+def craft_coll(name, roots, skip=("rd_vac", "rl10_pl", "plume")):
+    """Collection of every hardware object under `roots` (for light / shadow linking). Plumes are skipped: they
+    only emit, and a fill light would turn their thin glow into a lit grey cloud."""
+    coll = bpy.data.collections.new(name); bpy.context.scene.collection.children.link(coll)
+    def rec(o):
+        if not any(k in o.name for k in skip) and o.name not in coll.objects:
+            coll.objects.link(o)
+        for ch in o.children:
+            rec(ch)
+    for r in roots:
+        rec(r)
+    return coll
+
+
+def earthshine(coll, strength=1.1, down=(0, 0, -1), color=(0.62, 0.74, 1.0)):
+    """In low orbit the sunlit Earth fills half the sky below the craft (albedo ~0.3), so shadowed hardware is lit
+    by a soft blue bounce from below, never pure black. Linked to the craft only, and only the craft blocks it
+    (the Earth sphere itself would otherwise shadow its own reflected light)."""
+    f = L.sun_from(Vector(down), name="earthshine", strength=strength, color=color, angle_deg=70.0)
+    f.light_linking.receiver_collection = coll
+    f.light_linking.blocker_collection = coll
+    return f
+
+
 def space_earth_setup(alt, lat, lon, heading, sun_dir, exposure=-0.4):
     L.setup_render(RES, SPP, exposure=exposure, look="AgX - Medium High Contrast", mblur=0.5)
     L.world_space(0.35, rot_z=0.4)
@@ -291,7 +336,8 @@ def s04():
     root.location = (0, -30, 0)
     st = MD.build_m2020(with_inside=False); st["root"].parent = A["centaur"]
     st["root"].rotation_euler = (math.pi, 0, 0); st["root"].location = (0, 0, 46.9 + 2.68)
-    mrd = S.plume_mat("rd180_vac2", core=(1.0, 0.8, 0.5), edge=(1.0, 0.38, 0.1), strength=0.45, length=120)
+    earthshine(craft_coll("craft04", [root]), 1.3)
+    mrd = S.plume_mat("rd180_vac2", core=(1.0, 0.8, 0.5), edge=(1.0, 0.38, 0.1), strength=0.14, length=120)
     S.plume("rd_vac", A["core"], (0, 0, -2.85), 1.6, 40.0, 120, mrd)
     # fairing: hinge open 0..18 deg over 6 frames, then release and drift out/back with tumble
     f0 = 338
@@ -336,9 +382,10 @@ def s05():
     root.rotation_euler = (math.radians(-80), 0, 0); root.location = (0, -20, 0)
     st = MD.build_m2020(with_inside=False); st["root"].parent = A["centaur"]
     st["root"].rotation_euler = (math.pi, 0, 0); st["root"].location = (0, 0, 46.9 + 2.68)
+    earthshine(craft_coll("craft05", [root]), 1.3)
     mrd = S.plume_mat("rd180_vac3", core=(1.0, 0.8, 0.5), edge=(1.0, 0.38, 0.1), strength=0.45, length=120)
     S.plume("rd_vac3", A["core"], (0, 0, -2.85), 1.6, 40.0, 120, mrd)
-    set_pstr(mrd, [(409, 0.45), (428, 0.45), (432, 0.0)])
+    set_pstr(mrd, [(409, 0.14), (428, 0.14), (432, 0.0)])
     mrl = S.plume_mat("rl10", core=(0.85, 0.85, 1.0), edge=(0.3, 0.4, 1.0), strength=0.0, length=40)
     S.plume("rl10_pl", A["centaur"], (0, 0, 33.4 - 2.2), 0.7, 9.0, 40, mrl)
     set_pstr(mrl, [(468, 0.0), (471, 0.8), (476, 0.28), (504, 0.22)])
@@ -368,6 +415,215 @@ def s05():
     cam_rig([(409, sep + Vector((-26, -14, 10)), sep), (504, sep + Vector((-34, -24, 14)), wp((0, 0, 44)))],
             lens=32, shake=(0.002, 3.0, 409, 504))
     LABELS.update({"centaur": A["centaur"], "core": A["core"]})
+
+
+# ================================================================ S05X · ascent through the atmosphere, parking orbit, escape
+# Times: ULA Mars 2020 booklet (SRB 1:49.3, PLF 3:27.6, BECO 4:22.1, MES1 4:38.1, MECO1 11:27.9, MES2 44:59.5,
+# MECO2 52:50.1, separation 57:32.8) and its C3 = 14.49 km^2/s^2. Ascent altitudes are approximate (not published for
+# this flight); the parking orbit is taken as ~200 km circular. Ground-track check of this model (azimuth 111 deg):
+# crosses South Africa ~T+37 min, MES2 over the southern Indian Ocean, separation at 7.4S 125E (Indonesia) as reported.
+MU_E = 398600.4418                       # km^3/s^2
+ASC_H = [(0, 0.0), (47, 12.0), (109.3, 45.0), (207.6, 115.0), (262.1, 150.0), (278.1, 155.0), (450, 185.0), (687.9, 200.0)]
+ASC_S = [(0, 0.0), (47, 4.0), (109.3, 60.0), (207.6, 300.0), (262.1, 500.0), (278.1, 560.0), (450, 1400.0), (687.9, 2835.0)]
+LAYERS = [("tropo", 0, 12, (0.35, 0.72, 1.00)), ("strato", 12, 50, (0.24, 0.50, 1.00)),
+          ("meso", 50, 85, (0.38, 0.36, 1.00)), ("thermo", 85, 600, (0.62, 0.32, 0.95))]
+G_TAB = [(0, 0.0), (12, 120.0), (50, 330.0), (85, 480.0), (100, 540.0), (200, 700.0), (600, 1000.0)]
+TKEYS = [(1545, 0.0), (1558, 47.0), (1572, 109.3), (1590, 207.6), (1602, 262.1), (1608, 278.1), (1640, 687.9),
+         (1662, 1000.0), (1684, 2699.5), (1704, 3170.1), (1724, 3452.8), (1776, 7000.0)]
+
+
+def pchip(tab):
+    """Monotone cubic (Fritsch-Carlson) through [(x, y)]: no overshoot, so altitude never dips."""
+    xs = [a for a, _ in tab]; ys = [b for _, b in tab]; n = len(xs)
+    d = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2 / (1 / d[i - 1] + 1 / d[i]) for i in range(1, n - 1)] + [d[-1]]
+    def f(x):
+        if x <= xs[0]:
+            return ys[0]
+        if x >= xs[-1]:
+            return ys[-1] + m[-1] * (x - xs[-1])
+        i = max(k for k in range(n - 1) if xs[k] <= x); h = xs[i + 1] - xs[i]; t = (x - xs[i]) / h
+        return ((2 * t ** 3 - 3 * t * t + 1) * ys[i] + (t ** 3 - 2 * t * t + t) * h * m[i]
+                + (-2 * t ** 3 + 3 * t * t) * ys[i + 1] + (t ** 3 - t * t) * h * m[i + 1])
+    return f
+
+
+def mission_track():
+    """t (s) -> (downrange angle deg, altitude km) in the inertial plane of the parking orbit."""
+    Re = 6371.0; h_of = pchip(ASC_H); s_of = pchip(ASC_S)
+    rp = Re + 200.0; rate = math.degrees(math.sqrt(MU_E / rp ** 3)); th1 = math.degrees(2835.0 / Re)
+    C3 = 14.49; e = 1 + rp * C3 / MU_E; a = MU_E / C3; n = math.sqrt(MU_E / a ** 3); p = rp * (1 + e)
+    tp = 3050.0; thp = th1 + (tp - 687.9) * rate
+    def hyp(t):
+        M = n * (t - tp); F = math.asinh(M / e) if abs(M) > 1e-9 else 0.0
+        for _ in range(40):
+            F -= (e * math.sinh(F) - F - M) / (e * math.cosh(F) - 1)
+        nu = 2 * math.atan(math.sqrt((e + 1) / (e - 1)) * math.tanh(F / 2))
+        return thp + math.degrees(nu), p / (1 + e * math.cos(nu)) - Re
+    def tr(t):
+        if t <= 687.9:
+            return math.degrees(s_of(t) / Re), h_of(t)
+        circ = (th1 + (t - 687.9) * rate, 200.0)
+        if t <= 2699.5:
+            return circ
+        hy = hyp(t)
+        if t >= 3170.1:
+            return hy
+        u = ease((t - 2699.5) / (3170.1 - 2699.5))
+        return circ[0] + (hy[0] - circ[0]) * u, circ[1] + (hy[1] - circ[1]) * u
+    return tr
+
+
+def g_alt(h):
+    """Display altitude (km): the thin atmosphere is stretched so its layers can be read (marked on screen)."""
+    if h >= G_TAB[-1][0]:
+        return G_TAB[-1][1] + (h - G_TAB[-1][0])
+    for (h0, g0), (h1, g1) in zip(G_TAB, G_TAB[1:]):
+        if h <= h1:
+            return g0 + (g1 - g0) * (h - h0) / (h1 - h0)
+
+
+def plane_pt(th_deg, h_km):
+    r = (6371.0 + g_alt(h_km)) * 1000.0; a = math.radians(th_deg)
+    return Vector((r * math.sin(a), 0.0, r * math.cos(a)))
+
+
+def annulus(name, r0, r1, n, parent, m, th0=0.0, th1=TAU):
+    """Flat ring in the XZ plane (faces the -Y camera), optionally a partial arc."""
+    verts, faces = [], []
+    for i in range(n + 1):
+        a = th0 + (th1 - th0) * i / n
+        verts += [(r0 * math.sin(a), 0, r0 * math.cos(a)), (r1 * math.sin(a), 0, r1 * math.cos(a))]
+        if i < n:
+            faces.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+    o = L.link(bpy.data.objects.new(name, me)); o.parent = parent; L.set_mat(o, m)
+    o.visible_shadow = False
+    return o
+
+
+def glow_mat(name, color, strength, alpha=1.0):
+    """Additive glow: emission over a transparent surface (alpha scales the emission, never hides what is behind)."""
+    m = bpy.data.materials.new(name); nt = L._p(m); nt.nodes.remove(nt.nodes["Principled BSDF"])
+    e = L.node(nt, "ShaderNodeEmission", 0, 100, Color=(*color, 1), Strength=strength * alpha)
+    t = L.node(nt, "ShaderNodeBsdfTransparent", 0, -100)
+    add = L.node(nt, "ShaderNodeAddShader", 200, 0); nt.links.new(e.outputs[0], add.inputs[0]); nt.links.new(t.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], nt.nodes["Material Output"].inputs[0])
+    return m
+
+
+def s05x():
+    F0, F1 = SHOTS["s05x_layers"]
+    L.setup_render(RES, SPP, exposure=-0.25, look="AgX - Medium High Contrast", mblur=0.0)
+    L.world_space(0.4, rot_z=1.2)
+    tr = mission_track(); t_of = pchip(TKEYS)
+    root = L.empty("plane_root"); root.rotation_euler = (0, math.radians(-12.0), 0)
+    sd = Vector((-0.45, -0.8, 0.4)).normalized()
+    E = L.earth(R_E, (0, 0, 0), sun_dir=sd, clouds="inline", atmo=False, segs=384)
+    az = 111.0
+    orient_planet(E["root"], 28.56, -80.58, -math.degrees(math.atan2(math.sin(math.radians(az)), -math.cos(math.radians(az)))))
+    spin = L.empty("earth_spin", (0, 0, 0), root); spin.rotation_mode = "QUATERNION"
+    bpy.context.view_layer.update()
+    pole = (E["root"].matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+    E["root"].parent = spin            # identity parent inverse: the planet turns with the plane root (launch site = path start)
+    pole_l = pole                      # pole in the spin's local frame = the oriented planet's own +Z
+    wE = 2 * math.pi / 86164.1
+    for f in range(F0, F1 + 1, 2):
+        spin.rotation_quaternion = Quaternion(pole_l, wE * t_of(f)); spin.keyframe_insert("rotation_quaternion", frame=f)
+    L.sun_from(sd, strength=4.0)
+    # ---- atmosphere layers (stretched), boundary lines, Karman line
+    lab = {}
+    for name, h0, h1, col in LAYERS:
+        r0 = (6371.0 + g_alt(h0)) * 1000.0; r1 = (6371.0 + g_alt(h1)) * 1000.0
+        if name == "thermo":     # fades out upward: three sub-bands
+            for k in range(3):
+                ra = r0 + (r1 - r0) * k / 3; rb = r0 + (r1 - r0) * (k + 1) / 3
+                annulus(f"band_{name}{k}", ra, rb, 720, root, glow_mat(f"bm_{name}{k}", col, 1.3, 0.11 * (1 - k / 3.0)))
+        else:
+            annulus(f"band_{name}", r0, r1, 720, root, glow_mat(f"bm_{name}", col, 1.3, 0.13))
+        annulus(f"line_{name}", r1 - 600, r1 + 600, 720, root, glow_mat(f"lm_{name}", col, 2.2))
+        lab[f"L_{name}"] = L.empty(f"L_{name}", tuple(plane_pt(-1.4, (h0 + min(h1, 200)) / 2)), root)
+    rk = (6371.0 + g_alt(100)) * 1000.0
+    km = glow_mat("karman_m", (1.0, 1.0, 1.0), 1.8)
+    for k in range(180):                                # dashed: 180 dashes around the planet
+        a0 = TAU * k / 180
+        annulus(f"karman{k}", rk - 700, rk + 700, 3, root, km, a0, a0 + TAU / 360)
+    lab["L_karman"] = L.empty("L_karman", tuple(plane_pt(-1.4, 100)), root)
+    # ---- camera: frame width W(f) (km) and centre; act 1 hugs the limb, act 2 pulls back to the whole planet
+    pts_far = [root.matrix_world @ plane_pt(*tr(t)) for t in range(3000, 6201, 100)]
+    xs = [p.x for p in pts_far] + [-R_E * 1.15, R_E * 1.15]; zs = [p.z for p in pts_far] + [-R_E * 1.15, R_E * 1.15]
+    c2 = Vector(((max(xs) + min(xs)) / 2, 0, (max(zs) + min(zs)) / 2))
+    w2 = max(max(xs) - min(xs), (max(zs) - min(zs)) * 16 / 9) * 1.08 / 1000.0
+    def wc_act1(th, rad_km, w):
+        return (root.matrix_world @ plane_pt(th, 0)).normalized() * (R_E + rad_km * 1000.0), w
+    K1 = [(F0, 1.2, 240, 900.0), (1572, 1.6, 290, 1000.0), (1602, 4.5, 360, 1600.0), (1640, 12.5, 460, 3500.0)]
+    cE = Vector((0, 0, 0))
+    K2 = [(1640, None, None), (1662, cE, 31000.0), (1708, cE, 33000.0), (1748, c2, max(w2, 40000.0))]
+    def cam_state(f):
+        if f <= K1[-1][0]:
+            i = max(k for k in range(len(K1)) if K1[k][0] <= f); j = min(i + 1, len(K1) - 1)
+            u = 0.0 if i == j else ease((f - K1[i][0]) / (K1[j][0] - K1[i][0]))
+            th = K1[i][1] + (K1[j][1] - K1[i][1]) * u; rr = K1[i][2] + (K1[j][2] - K1[i][2]) * u
+            w = math.exp(math.log(K1[i][3]) + (math.log(K1[j][3]) - math.log(K1[i][3])) * u)
+            return wc_act1(th, rr, w)
+        ks = [(1640,) + wc_act1(K1[-1][1], K1[-1][2], K1[-1][3])] + K2[1:]
+        if f >= ks[-1][0]:
+            return ks[-1][1], ks[-1][2] * (1.0 + 0.03 * (f - ks[-1][0]) / max(1, F1 - ks[-1][0]))
+        i = max(k for k in range(len(ks)) if ks[k][0] <= f); (fa, ca, wa), (fb, cb, wb) = ks[i], ks[i + 1]
+        x = max(0.0, min(1.0, (f - fa) / (fb - fa)))
+        u = 1 - (1 - x) ** 2.2 if fa == 1640 else ease(x)     # leave the limb fast so the craft stays in frame
+        w = math.exp(math.log(wa) + (math.log(wb) - math.log(wa)) * u)
+        wu = u if abs(math.log(wb / wa)) < 1e-6 else (math.log(w) - math.log(wa)) / (math.log(wb) - math.log(wa))
+        return ca.lerp(cb, wu ** 2.0 if fa == 1640 else wu), w
+    lens = 50.0
+    keys = []
+    for f in range(F0, F1 + 1):
+        c, w = cam_state(f); D = w * 1000.0 * lens / 36.0
+        keys.append((f, c + Vector((0, -D, 0)), c))
+    cam_rig(keys, lens=lens, clip=(2000.0, 1e10), interp="LINEAR")
+    wf = {f: cam_state(f)[1] * 1000.0 for f in range(F0, F1 + 1)}   # metres across the frame
+    # ---- trajectory: one curve per phase, revealed behind the craft (point index = frame)
+    phases = [("asc", 1545, 1640, (1.0, 0.45, 0.08), 1.1), ("coast", 1640, 1684, (0.25, 0.7, 1.0), 1.0),
+              ("burn2", 1684, 1704, (1.0, 0.38, 0.05), 1.3), ("esc", 1704, F1, (1.0, 0.8, 0.35), 1.0)]
+    for nm, fa, fb, col, stg in phases:
+        cu = bpy.data.curves.new(f"traj_{nm}", "CURVE"); cu.dimensions = "3D"
+        sp = cu.splines.new("POLY"); N = (fb - fa) * 4; sp.points.add(N)
+        for i in range(N + 1):
+            t = t_of(fa + (fb - fa) * i / N); sp.points[i].co = (*plane_pt(*tr(t)), 1.0)
+        cu.bevel_resolution = 2; cu.use_fill_caps = True; cu.bevel_factor_mapping_end = "RESOLUTION"
+        o = L.link(bpy.data.objects.new(f"traj_{nm}", cu)); o.parent = root; o.visible_shadow = False
+        o.data.materials.append(glow_mat(f"tm_{nm}", col, stg))
+        for f in range(F0, F1 + 1):
+            cu.bevel_depth = wf[f] * 0.0011; cu.keyframe_insert("bevel_depth", frame=f)
+            cu.bevel_factor_end = max(0.0, min(1.0, (f - fa) / (fb - fa))); cu.keyframe_insert("bevel_factor_end", frame=f)
+        vis(o, [(F0, False), (fa + 1, True)])
+    # dashed preview of the rest of the escape leg ("toward Mars"), after separation
+    pts = [plane_pt(*tr(t)) for t in range(3453, 9001, 60)]
+    dash = glow_mat("todash_m", (1.0, 0.85, 0.45), 1.6)
+    segs_ = [(tuple(pts[i]), tuple(pts[i + 1])) for i in range(0, len(pts) - 1, 2)]
+    d_o = L.ribbon_lines("to_mars_dash", segs_, 90000.0, root, dash); d_o.visible_shadow = False
+    vis(d_o, [(F0, False), (1728, True)])
+    lab["to_mars"] = L.empty("to_mars", tuple(plane_pt(*tr(6000.0))), root)
+    # ---- the craft marker (bright core + soft halo) and event rings that pop as it passes
+    craft = L.sphere("craft_dot", 1.0, (0, 0, 0), root, 24, 12); L.set_mat(craft, L.emission_mat("cdot_m", (1, 0.95, 0.85), 30.0))
+    halo = L.sphere("craft_halo", 1.0, (0, 0, 0), craft, 24, 12); L.set_mat(halo, glow_mat("halo_m", (1.0, 0.7, 0.35), 2.0, 0.5))
+    halo.scale = (3.2, 3.2, 3.2); halo.visible_shadow = False; craft.visible_shadow = False
+    for f in range(F0, F1 + 1):
+        craft.location = plane_pt(*tr(t_of(f))); craft.keyframe_insert("location", frame=f)
+        r = wf[f] * 0.0036; craft.scale = (r, r, r); craft.keyframe_insert("scale", frame=f)
+    EV = [("ev_srb", 1572), ("ev_plf", 1590), ("ev_sep1", 1602), ("ev_meco1", 1640), ("ev_mes2", 1684),
+          ("ev_meco2", 1704), ("ev_sep", 1724)]
+    rm = glow_mat("ring_m", (1.0, 1.0, 1.0), 8.0)
+    for nm, fe in EV:
+        pos = plane_pt(*tr(t_of(fe)))
+        o = annulus(nm, 0.78, 1.0, 48, root, rm, 0, TAU); o.location = pos
+        e = L.empty(nm + "_lab", tuple(pos), root); lab[nm] = e
+        for f in range(fe - 1, F1 + 1):
+            base = wf[f] * 0.0085; u = (f - fe) / 6.0
+            k = 0.0 if f < fe else (1.6 - 0.6 * ease(u) if u < 1 else 1.0)
+            o.scale = (base * k,) * 3; o.keyframe_insert("scale", frame=f)
+        vis(o, [(F0, False), (fe, True)])
+    LABELS.update(lab); LABELS["craft"] = craft
 
 
 # ================================================================ S06 · spacecraft separation (T+57:32.8) over Indonesia
@@ -410,6 +666,7 @@ def s06():
     kd = (kd * math.cos(math.radians(18)) + Vector((0, 0, math.sin(math.radians(18))))).normalized()
     key = L.sun_from(kd, strength=3.6)
     key.light_linking.receiver_collection = coll
+    earthshine(coll, 0.45, color=(0.55, 0.68, 1.0))   # night side below: only the lit limb and city glow bounce
     caz, cel, cdist = (float(x) for x in os.environ.get("M2020_S06CAM", "40,15,22").split(","))
     cdh = (Matrix.Rotation(math.radians(caz), 3, "Z") @ sh).normalized()
     cd = (cdh * math.cos(math.radians(cel)) + Vector((0, 0, math.sin(math.radians(cel))))).normalized()
@@ -813,7 +1070,7 @@ def s14():
     LABELS.update({"jezero": mk})
 
 
-BUILD = {"s01_earth": s01, "s02_pad": s02, "s03_srb": s03, "s04_fairing": s04, "s05_centaur": s05, "s06_sep": s06,
+BUILD = {"s01b_slc41": s01b, "s05x_layers": s05x, "s01_earth": s01, "s02_pad": s02, "s03_srb": s03, "s04_fairing": s04, "s05_centaur": s05, "s06_sep": s06,
          "s07_cruise": s07, "s08_approach": s08, "s09_entry": s09, "s10_chute": s10, "s11_powered": s11,
          "s12_skycrane": s12, "s13_surface": s13, "s14_end": s14}
 

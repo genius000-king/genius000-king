@@ -49,7 +49,8 @@ def fade(f, f0, f1, k=8):
 
 # ------------------------------------------------------------------ phases (real data)
 PHASES = [
-    # (f0, f1, AR title, EN, clock fn, rows, explanation, map)
+    # (f0, f1, AR title, EN, clock fn, rows, explanation, map) -- listed in story (edit) order
+    (1441, 1536, "مجمع الإطلاق 41", "SPACE LAUNCH COMPLEX 41", ("T", 1536, 1.0, -2.08), [], "", ("earth_fl", (-80.6, 28.6))),
     (97, 216, "الإقلاع", "LIFTOFF", ("T", 146, 1.0, 0),
      ["30 يوليو 2020 · 11:50 بتوقيت غرينتش", "الصاروخ: أطلس 5 (541) · ارتفاعه ~60 م", "مجمع الإطلاق 41 · كيب كانافيرال، فلوريدا"],
      "يشتعل محرك RD-180 أولاً، ثم المعززات الصلبة الأربعة لحظة الإقلاع", ("earth_fl", (-80.6, 28.6))),
@@ -62,6 +63,8 @@ PHASES = [
     (409, 504, "فصل المرحلة الأولى", "BECO · STAGING · CENTAUR IGNITION", ("T", 432, 1.0, 262.1),
      ["إطفاء المرحلة الأولى: T+ 00:04:22", "الانفصال: T+ 00:04:28", "تشغيل محرك RL10: ~T+ 00:04:38"],
      "تنفصل المرحلة الأولى، ويدفع محرك سنتور المركبة إلى مدار انتظار حول الأرض", ("earth_fl", (-72.0, 29.5))),
+    (1537, 1640, "عبر طبقات الغلاف الجوي", "ASCENT THROUGH THE ATMOSPHERE", ("TMAP",), [], "", None),
+    (1641, 1776, "مدار الانتظار ثم الإفلات", "PARKING ORBIT · ESCAPE", ("TMAP",), [], "", None),
     (505, 600, "انفصال المركبة", "SPACECRAFT SEPARATION", ("T", 540, 1.0, 3452.8),
      ["الوقت الحقيقي: T+ 00:57:33", "بعد اشتعال ثانٍ لسنتور (8 دقائق)", "فوق إندونيسيا"],
      "بلغت المركبة سرعة الإفلات من جاذبية الأرض، فانفصلت وبدأت تدور ببطء (2 دورة/دقيقة)", ("world", (112.0, -7.0))),
@@ -88,7 +91,14 @@ PHASES = [
      "تبحث المركبة عن آثار حياة مجهرية قديمة، وتجمع عينات صخرية لإعادتها إلى الأرض", ("jezero", (77.45, 18.44))),
 ]
 
-CALLOUTS = {   # shot -> [(label key, AR text, EN, f_in, f_out)]
+CALLOUTS = {   # shot -> [(label key, AR text, EN, f_in, f_out[, side, dy])]
+    "s01b_slc41": [("atlas", "أطلس 5 + بيرسيفيرانس", "Atlas V", 1446, 1500, 1, -90), ("tower", "برج مانع للصواعق", "Lightning tower", 1470, 1532, -1, -60),
+                   ("lh2", "خزان الهيدروجين السائل", "LH2 sphere", 1480, 1532, 1, 80), ("pad", "منصة الإطلاق", "Pad", 1500, 1536, -1, 70)],
+    "s05x_layers": [("ev_srb", "انفصال المعززات · نحو 45 كم", "", 1572, 1634, 1, 70), ("ev_plf", "فصل الغطاء · نحو 115 كم", "", 1590, 1634, 1, 70),
+                    ("ev_sep1", "فصل المرحلة الأولى · نحو 150 كم", "", 1602, 1634, 1, 70),
+                    ("craft", "مدار الانتظار · نحو 200 كم", "", 1648, 1682, 1, 70),
+                    ("ev_mes2", "الاشتعال الثاني لسنتور", "", 1684, 1706, 1, -90), ("ev_meco2", "سرعة الإفلات 11.6 كم/ث", "", 1706, 1726, 1, -90),
+                    ("ev_sep", "انفصال المركبة · فوق إندونيسيا", "", 1726, 1776, 1, -90), ("to_mars", "نحو المريخ", "", 1744, 1776, 1, 60)],
     "s02_pad": [("atlas", "أطلس 5 (541)", "Atlas V 541", 100, 160)],
     "s03_srb": [("srb", "معزز صلب AJ-60A", "Solid rocket booster", 254, 300)],
     "s04_fairing": [("fairing", "غطاء الحمولة", "Payload fairing", 318, 352), ("spacecraft", "المركبة داخل الغطاء", "Mars 2020 spacecraft", 362, 404)],
@@ -97,7 +107,7 @@ CALLOUTS = {   # shot -> [(label key, AR text, EN, f_in, f_out)]
     "s07_cruise": [("earth", "الأرض", "Earth", 606, 716), ("mars", "المريخ", "Mars", 606, 716), ("sun", "الشمس", "Sun", 606, 650),
                    ("craft", "المركبة", "Spacecraft", 640, 712)],
     "s08_approach": [("cruise", "مرحلة الرحلة", "Cruise stage", 748, 790), ("cbm", "كتلة توازن", "Balance mass", 772, 806)],
-    "s09_entry": [("heatshield", "الدرع الحراري ~1,300 °م", "Heat shield", 860, 930)],
+    "s09_entry": [("heatshield", "الدرع الحراري · نحو 1,300 °م", "Heat shield", 860, 930)],
     "s10_chute": [("chute", "المظلة 21.5 م", "Supersonic parachute", 972, 998), ("heatshield", "الدرع الحراري", "Heat shield", 1004, 1030)],
     "s11_powered": [("backshell", "الغطاء الخلفي + المظلة", "Backshell", 1050, 1090), ("descent", "مرحلة الهبوط + المركبة", "Descent stage", 1072, 1124)],
     "s12_skycrane": [("descent", "مرحلة الهبوط", "Descent stage", 1140, 1200), ("rover", "بيرسيفيرانس", "Perseverance", 1150, 1214)],
@@ -106,10 +116,23 @@ CALLOUTS = {   # shot -> [(label key, AR text, EN, f_in, f_out)]
 SHOT_OF = {}
 
 
+TKEYS = [(1537, 0.0), (1545, 0.0), (1558, 47.0), (1572, 109.3), (1590, 207.6), (1602, 262.1), (1608, 278.1),
+         (1640, 687.9), (1662, 1000.0), (1684, 2699.5), (1704, 3170.1), (1724, 3452.8), (1776, 7000.0)]
+
+
+def tmap(f):
+    for (fa, ta), (fb, tb) in zip(TKEYS, TKEYS[1:]):
+        if fa <= f <= fb:
+            return ta + (tb - ta) * (f - fa) / (fb - fa)
+    return TKEYS[-1][1]
+
+
 def clock(spec, f):
     if spec is None:
         return None
     kind = spec[0]
+    if kind == "TMAP":
+        spec = ("T", f, 1.0, tmap(f)); kind = "T"
     if kind == "T":
         _, fe, rate, te = spec; t = te + (f - fe) / 24.0 * rate
         sgn = "+" if t >= 0 else "−"; t = abs(t)
@@ -261,6 +284,10 @@ def data_panel(base, ph, f, a):
     base.alpha_composite(Image.fromarray(arr), (48, H - phh - 70))
 
 
+ALT = {1441: "كيب كانافيرال · فلوريدا", 217: "الارتفاع نحو 45 كم · الستراتوسفير", 313: "الارتفاع نحو 115 كم · الثرموسفير",
+       409: "الارتفاع نحو 150 كم · الثرموسفير", 505: "الارتفاع نحو 1,000 كم · فوق إندونيسيا"}
+
+
 def simple_title(base, ph, f, a):
     """Minimal lower-left title: the stage name and the real mission clock. Nothing to read."""
     if a <= 0:
@@ -281,15 +308,17 @@ def simple_title(base, ph, f, a):
             d.text((x + 28, y + 96), c, font=F["row"], fill=CYAN + (al,), anchor="lm", stroke_width=2, stroke_fill=(0, 0, 0, 140))
         else:
             ar(d, (x + 28, y + 98), c, F["row"], fill=CYAN + (al,), anchor="lm", stroke=2)
+    if f0 in ALT:
+        ar(d, (x + 28, y + 140), ALT[f0], F["call"], fill=(235, 235, 240, al), anchor="lm", stroke=2)
     base.alpha_composite(lay)
 
 
-def callout(d, pos, text, eng, a, side=1):
+def callout(d, pos, text, eng, a, side=1, dy=-90):
     x, y, z = pos
     if z <= 0 or not (0.02 < x < 0.98 and 0.05 < y < 0.95):
         return
     px, py = x * W, y * H
-    ex, ey = px + side * 110, py - 90
+    ex, ey = px + side * 110, py + dy
     al = int(255 * a)
     d.line([(px, py), (ex, ey), (ex + side * 200, ey)], fill=(255, 255, 255, al), width=2)
     d.ellipse((px - 6, py - 6, px + 6, py + 6), outline=(255, 255, 255, al), width=2)
@@ -299,6 +328,26 @@ def callout(d, pos, text, eng, a, side=1):
         ar(d, (tx, ey - 40), text, F["call"], fill=(255, 255, 255, al), stroke=2)
     else:
         ar(d, (tx + d.textlength(text, font=F["call"], direction="rtl", language="ar"), ey - 40), text, F["call"], fill=(255, 255, 255, al), stroke=2)
+
+
+LAYER_NAMES = [("L_thermo", "الثرموسفير  85–600 كم", (215, 170, 255)), ("L_karman", "خط كارمان 100 كم · بداية الفضاء", (255, 255, 255)),
+               ("L_meso", "الميزوسفير  50–85 كم", (170, 170, 255)), ("L_strato", "الستراتوسفير  12–50 كم", (140, 190, 255)),
+               ("L_tropo", "التروبوسفير  0–12 كم", (150, 215, 255))]
+
+
+def layer_labels(base, lab, f):
+    a = fade(f, 1541, 1632, 8)
+    if a <= 0:
+        return
+    d = ImageDraw.Draw(base); al = int(255 * a)
+    for key, text, col in LAYER_NAMES:
+        if key not in lab:
+            continue
+        y = lab[key][1] * H
+        if not 90 < y < H - 270:
+            continue
+        ar(d, (40, y), text, F["call"], fill=col + (al,), anchor="lm", stroke=2)
+    ar(d, (40, 64), "(سماكة الطبقات مكبَّرة للتوضيح)", F["tiny"], fill=(200, 200, 210, int(200 * a)), anchor="lm", stroke=1)
 
 
 def title_card(base, f):
@@ -360,6 +409,11 @@ def end_card(base, f):
            font=F["tiny"], fill=(190, 195, 205, int(200 * a)), anchor="ls")
 
 
+ORDER = (list(range(1, 97)) + list(range(1441, 1537)) + list(range(97, 505)) + list(range(1537, 1777))
+         + list(range(505, 1441)))
+POS = {f: i for i, f in enumerate(ORDER)}
+
+
 def shot_of(f):
     for name, (a, b) in SHOTS.items():
         if a <= f <= b:
@@ -369,7 +423,7 @@ def shot_of(f):
 SHOTS = {"s01_earth": (1, 96), "s02_pad": (97, 216), "s03_srb": (217, 312), "s04_fairing": (313, 408),
          "s05_centaur": (409, 504), "s06_sep": (505, 600), "s07_cruise": (601, 720), "s08_approach": (721, 816),
          "s09_entry": (817, 936), "s10_chute": (937, 1032), "s11_powered": (1033, 1128), "s12_skycrane": (1129, 1272),
-         "s13_surface": (1273, 1392), "s14_end": (1393, 1440)}
+         "s13_surface": (1273, 1392), "s14_end": (1393, 1440), "s01b_slc41": (1441, 1536), "s05x_layers": (1537, 1776)}
 
 
 def render_frame(f, labels):
@@ -377,14 +431,14 @@ def render_frame(f, labels):
     if f <= 96:
         title_card(base, f)
         return base
-    if f >= 1393:
+    if 1393 <= f <= 1440:
         end_card(base, f)
         return base
     d = ImageDraw.Draw(base)
     idx = next(i for i, p in enumerate(PHASES) if p[0] <= f <= p[1])
     ph = PHASES[idx]
-    a = min(ease((f - ph[0]) / 8.0), ease((ph[1] + 1 - f) / 6.0)) if idx not in (0,) else min(ease((f - 97) / 10.0), ease((ph[1] + 1 - f) / 6.0))
-    sa = min(ease((f - 97) / 12.0), ease((1392 - f) / 10.0))
+    a = min(ease((f - ph[0]) / 8.0), ease((ph[1] + 1 - f) / 6.0))
+    sa = min(ease((POS[f] - POS[1441]) / 12.0), ease((POS[1392] - POS[f]) / 10.0))
     phase_strip(d, idx, sa)
     simple_title(base, ph, f, a)
     if ph[7]:
@@ -392,11 +446,14 @@ def render_frame(f, labels):
     sh = shot_of(f)
     lab = labels.get(sh, {}).get(str(f), {})
     d = ImageDraw.Draw(base)
-    for i, (key, t, e, f0, f1) in enumerate(CALLOUTS.get(sh, [])):
+    for i, c in enumerate(CALLOUTS.get(sh, [])):
+        key, t, e, f0, f1 = c[:5]
         ca = fade(f, f0, f1, 6)
         if ca > 0 and key in lab:
-            side = 1 if lab[key][0] < 0.62 else -1
-            callout(d, lab[key], t, e, ca, side)
+            side = c[5] if len(c) > 5 else (1 if lab[key][0] < 0.62 else -1)
+            callout(d, lab[key], t, e, ca, side, c[6] if len(c) > 6 else -90)
+    if sh == "s05x_layers":
+        layer_labels(base, lab, f)
     touchdown_banner(base, f)
     ingenuity_banner(base, f)
     return base
@@ -411,7 +468,7 @@ def main():
         p = os.path.join(ldir, f"labels_{name}.json")
         if os.path.exists(p):
             labels[name] = json.load(open(p))
-    r = a[a.index("--frames") + 1].split("-") if "--frames" in a else ("1", "1440")
+    r = a[a.index("--frames") + 1].split("-") if "--frames" in a else ("1", "1776")
     for f in range(int(r[0]), int(r[1]) + 1):
         render_frame(f, labels).save(os.path.join(out, f"f{f:04d}.png"), compress_level=1)
     print("overlay done", r)

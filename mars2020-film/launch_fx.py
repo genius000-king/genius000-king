@@ -1,6 +1,7 @@
 """Launch-phase look: HDRI sky + matched sun, Atlas V materials (SOFI foam, painted composite fairing, SRB cases,
 heat-tinted bells), volumetric exhaust clouds and layered rocket flames."""
 import math, random
+TAU = 2 * math.pi
 import bpy
 from mathutils import Vector
 import lib as L
@@ -312,10 +313,10 @@ def scan_mat(name, base, tile_m, tint=(1, 1, 1), rough_mul=1.0, nrm=1.0, two_sca
     return m
 
 
-def apply_pad_look():
+def apply_pad_look(conc_tint=(0.95, 0.94, 0.92), ground_tint=(0.95, 1.0, 0.85)):
     """Scrub + sand ground, worn concrete pad, white VIF with panel lines, galvanised steel."""
-    ground = scan_mat("scrub_scan", "aerial_grass_rock", 30.0, tint=(0.95, 1.0, 0.85))
-    conc = scan_mat("pad_concrete", "concrete_floor_worn_001", 4.0, tint=(0.95, 0.94, 0.92))
+    ground = scan_mat("scrub_scan", "aerial_grass_rock", 30.0, tint=ground_tint)
+    conc = scan_mat("pad_concrete", "concrete_floor_worn_001", 4.0, tint=conc_tint)
     sand = scan_mat("beach_scan", "aerial_beach_01", 25.0, two_scale=False)
     vifm = painted_composite("vif_paint", (0.74, 0.74, 0.72), panel=6.0)
     for m in (ground, sand, vifm):
@@ -411,7 +412,7 @@ def add_haze(m, color=(0.52, 0.62, 0.78), near=300.0, far=9000.0, maxf=0.85):
     nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs["Surface"])
 
 
-def scrub_vegetation(n=9000, r0=140.0, r1=2600.0, seed=4):
+def scrub_vegetation(n=9000, r0=140.0, r1=2600.0, seed=4, keep_out=()):
     """Florida coastal scrub (saw palmetto, scrub oak) as instanced low bushes, plus a few pine/palm clumps,
     scattered on a ring around the pad and kept off the sea (east of x = 850 m)."""
     import bmesh
@@ -439,7 +440,7 @@ def scrub_vegetation(n=9000, r0=140.0, r1=2600.0, seed=4):
         for _ in range(int(n * frac)):
             r = r0 + (r1 - r0) * rnd.random() ** 1.6; a = rnd.uniform(0, 2 * math.pi)
             x, y = r * math.cos(a), r * math.sin(a)
-            if x > 840 or (abs(x) < 110 and abs(y) < 90):
+            if x > 840 or (abs(x) < 110 and abs(y) < 90) or any(a <= x <= b and c <= y <= d for a, b, c, d in keep_out):
                 continue
             pts.append((x, y, 0.15))
         pm = bpy.data.meshes.new(f"scrub_pts{kk}"); pm.from_pydata(pts, [], []); pm.update()
@@ -448,3 +449,78 @@ def scrub_vegetation(n=9000, r0=140.0, r1=2600.0, seed=4):
         inst.parent = po; po.instance_type = "VERTS"; po.show_instancer_for_render = False
         inst.rotation_euler = (0, 0, kk * 1.7)
     bush.hide_render = True; bush.hide_viewport = True
+
+
+# keep-out rectangles (x0, x1, y0, y1) for the scrub: rail corridor, propellant farm, roads
+SLC41_KEEP_OUT = [(-500, -5, -14, 36), (-215, -85, -200, -95), (-215, -85, 95, 205), (-520, -440, -30, 70)]
+
+
+def add_slc41_site():
+    """What makes SLC-41 recognisable from the air (Atlas V 'clean pad' concept): the rocket is stacked in the
+    Vertical Integration Facility and rolled ~550 m to the pad on twin rail tracks; liquid-oxygen and liquid-hydrogen
+    storage spheres and RP-1 tanks sit beside the pad; a perimeter road rings it. (Layout simplified.)"""
+    root = bpy.data.objects.get("pad_root")
+    gravel = scan_mat("rail_gravel", "concrete_floor_worn_001", 3.0, tint=(0.62, 0.6, 0.56), rough_mul=1.1)
+    asphalt = L.mat("asphalt", (0.07, 0.07, 0.075), rough=0.9, bump=(3.0, 0.2, 0.01))
+    rail_m = L.mat("rail_steel", (0.34, 0.3, 0.27), metal=0.8, rough=0.45)
+    tie_m = L.mat("rail_tie", (0.25, 0.24, 0.22), rough=0.9)
+    conc = scan_mat("site_conc", "concrete_floor_worn_001", 4.0); add_haze(conc)
+    p0, p1 = Vector((-458.0, 20.0)), Vector((-11.0, 0.0))
+    d = p1 - p0; ln = d.length; ang = math.atan2(d.y, d.x); mid = (p0 + p1) / 2
+    nrm = Vector((-d.y, d.x)).normalized()
+    bed = L.box("rail_bed", (ln, 16.0, 0.3), (mid.x, mid.y, 0.12), root, 0, rot=(0, 0, ang)); L.set_mat(bed, gravel)
+    for tk in (-4.0, 4.0):                       # two standard-gauge tracks under the MLP bogies
+        for rl in (-0.72, 0.72):
+            c = mid + nrm * (tk + rl)
+            L.set_mat(L.box(f"rail{tk}{rl}", (ln, 0.08, 0.16), (c.x, c.y, 0.36), root, 0, rot=(0, 0, ang)), rail_m)
+        n_t = int(ln / 2.4)
+        verts, faces = [], []
+        for i in range(n_t):
+            c = p0 + d * (i / n_t) + nrm * tk
+            ux, uy = d.normalized().x * 0.13, d.normalized().y * 0.13
+            nx, ny = nrm.x * 1.3, nrm.y * 1.3
+            b = len(verts)
+            verts += [(c.x - ux - nx, c.y - uy - ny, 0.29), (c.x + ux - nx, c.y + uy - ny, 0.29),
+                      (c.x + ux + nx, c.y + uy + ny, 0.29), (c.x - ux + nx, c.y - uy + ny, 0.29)]
+            faces.append((b, b + 1, b + 2, b + 3))
+        me = bpy.data.meshes.new(f"ties{tk}"); me.from_pydata(verts, [], faces); me.update()
+        o = L.link(bpy.data.objects.new(f"ties{tk}", me)); o.parent = root; L.set_mat(o, tie_m)
+    # propellant farm: LO2 sphere (south-west), LH2 sphere (north-west, for the Centaur), RP-1 tanks
+    white = painted_composite("tank_paint", (0.78, 0.78, 0.76), panel=4.0, seams=True)
+    add_haze(white)
+    for nm, (x, y), r in (("lo2", (-150, -150), 9.5), ("lh2", (-150, 150), 11.0)):
+        o = L.sphere(f"{nm}_sphere", r, (x, y, r + 4.5), root, 64, 32); L.set_mat(o, white)
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+        for k in range(8):
+            a = TAU * k / 8
+            L.set_mat(L.cyl(f"{nm}_leg{k}", 0.35, r + 4.5, (x + r * 0.8 * math.cos(a), y + r * 0.8 * math.sin(a), (r + 4.5) / 2), root, 10), L.M("steel"))
+        L.set_mat(L.box(f"{nm}_slab", (r * 2.8, r * 2.8, 0.5), (x, y, 0.25), root, 0.05), conc)
+        pipe = L.box(f"{nm}_pipe", (abs(x) - 95, 0.7, 0.7), ((x - 95) / 2 - 5, y * 0.55, 1.2), root, 0.05,
+                     rot=(0, 0, math.atan2(-y * 0.55, -x)))
+        L.set_mat(pipe, L.M("steel"))
+    for k in range(3):
+        o = L.cyl(f"rp1_tank{k}", 3.2, 22.0, (-190 + k * 9.0, -110, 4.0), root, 32, rot=(math.pi / 2, 0, 0)); L.set_mat(o, white)
+    # exhaust scorch on the deck along the east-west flame trench (decades of launches), noise-masked
+    sc = bpy.data.materials.new("scorch"); nt = L._p(sc); b = nt.nodes["Principled BSDF"]
+    tc = node(nt, "ShaderNodeTexCoord", -1100, 0)
+    nz = node(nt, "ShaderNodeTexNoise", -900, 0, Scale=3.0, Detail=8.0, Roughness=0.6); nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])
+    gx = node(nt, "ShaderNodeSeparateXYZ", -900, -250); nt.links.new(tc.outputs["Generated"], gx.inputs[0])
+    edge = node(nt, "ShaderNodeMapRange", -700, -250, _interpolation_type="SMOOTHERSTEP")
+    edge.inputs["From Min"].default_value = 0.0; edge.inputs["From Max"].default_value = 0.5
+    nt.links.new(gx.outputs["Y"], edge.inputs["Value"])
+    pg = node(nt, "ShaderNodeMath", -700, -450, _operation="PINGPONG"); pg.inputs[1].default_value = 0.5
+    nt.links.new(gx.outputs["Y"], pg.inputs[0]); nt.links.new(pg.outputs[0], edge.inputs["Value"])
+    mr = node(nt, "ShaderNodeMapRange", -650, 0); mr.inputs["From Min"].default_value = 0.35; mr.inputs["From Max"].default_value = 0.7
+    nt.links.new(nz.outputs["Fac"], mr.inputs["Value"])
+    mul = node(nt, "ShaderNodeMath", -450, -100, _operation="MULTIPLY"); nt.links.new(mr.outputs[0], mul.inputs[0]); nt.links.new(edge.outputs[0], mul.inputs[1])
+    m2 = node(nt, "ShaderNodeMath", -300, -100, _operation="MULTIPLY"); m2.inputs[1].default_value = 0.85; nt.links.new(mul.outputs[0], m2.inputs[0])
+    b.inputs["Base Color"].default_value = (0.03, 0.028, 0.025, 1); b.inputs["Roughness"].default_value = 0.9
+    nt.links.new(m2.outputs[0], b.inputs["Alpha"])
+    for side in (-1, 1):
+        o = L.box(f"scorch{side}", (72.0, 26.0, 0.02), (side * 48.0, 0.0, 1.015), root, 0); L.set_mat(o, sc)
+        o.visible_shadow = False
+    # perimeter road around the pad, access road to the VIF
+    ring = L.lathe("pad_road", [(132.0, 0.06), (141.0, 0.06)], 128, root, cap_bottom=False, cap_top=False, smooth=False)
+    L.set_mat(ring, asphalt)
+    L.set_mat(L.box("vif_road", (330, 8, 0.12), (-300, 52, 0.08), root, 0), asphalt)
+    L.set_mat(L.box("vif_apron", (90, 90, 0.2), (-480, 20, 0.1), root, 0.02), conc)

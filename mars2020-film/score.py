@@ -7,13 +7,25 @@ from scipy.signal import butter, sosfilt, fftconvolve
 
 SR = 48000
 FPS = 24
-NF = 1440
+NF = 1776                              # edit length: 1440 + SLC-41 (96) + ascent explainer (240)
 N = int(SR * NF / FPS) + SR          # one second of tail
 rng = np.random.default_rng(2020)
 
 
-def fr(f):                            # frame -> seconds (frame f starts at (f-1)/24)
-    return (f - 1) / FPS
+def T(f):
+    """Shot (source) frame -> position on the edited timeline. Story order: 1-96, SLC-41 (1441-1536), 97-504,
+    ascent explainer (1537-1776), 505-1440. Every cue below is written in source frames and goes through here."""
+    if f <= 96:
+        return f
+    if 1441 <= f <= 1536:
+        return f - 1344
+    if 1537 <= f <= 1776:
+        return f - 936
+    return f + 96 if f < 505 else f + 336
+
+
+def fr(f):                            # frame -> seconds on the timeline (frame f starts at (T(f)-1)/24)
+    return (T(f) - 1) / FPS
 
 
 def bp(x, lo, hi, o=2):
@@ -50,7 +62,7 @@ def note(m):
 def curve(points, n0, n1):
     """Piecewise-linear automation over samples [n0, n1) from [(frame, value)]."""
     t = (np.arange(n0, n1) / SR) * FPS + 1
-    fx = [p[0] for p in points]; vy = [p[1] for p in points]
+    fx = [T(p[0]) for p in points]; vy = [p[1] for p in points]
     return np.interp(t, fx, vy)
 
 
@@ -219,7 +231,7 @@ def music():
             (1033, 1129, [45, 52, 57, 61]),      # A (dominant tension)
             (1129, 1216, [46, 53, 58, 62, 64]),  # Bb add#4 (sky crane suspense)
             (1216, 1393, [50, 57, 62, 66, 69]),  # D major (touchdown -> surface)
-            (1393, 1441, [50, 57, 62, 66, 69, 74])]
+            (1393, 1440, [50, 57, 62, 66, 69, 74])]
     for f0, f1, ms in plan:
         p = pad(ms, fr(f1) - fr(f0) + 0.9, cutoff=900 if f0 < 1216 else 1600, g=0.20, att=0.4, rel=0.9)
         place(L, p, fr(f0)); place(R, np.roll(p, 240), fr(f0))
@@ -320,11 +332,24 @@ def sfx():
     put(servo(fr(1362) - fr(1342), 110, 190, 0.06), 1342, pan=0.2)     # wheels backing away
     n0, n1 = int(fr(1350) * SR), int(fr(1393) * SR)
     put(rotor(n0, n1, 1350, 1368), 1350, pan=0.25)
+    # SLC-41: sea breeze + LOX vent hiss, countdown beeps T-6 ... T-1 into the liftoff braam (f146)
+    n0, n1 = int(fr(1441) * SR), int(fr(1536) * SR) + int(0.3 * SR)
+    put(rumble(n0, n1, [(1441, 0.0), (1452, 0.10), (1530, 0.10), (1536, 0.0)], lp_pts=[(1441, 700)], seed=21) * 0.7, 1441)
+    n = n1 - n0; put(bp(rng.standard_normal(n), 2500, 9000) * curve([(1441, 0), (1455, 0.035), (1530, 0.035), (1536, 0)], n0, n1), 1441, pan=0.2)
+    for f in (1442, 1466, 1490, 1514, 98, 122):
+        put(blip(81, 0.12, 0.09), f)
+    # ascent explainer: soft rising roar while the path climbs, chimes as each event ring pops, second-burn swell
+    n0, n1 = int(fr(1545) * SR), int(fr(1642) * SR)
+    put(rumble(n0, n1, [(1545, 0.0), (1560, 0.16), (1602, 0.12), (1640, 0.06), (1642, 0.0)], lp_pts=[(1545, 500), (1640, 260)], seed=22), 1545)
+    n0, n1 = int(fr(1684) * SR), int(fr(1706) * SR)
+    put(rumble(n0, n1, [(1684, 0.0), (1688, 0.14), (1702, 0.12), (1706, 0.0)], lp_pts=[(1684, 900), (1706, 400)], seed=23), 1684)
+    for f, m in ((1572, 81), (1590, 84), (1602, 86), (1640, 88), (1684, 81), (1704, 86), (1724, 93)):
+        put(bell(m + 12, 1.2, 0.05), f); put(blip(m, 0.06, 0.05), f)
     # UI data blips at every phase title
-    for f in (97, 217, 313, 409, 505, 601, 721, 817, 937, 1033, 1129, 1273):
+    for f in (1441, 1537, 1641, 97, 217, 313, 409, 505, 601, 721, 817, 937, 1033, 1129, 1273):
         put(blip(86), f + 2); put(blip(93, 0.07), f + 4)
     # transition whooshes into each cut
-    for f in (97, 217, 313, 409, 505, 601, 721, 817, 937, 1033, 1129, 1273, 1393):
+    for f in (1441, 97, 217, 313, 409, 1537, 505, 601, 721, 817, 937, 1033, 1129, 1273, 1393):
         put(whoosh(0.55, 0.16), fr(f) - 0.4)
     return np.stack([L, R], 1)
 
