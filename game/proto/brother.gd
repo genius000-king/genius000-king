@@ -16,6 +16,10 @@ var stride_walk := 1.5  # م/ث عند سرعة أنيميشن 1
 var stride_run := 3.2
 var active := false
 var follow_target: Brother = null
+var goto_pos = null  # الأخ غير النشط يمشي بنفسه لنقطة (يتموضع للمسك، يروح للعربة…)
+var goto_speed := 3.0
+static var use_hull := false
+var walk_guard := Callable()  # المرحلة تخبر الأخ الذكي أين لا يمشي (ماء، حافة)
 var hold_target: Brother = null  # ممسك بيد أخيه: يلتصق بجانبه
 var hold_side := 1.0
 var input_dir := Vector2.ZERO
@@ -31,6 +35,17 @@ var hand_marker := Marker3D.new()  # نقطة التقاء اليدين
 var arm_mod: LookAtModifier3D = null
 var dust: CPUParticles3D
 var _turn_dust := 0.0
+# قفز وحمل ورمي ومسك
+var jump_v := 5.6
+var want_jump := false
+var carrying: Node3D = null
+var ready_pose := false  # ينتظر شيئاً طائراً ليمسكه
+var look_at_pos = null   # الأخ الذي لا تتحكم فيه يلتفت لما يهمه (أخوه، أو شيء طائر)
+var scared := false
+var _air_t := 0.0
+var _oneshot := ""
+var carry_anchor := Marker3D.new()
+const LOOPS := ["idle", "walk", "run", "carry_idle", "carry_walk", "ready", "push", "fall", "scared"]
 
 const OUTLINE_SHADER := """
 shader_type spatial;
@@ -45,9 +60,10 @@ void fragment() { ALBEDO = color.rgb; }
 func setup(name_: String, h: float, color: Color) -> void:
 	who = name_
 	height = h
-	if h < 1.3:  # صخر: خطوته أقصر
+	if h < 1.3:  # صخر: خطوته أقصر، وأخف فيقفز أعلى
 		stride_walk = 0.95
 		stride_run = 2.1
+		jump_v = 6.1
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32
@@ -101,30 +117,45 @@ func _make_dust() -> void:
 
 
 ## يبدّل الكبسولة بالمجسم ثلاثي الأبعاد المتحرك: تظليل متدرج (toon) + حدود داكنة بقشرة مقلوبة.
-func set_model(path: String) -> void:
+func set_model(path: String, natural_h := 0.0) -> void:
 	for n in placeholder:
 		n.visible = false
 	model = load(path).instantiate()
 	model.rotation.y = PI  # المجسم يواجه +Z، والأخ يمشي نحو -Z
+	if natural_h > 0.0:
+		var k := height / natural_h
+		model.scale = Vector3(k, k, k)
 	pivot.add_child(model)
 	var outline := ShaderMaterial.new()
 	outline.shader = Shader.new()
 	outline.shader.code = OUTLINE_SHADER
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		m.roughness = 1.0
-		m.next_pass = outline
-		(mi as MeshInstance3D).material_override = m
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for si in mesh.get_surface_count():
+			var m := StandardMaterial3D.new()
+			var orig = mesh.surface_get_material(si)
+			if orig is BaseMaterial3D and orig.albedo_texture != null:
+				# الرسمة الأصلية ملفوفة على المجسم: بكسلات صريحة بلا تنعيم
+				m.albedo_texture = orig.albedo_texture
+				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			else:
+				m.vertex_color_use_as_albedo = true
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			m.roughness = 1.0
+			# تفاصيل الوجه (عيون، حواجب، فم) بلا حدّ أسود، وإلا صارت العيون نظارات
+			# الحدود الآن تُحسب من عمق الصورة (render/pixel_outline.gdshader): لا قشرة سوداء منفوخة
+			if use_hull and not (orig != null and orig.resource_name.contains("noline")):
+				m.next_pass = outline
+			(mi as MeshInstance3D).set_surface_override_material(si, m)
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var aps := model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		anim = aps[0]
 		for a in anim.get_animation_list():
-			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in LOOPS or not anim.has_animation("throw") else Animation.LOOP_NONE
 		anim.play("idle")
+		anim.animation_finished.connect(func(_n): _oneshot = "")
 	var sks := model.find_children("*", "Skeleton3D", true, false)
 	if sks.size() > 0:
 		skeleton = sks[0]
@@ -133,6 +164,16 @@ func set_model(path: String) -> void:
 		arm_mod.influence = 0.0
 		skeleton.add_child(arm_mod)
 	add_child(hand_marker)
+	carry_anchor.position = Vector3(0, height * 0.62, -0.38)  # أمام الصدر
+	pivot.add_child(carry_anchor)
+
+
+## حركة لمرة واحدة (رمي، مسك، نداء) تغلب الحركة العادية حتى تنتهي.
+func play_once(n: String, speed := 1.0) -> void:
+	if anim == null or not anim.has_animation(n):
+		return
+	_oneshot = n
+	anim.play(n, 0.06, speed)
 
 
 ## مسك اليد: الذراع الأقرب للأخ تمتد نحو نقطة بينهما على ارتفاع اليد.
@@ -161,18 +202,36 @@ func _animate() -> void:
 	if anim == null:
 		return
 	var hs := Vector2(velocity.x, velocity.z).length()
+	if _oneshot != "" and anim.is_playing() and anim.current_animation == _oneshot:
+		return
 	var want := "idle"
 	var spd := 1.0
-	if hs > 0.25:
-		if hs > 2.6 * (height / 1.8):
+	var c := "carry_" if carrying != null else ""
+	if not is_on_floor() and _air_t > 0.08:
+		want = "fall" if _air_t > 0.9 else "jump"
+		if want == "jump" and anim.current_animation == "jump":
+			return  # تبقى على وضعية التكوّر حتى الهبوط
+		if want == "jump":
+			anim.play("jump", 0.05)
+			return
+	elif hs > 0.25:
+		if hs > 2.6 * (height / 1.8) and c == "":
 			want = "run"
 			spd = hs / stride_run
 		else:
-			want = "walk"
+			want = c + "walk"
 			spd = hs / stride_walk
+	elif ready_pose and carrying == null:
+		want = "ready"
+	elif scared and carrying == null:
+		want = "scared"
+	else:
+		want = c + "idle"
+	if not anim.has_animation(want):
+		want = "walk" if hs > 0.25 else "idle"
 	if anim.current_animation != want:
-		anim.play(want, 0.18)
-	anim.speed_scale = clampf(spd, 0.4, 2.6)
+		anim.play(want, 0.15)
+	anim.speed_scale = clampf(spd, 0.4, 2.6) if want.ends_with("walk") or want == "run" else 1.0
 
 
 ## السرعة المطلوبة من ميلان العصا: منطقة ميتة، ثم مشي متدرج، ثم هرولة عند الميلان الكامل.
@@ -206,6 +265,14 @@ func _physics_process(delta: float) -> void:
 		if active:
 			dir = Vector3(input_dir.x, 0, input_dir.y)
 			spd = _speed_for(input_dir.length())
+		elif goto_pos != null:
+			var to: Vector3 = goto_pos - global_position
+			to.y = 0
+			if to.length() > 0.25:
+				dir = to.normalized()
+				spd = minf(goto_speed, to.length() * 3.0 + 0.6)
+			else:
+				goto_pos = null
 		elif follow_target:
 			var to := follow_target.global_position - global_position
 			to.y = 0
@@ -215,6 +282,10 @@ func _physics_process(delta: float) -> void:
 				spd = clampf(maxf(lead, to.length() * 1.4), 1.2, run)
 		if chase_boost and not active:
 			spd = 7.0
+		# الأخ الذي لا تتحكم فيه لا يرمي نفسه في الماء ولا من الحافة: يقف ويستناك
+		if not active and dir.length() > 0.01 and walk_guard.is_valid() and not walk_guard.call(global_position + dir.normalized() * 0.7):
+			dir = Vector3.ZERO
+			spd = 0.0
 		spd *= speed_mult
 		if dir.length() > 1.0:
 			dir = dir.normalized()
@@ -229,11 +300,30 @@ func _physics_process(delta: float) -> void:
 		velocity.x = cur.x
 		velocity.z = cur.z
 		face = dir
-	if is_on_floor() and velocity.y < 0:
-		velocity.y = 0
+	var was_air := _air_t > 0.25
+	if is_on_floor():
+		if velocity.y < 0:
+			velocity.y = 0
+		if want_jump and active:
+			velocity.y = jump_v * (0.85 if carrying != null else 1.0)
+			_air_t = 0.1
+			if anim:
+				anim.play("jump", 0.04)
+	want_jump = false
 	velocity.y -= GRAV * delta
 	move_and_slide()
-	if face.length() > 0.1:
+	if is_on_floor():
+		if was_air:
+			play_once("land", 1.4)
+		_air_t = 0.0
+	else:
+		_air_t += delta
+	# الأخ الذي لا تتحكم فيه: إذا وقف يلتفت لما يهمه بدل أن يحدّق في الجدار
+	if face.length() < 0.1 and look_at_pos != null and Vector2(velocity.x, velocity.z).length() < 0.3:
+		var to: Vector3 = look_at_pos - global_position
+		if Vector2(to.x, to.z).length() > 0.4:
+			face = Vector3(to.x, 0, to.z).normalized() * 0.2
+	if face.length() > 0.05:
 		pivot.rotation.y = lerp_angle(pivot.rotation.y, atan2(-face.x, -face.z), 1.0 - exp(-14.0 * delta))
 	var hs := Vector2(velocity.x, velocity.z).length()
 	_turn_dust = maxf(0.0, _turn_dust - delta)

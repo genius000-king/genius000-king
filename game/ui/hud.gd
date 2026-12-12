@@ -3,7 +3,9 @@ extends Control
 ## واجهة اللعب كلها، وأقل ما يمكن:
 ## - عصا طباشير تظهر تحت الإبهام فقط.
 ## - بصمة يد بالمغرة تظهر فقط إذا فيه شيء تسويه، وتحتها الفعل نفسه («اسحب»، «امسك يده»…).
-## - قصاصتا وجهَي الأخوين: تلمس وجه أخيك لتتحكم فيه. وجه صخر يرتجف إذا خاف.
+## - وجه من تتحكم فيه أعلى اليمين، ووجه أخيك تحت إبهامك بجانب البصمة: المسه = تبديل فوري
+##   (التبديل السريع هو قلب اللعبة، فلا بد أن يكون تحت الإبهام لا في زاوية بعيدة).
+## - ساعة رملية ومحصّلة على قصاصات أعلى الشاشة في التحديات المؤقتة.
 ## - ظلام مُنقّط حول الشاشة يزداد مع خوف صخر.
 ## - فقاعات كلام فوق الرؤوس لا توقف اللعب.
 
@@ -25,6 +27,10 @@ var _verb_now := ""
 var fear := 0.0
 var _t := 0.0
 var active_who := "ghanim"
+var timer_scrap: NinePatchRect
+var timer_lbl: Label
+var count_scrap: NinePatchRect
+var count_lbl: Label
 
 
 func _ready() -> void:
@@ -85,7 +91,57 @@ func _ready() -> void:
 	Hud.pin(brush, Vector2(1, 0), Vector2(-52, 54), Vector2(80, 8))
 	brush.scale = Vector2(0.55, 1)
 	add_child(brush)
+	# ساعة التحدي ومحصّلته (مخفيتان حتى تطلبهما المرحلة)
+	timer_scrap = Px.nine("scrap", 8)
+	Hud.pin(timer_scrap, Vector2(0.5, 0), Vector2(-34, 6), Vector2(68, 30))
+	timer_scrap.visible = false
+	add_child(timer_scrap)
+	timer_lbl = Px.label("", 20, Px.INK_C, "lalezar")
+	timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_lbl.size = Vector2(68, 30)
+	timer_lbl.position.y = -1
+	timer_scrap.add_child(timer_lbl)
+	count_scrap = Px.nine("scrap", 8)
+	Hud.pin(count_scrap, Vector2(0, 0), Vector2(10, 8), Vector2(70, 28))
+	count_scrap.rotation_degrees = 2
+	count_scrap.visible = false
+	add_child(count_scrap)
+	count_lbl = Px.label("", 16, Px.OCHRE, "lalezar")
+	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count_lbl.size = Vector2(70, 28)
+	count_scrap.add_child(count_lbl)
 	set_active("ghanim")
+
+
+static func digits(n: int) -> String:
+	var out := ""
+	for ch in str(n):
+		out += "٠١٢٣٤٥٦٧٨٩"[int(ch)] if ch.is_valid_int() else ch
+	return out
+
+
+func set_timer(sec: float) -> void:
+	timer_scrap.visible = sec >= 0.0
+	if sec < 0.0:
+		return
+	var s := int(ceil(sec))
+	timer_lbl.text = digits(s / 60) + ":" + digits(s % 60).lpad(2, "٠")
+	var hurry := sec < 10.0
+	timer_lbl.add_theme_color_override("font_color", Px.OCHRE if hurry else Px.INK_C)
+	timer_scrap.rotation_degrees = randf_range(-2, 2) if hurry and fmod(_t, 1.0) < 0.15 else 0.0
+
+
+func set_count(text: String) -> void:
+	count_scrap.visible = text != ""
+	count_lbl.text = text
+
+
+## هل هذه النقطة فوق زر؟ (كي لا تُحسب لمسة الزر قفزة)
+func hit_button(p: Vector2) -> bool:
+	for c in [hand_btn, faces["ghanim"], faces["sakhr"]]:
+		if c.visible and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_global_rect().grow(10).has_point(p):
+			return true
+	return false
 
 
 ## يثبّت عنصراً على نقطة من الشاشة (0..1) بإزاحة بالبكسل: لا يتأثر بحجم الشاشة.
@@ -123,13 +179,15 @@ func set_active(who: String) -> void:
 	var fa: TextureButton = faces[who]
 	var fo: TextureButton = faces[other]
 	Hud.pin(fa, Vector2(1, 0), Vector2(-50, 8), Vector2(40, 44))
-	fa.scale = Vector2(1, 1)
 	fa.rotation_degrees = -2
-	fa.modulate = Color.WHITE
-	Hud.pin(fo, Vector2(1, 0), Vector2(-84, 6), Vector2(40, 44))
-	fo.scale = Vector2(0.7, 0.7)
+	fa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Hud.pin(fo, Vector2(1, 1), Vector2(-166, -62), Vector2(40, 44))
 	fo.rotation_degrees = 4
-	fo.modulate = Color(0.75, 0.7, 0.65)
+	fo.mouse_filter = Control.MOUSE_FILTER_STOP
+	Hud.pin(brush, Vector2(1, 0), Vector2(-52, 54), Vector2(80, 8))
+	# نبضة صغيرة: تؤكد أن التبديل حصل
+	fa.scale = Vector2(1.25, 1.25)
+	create_tween().tween_property(fa, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_face(who: String) -> void:
@@ -147,7 +205,7 @@ func set_action(v: String) -> void:
 	tw.tween_property(verb_scrap, "modulate:a", 1.0 if v != "" else 0.0, 0.15)
 	if v != "":  # القصاصة على مقاس الكلمة، يسار البصمة
 		var w := Px.font("lalezar").get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22
-		Hud.pin(verb_scrap, Vector2(1, 1), Vector2(-104 - w, -70), Vector2(w, 28))
+		Hud.pin(verb_scrap, Vector2(1, 1), Vector2(-72 - w / 2, -132), Vector2(w, 28))
 		verb.position = Vector2(0, 1)
 		verb.size = Vector2(w, 26)
 	hand_btn.mouse_filter = Control.MOUSE_FILTER_STOP if v != "" else Control.MOUSE_FILTER_IGNORE

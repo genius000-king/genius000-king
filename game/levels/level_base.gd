@@ -1,0 +1,1058 @@
+class_name LevelBase
+extends Control
+## أساس كل مرحلة: عالم ثلاثي الأبعاد بدقة 640×360، والأخوان، والتحكم، والواجهة، والصوت،
+## ومسك اليد، والخوف من الظلمة، والقفز، والحمل والرمي والمسك.
+##
+## قلب اللعبة: التبديل السريع بين الأخوين. ترمي بأحدهما، والشيء في الهواء، فتنتقل للآخر
+## وتركض به ليمسكه. لحظة التبديل والشيء طائر يتباطأ الزمن قليلاً (SLOWMO) كي تكون مهارة لا حظاً.
+##
+## المرحلة ترث هذا الملف وتعيد تعريف: _build_level، _spawn_points، _level_start،
+## _level_context، _level_action، _level_physics، _level_lit، _cam_offset، _on_caught، _on_item_down.
+##
+## لوحة المفاتيح: أسهم/WASD، Shift جري، مسافة قفز، E الفعل، Q تبديل، C نداء.
+## اللمس: يسار الشاشة عصا، ولمسة في اليمين = قفز، وبصمة اليد = الفعل، ووجه أخيك تحت إبهامك = تبديل.
+
+const EXPLORE_CAM := Vector3(0, 7.2, 8.6)
+const SLOWMO := 0.35
+const PIX := 2  # كل بكسل فن = 2×2 من شاشة 640×360 (ثم ×3 على 1080p)
+const LOW_H := 180.0
+const SLOW_REAL := 0.75  # ثوانٍ حقيقية يدوم فيها التباطؤ بعد التبديل
+
+var world := Node3D.new()
+var level := Node3D.new()
+var cam := Camera3D.new()
+var ghanim := Brother.new()
+var sakhr := Brother.new()
+var active: Brother
+var finished := false
+var shake := 0.0  # «صدمة» الكاميرا: تُربَّع قبل الاهتزاز فتخف بنعومة
+
+var hud: Hud
+var dialog: PapyrusDialog
+var stick_vec := Vector2.ZERO
+var touch_run := false
+var holding := false
+var fear := 0.0
+var _fear_said := 0
+var said := {}
+var flames: Array[OmniLight3D] = []
+var brazier_pos: Array[Vector3] = []
+var torch: OmniLight3D
+var time := 0.0
+var _look := Vector3.ZERO
+var _steps := {}
+var _sfx := AudioStreamPlayer.new()
+var _cam_snap := 0.0
+# الحمل والرمي
+var items: Array[Throwable] = []
+var marker: MeshInstance3D
+var _slow_left := 0.0
+var catches := 0
+var drops := 0
+var env: Environment
+var fill: DirectionalLight3D
+# كاميرا مدارية: تلف 360° حول الأخ النشط وتقرّب/تبعّد. الحركة دائماً نسبةً للشاشة
+var orbit_enabled := false
+var cam_yaw := 0.0
+var cam_yaw_to := 0.0
+var cam_zoom := 1.0
+var cam_zoom_to := 1.0
+const ZOOM_MIN := 0.45
+const ZOOM_MAX := 1.9
+var _rdrag := {}  # لمسة يمين الشاشة: سحب = تدوير/تقريب، نقرة = قفز
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Engine.time_scale = 1.0
+	_build_view()
+	_build_level()
+	_build_ui()
+	_make_marker()
+	ghanim.setup("ghanim", 1.8, Color(0.75, 0.45, 0.25))
+	sakhr.setup("sakhr", 1.5, Color(0.9, 0.88, 0.8))
+	if ResourceLoader.exists("res://assets/models/ghanim_v4.glb"):
+		ghanim.set_model("res://assets/models/ghanim_v4.glb", 1.8)
+		sakhr.set_model("res://assets/models/sakhr_v4.glb", 1.5)
+	else:
+		ghanim.set_model("res://assets/models/ghanim.glb")
+		sakhr.set_model("res://assets/models/sakhr.glb")
+	var sp := _spawn_points()
+	ghanim.position = sp[0]
+	sakhr.position = sp[1]
+	world.add_child(ghanim)
+	world.add_child(sakhr)
+	torch = OmniLight3D.new()
+	torch.light_color = Color(1, 0.62, 0.3)
+	torch.light_energy = 2.6
+	torch.omni_range = 8.0
+	torch.shadow_enabled = true
+	torch.position = Vector3(0.35, 1.7, -0.2)
+	ghanim.add_child(torch)
+	var glow := OmniLight3D.new()  # لمسة ضوء خافتة كي لا يختفي صخر تماماً
+	glow.light_color = Color(0.6, 0.7, 1.0)
+	glow.light_energy = 0.2
+	glow.omni_range = 1.6
+	glow.position.y = 1.0
+	sakhr.add_child(glow)
+	for b in [ghanim, sakhr]:
+		var p := AudioStreamPlayer3D.new()
+		p.stream = Px.sfx("step")
+		p.unit_size = 14.0
+		p.volume_db = -8.0 if b == ghanim else -11.0
+		b.add_child(p)
+		_steps[b] = {"player": p, "dist": 0.0}
+	_set_active(ghanim)
+	sakhr.follow_target = ghanim
+	cam.position = ghanim.position + _cam_offset()
+	_look = ghanim.position
+	_start_audio()
+	_level_start()
+
+
+# ---------- ما تعيد المرحلة تعريفه ----------
+
+func _build_level() -> void:
+	pass
+
+
+func _spawn_points() -> Array:
+	return [Vector3(3, 0.1, 0), Vector3(2, 0.1, 1.5)]
+
+
+func _level_start() -> void:
+	pass
+
+
+## يرجع {} إذا لا شيء، أو {"verb":..., "id":...}، أو {"id": "none"} لمنع أفعال الأساس.
+func _level_context() -> Dictionary:
+	return {}
+
+
+func _level_action(_id: String) -> void:
+	pass
+
+
+func _level_physics(_delta: float) -> void:
+	pass
+
+
+func _level_lit(_p: Vector3) -> bool:
+	return false
+
+
+func _fear_paused() -> bool:
+	return false
+
+
+## لوحة ألوان المكان (صورة n×1). فارغة = بلا تحديد للألوان.
+func _palette() -> String:
+	return ""
+
+
+## بكسل لكل متر عند التقريب الافتراضي (غانم 1.8 م ≈ 45-50 بكسل في 180 سطراً)
+func _ppm() -> float:
+	return 44.0
+
+
+func _cam_offset() -> Vector3:
+	return EXPLORE_CAM
+
+
+func _cam_bias() -> Vector3:
+	return Vector3.ZERO
+
+
+func _cam_lead_k() -> float:
+	return 0.32
+
+
+func _on_caught(_it: Throwable, _b: Brother) -> void:
+	pass
+
+
+func _on_item_down(_it: Throwable, _broke: bool) -> void:
+	pass
+
+
+func _start_audio() -> void:
+	add_child(_sfx)
+	var amb := AudioStreamPlayer.new()
+	amb.stream = _loop(Px.sfx("ambience"))
+	amb.volume_db = -14
+	amb.autoplay = true
+	add_child(amb)
+	for p in brazier_pos:
+		var f := AudioStreamPlayer3D.new()
+		f.stream = _loop(Px.sfx("fire"))
+		f.unit_size = 3.0
+		f.volume_db = -10
+		f.autoplay = true
+		f.position = p + Vector3(0, 1.2, 0)
+		level.add_child(f)
+
+
+func _loop(s: AudioStream) -> AudioStream:
+	var w: AudioStreamWAV = (s as AudioStreamWAV).duplicate()
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = w.data.size() / 2  # 16-bit أحادي
+	return w
+
+
+func _play(name: String, pitch := 1.0, db := -4.0) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = Px.sfx(name)
+	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+# ---------- البناء ----------
+
+
+func _build_view() -> void:
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	# بكسل آرت حقيقي: العالم يُرسم بـ320×180 (نفس كثافة صورة المغارة) ويُكبَّر بلا تنعيم،
+	# والواجهة والنصوص فوقه تبقى بدقة 640×360 فتبقى العربية مقروءة
+	svc.stretch_shrink = PIX
+	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var pal := _palette()
+	var pmat := ShaderMaterial.new()
+	pmat.shader = load("res://render/pixel_palette.gdshader")
+	pmat.set_shader_parameter("low_res", Vector2(640.0 / PIX, LOW_H))
+	pmat.set_shader_parameter("enabled", pal != "")
+	if pal != "":
+		var ptex: Texture2D = load(pal)
+		pmat.set_shader_parameter("palette", ptex)
+		pmat.set_shader_parameter("pal_n", ptex.get_width())
+	svc.material = pmat
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(svc)
+	var sv := SubViewport.new()
+	sv.msaa_3d = Viewport.MSAA_DISABLED
+	svc.add_child(sv)
+	sv.add_child(world)
+	world.add_child(level)
+	cam.fov = 38
+	# بكسل آرت من الكاميرا نفسها: كاميرا متعامدة (لا منظور)، كثافة ثابتة بكسل/متر، وحدود من العمق
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.near = 0.05
+	cam.far = 220.0
+	world.add_child(cam)
+	var post := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2, 2)
+	post.mesh = q
+	post.extra_cull_margin = 16384.0
+	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://render/pixel_outline.gdshader")
+	pm.render_priority = 120
+	post.material_override = pm
+	cam.add_child(post)
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.02, 0.02, 0.04)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.25, 0.27, 0.42)
+	env.ambient_light_energy = 1.1
+	env.glow_enabled = true
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.05, 0.05, 0.09)
+	env.fog_density = 0.02
+	fill = DirectionalLight3D.new()  # ضوء تعبئة بارد من جهة الكاميرا: يُظهر الوجوه والتماثيل
+	fill.light_color = Color(0.55, 0.62, 1.0)
+	fill.light_energy = 0.45
+	fill.rotation_degrees = Vector3(-38, 15, 0)
+	world.add_child(fill)
+	var we := WorldEnvironment.new()
+	we.environment = env
+	world.add_child(we)
+
+
+func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	return m
+
+
+func _tex_mat(tex: String, tint := Color.WHITE) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/tex/%s.png" % tex)
+	m.albedo_color = tint
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	var k := _ppm() / 64.0  # بكسل النسيج = بكسل الشاشة بالضبط (كثافة الكاميرا نفسها)
+	m.uv1_scale = Vector3(k, k, k)
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
+func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true, tex := "") -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.position = pos
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	b.add_child(cs)
+	if visible_mesh:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		if tex == "":  # لا صناديق رمادية: كل كتلة حجر منقوش بلون قريب من لونها
+			var k: float = maxf(c.r, maxf(c.g, c.b))
+			mi.material_override = _tex_mat("wall_bricks", Color(c.r / k, c.g / k, c.b / k).lerp(Color.WHITE, 0.5))
+		else:
+			mi.material_override = _tex_mat(tex, c)
+		b.add_child(mi)
+	level.add_child(b)
+	return b
+
+
+func _wall_x(x: float, z0: float, z1: float, h := 2.2) -> void:  # جدار عرضي عند x
+	_box(Vector3(x, h / 2, (z0 + z1) / 2), Vector3(0.5, h, z1 - z0), Color.WHITE, true, "wall_bricks")
+
+
+func _wall_z(z: float, x0: float, x1: float, h := 2.2, vis := true) -> void:  # جدار طولي عند z
+	_box(Vector3((x0 + x1) / 2, h / 2, z), Vector3(x1 - x0, h, 0.5), Color.WHITE, vis, "wall_glyphs" if z < 0 else "wall_bricks")
+
+
+func _build_ui() -> void:
+	hud = Hud.new()
+	hud.cam = cam
+	add_child(hud)
+	hud.action.connect(_action)
+	hud.swap.connect(_switch)
+	dialog = PapyrusDialog.new()
+	add_child(dialog)
+
+
+## تمثال حجري من مجسم 3D: يُقاس ويُحجَّم للطول المطلوب، بحجر رملي متدرج وحدود داكنة.
+func _statue(path: String, p: Vector3, h: float, yaw_deg := 0.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var root := Node3D.new()
+	var m: Node3D = load(path).instantiate()
+	root.add_child(m)
+	var aabb := AABB()
+	var first := true
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (mi as MeshInstance3D).get_aabb()
+		aabb = bb if first else aabb.merge(bb)
+		first = false
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color("b08f66")
+		stone.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		stone.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		var ol := ShaderMaterial.new()
+		ol.shader = Shader.new()
+		ol.shader.code = Brother.OUTLINE_SHADER.replace("0.022", "0.012")
+		stone.next_pass = ol
+		(mi as MeshInstance3D).material_override = stone
+	var k := h / aabb.size.y
+	m.scale = Vector3(k, k, k)
+	m.position = Vector3(-aabb.get_center().x * k, -aabb.position.y * k, -aabb.get_center().z * k)
+	root.position = p
+	root.rotation_degrees.y = yaw_deg
+	level.add_child(root)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(aabb.size.x * k * 0.8, h, aabb.size.z * k * 0.8)
+	cs.shape = bs
+	cs.position.y = h / 2
+	body.add_child(cs)
+	root.add_child(body)
+
+
+func _brazier(p: Vector3) -> void:
+	var stand := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.06
+	sm.bottom_radius = 0.12
+	sm.height = 1.0
+	stand.mesh = sm
+	stand.material_override = _mat(Color(0.35, 0.22, 0.12))
+	stand.position = p + Vector3(0, 0.5, 0)
+	level.add_child(stand)
+	var bowl := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.3
+	bm.bottom_radius = 0.14
+	bm.height = 0.2
+	bowl.mesh = bm
+	bowl.material_override = _mat(Color(0.55, 0.36, 0.16))
+	bowl.position = p + Vector3(0, 1.08, 0)
+	level.add_child(bowl)
+	var fire := CPUParticles3D.new()
+	fire.amount = 18
+	fire.lifetime = 0.6
+	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fire.emission_sphere_radius = 0.12
+	fire.direction = Vector3.UP
+	fire.spread = 12
+	fire.gravity = Vector3(0, 1.5, 0)
+	fire.initial_velocity_min = 0.4
+	fire.initial_velocity_max = 0.9
+	fire.scale_amount_min = 0.6
+	fire.scale_amount_max = 1.0
+	var q := BoxMesh.new()
+	q.size = Vector3(0.09, 0.09, 0.09)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.vertex_color_use_as_albedo = true
+	q.material = fm
+	fire.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.95, 0.5))
+	g.set_color(1, Color(0.9, 0.25, 0.05, 0.0))
+	g.add_point(0.4, Color(1.0, 0.55, 0.15))
+	fire.color_ramp = g
+	fire.position = p + Vector3(0, 1.2, 0)
+	level.add_child(fire)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.6, 0.28)
+	l.light_energy = 1.6
+	l.omni_range = 5.5
+	l.shadow_enabled = true
+	l.position = p + Vector3(0, 1.5, 0)
+	l.set_meta("flicker", true)
+	level.add_child(l)
+	flames.append(l)
+	brazier_pos.append(p)
+
+# ---------- اللعب ----------
+
+
+func _other() -> Brother:
+	return sakhr if active == ghanim else ghanim
+
+
+func _call() -> void:
+	if holding:
+		return
+	_other().follow_target = active
+	_say(active, "تعال يا صخر!" if active == ghanim else "غانم! تعال!", "call", true)
+
+
+## الفعل حسب السياق: يقرره المكان لا اللاعب. هذا ما يجعل الزر واحداً.
+
+
+func _hold(on: bool) -> void:
+	holding = on
+	var f := _other()
+	if on:
+		active.hold_target = f
+		f.hold_target = active
+		_place_hold()
+		_play("turn", 1.6, -10)
+		if fear > 1.5:
+			_say(sakhr, "خلاص… ما راح أفلت", "hold_scared", true)
+	else:
+		active.hold_target = null
+		f.hold_target = null
+		f.follow_target = null
+	active.set_holding(f, on)
+	f.set_holding(active, on)
+
+
+func _place_hold() -> void:
+	var f := _other()
+	f.follow_target = null
+	var rel := f.global_position - active.global_position
+	f.hold_side = 1.0 if rel.dot(active.pivot.global_basis.x) >= 0.0 else -1.0
+	active.set_holding(f, true)
+	f.set_holding(active, true)
+
+
+func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+## كلام قصير فوق الرأس لا يوقف اللعب. key يمنع التكرار (إلا إذا again).
+
+
+## كلام قصير فوق الرأس لا يوقف اللعب. key يمنع التكرار (إلا إذا again).
+func _say(b: Brother, text: String, key := "", again := false) -> void:
+	if key != "" and said.has(key) and not again:
+		return
+	if key != "":
+		said[key] = true
+	hud.bark(b, b.height + 0.45, b.who, text)
+
+
+func _footsteps() -> void:
+	for b in [ghanim, sakhr]:
+		var st: Dictionary = _steps[b]
+		if not b.is_on_floor():
+			continue
+		st.dist += _flat(b.velocity) / Engine.physics_ticks_per_second
+		var stride: float = 0.75 if b == ghanim else 0.48
+		if st.dist > stride:
+			st.dist = 0.0
+			var p: AudioStreamPlayer3D = st.player
+			p.pitch_scale = (0.85 if b == ghanim else 1.3) * randf_range(0.9, 1.1)
+			p.play()
+
+
+# ---------- خوف صخر من الظلمة ----------
+
+# ---------- التحكم ----------
+
+func _set_active(b: Brother) -> void:
+	if active:
+		active.active = false
+		active.running = false
+		active.input_dir = Vector2.ZERO
+	active = b
+	b.active = true
+	b.follow_target = null
+	b.goto_pos = null
+	hud.set_active(b.who)
+	if holding:  # اليدان تبقيان ممسوكتين: الآخر الآن هو الذي يلتصق
+		_place_hold()
+
+
+func _switch() -> void:
+	if finished or dialog.active:
+		return
+	var prev := active
+	_set_active(_other())
+	if not holding:
+		prev.follow_target = null  # ينتظر مكانه
+	_cam_snap = 0.45
+	_play("turn", 2.2, -14)
+	if _flying().size() > 0:  # التبديل والشيء طائر: لحظة بطيئة تعطيك فرصة
+		Engine.time_scale = SLOWMO
+		_slow_left = SLOW_REAL
+
+
+## الفعل حسب السياق: يقرره المكان لا اللاعب. هذا ما يجعل الزر واحداً.
+func _context() -> Dictionary:
+	if finished or dialog.active:
+		return {}
+	var lc := _level_context()
+	if not lc.is_empty():
+		return {} if lc.get("id") == "none" else lc
+	if active.carrying != null:
+		return {"verb": "ارمِ", "id": "throw"}
+	if _nearest_item(active) != null:
+		return {"verb": "خذ", "id": "pickup"}
+	if _other().carrying != null:
+		return {}
+	var d := _flat(active.position - _other().position)
+	if holding:
+		return {"verb": "اترك يده", "id": "release"}
+	if d < 1.9 and absf(active.position.y - _other().position.y) < 0.5:
+		return {"verb": "امسك يده", "id": "hold"}
+	if d > 2.5 and _other().follow_target != active:
+		return {"verb": "ناده", "id": "call"}
+	return {}
+
+
+func _action() -> void:
+	var c := _context()
+	match c.get("id", ""):
+		"throw":
+			_throw(active)
+		"pickup":
+			_pickup(active, _nearest_item(active))
+		"hold":
+			_hold(true)
+		"release":
+			_hold(false)
+		"call":
+			_call()
+		"":
+			pass
+		var other:
+			_level_action(other)
+
+
+func _jump() -> void:
+	if finished or dialog.active or holding:
+		return
+	active.want_jump = true
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if dialog.active:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER]:
+			dialog.advance()
+		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_E, KEY_ENTER:
+				_action()
+			KEY_SPACE:
+				_jump()
+			KEY_Q, KEY_TAB:
+				_switch()
+			KEY_C:
+				_call()
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A:
+				_jump()
+			JOY_BUTTON_X:
+				_action()
+			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_Y:
+				_switch()
+	# عصا عائمة يساراً: تولد حيث يلمس الإبهام وتلحقه إذا ابتعد. ولمسة يميناً = قفز
+	if e is InputEventScreenTouch:
+		var half: bool = e.position.x < get_viewport_rect().size.x * 0.55
+		if e.pressed and half and get_meta("stick_id", -1) == -1:
+			set_meta("stick_origin", e.position)
+			set_meta("stick_id", e.index)
+			hud.show_stick(e.position)
+		elif e.pressed and not half and not hud.hit_button(e.position):
+			if orbit_enabled:
+				_rdrag[e.index] = {"start": e.position, "moved": false, "t": Time.get_ticks_msec()}
+			else:
+				_jump()
+		elif not e.pressed and _rdrag.has(e.index):
+			var d: Dictionary = _rdrag[e.index]
+			_rdrag.erase(e.index)
+			if not d["moved"] and Time.get_ticks_msec() - d["t"] < 350:
+				_jump()
+		elif not e.pressed and get_meta("stick_id", -1) == e.index:
+			set_meta("stick_id", -1)
+			stick_vec = Vector2.ZERO
+			hud.hide_stick()
+	if e is InputEventScreenDrag and _rdrag.has(e.index):
+		var d: Dictionary = _rdrag[e.index]
+		if (e.position - d["start"]).length() > 10.0:
+			d["moved"] = true
+		if d["moved"]:
+			if _rdrag.size() >= 2:  # إصبعان: قرصة = تقريب
+				var ids := _rdrag.keys()
+				var other: Dictionary = _rdrag[ids[0] if ids[0] != e.index else ids[1]]
+				var pos_o: Vector2 = other.get("pos", other["start"])
+				var pos_d: Vector2 = d.get("pos", d["start"])
+				var ep: Vector2 = e.position
+				var before: float = (pos_o - pos_d).length()
+				var after: float = (pos_o - ep).length()
+				if before > 1.0:
+					cam_zoom_to = clampf(cam_zoom_to * before / maxf(after, 1.0), ZOOM_MIN, ZOOM_MAX)
+			else:
+				var rel: Vector2 = e.relative
+				cam_yaw_to -= rel.x * 0.012
+				cam_zoom_to = clampf(cam_zoom_to * (1.0 + rel.y * 0.006), ZOOM_MIN, ZOOM_MAX)
+		d["pos"] = e.position
+	if orbit_enabled:
+		_orbit_input(e)
+	if e is InputEventScreenDrag and get_meta("stick_id", -1) == e.index:
+		var o: Vector2 = get_meta("stick_origin")
+		var v: Vector2 = e.position - o
+		if v.length() > 30.0:
+			o = e.position - v.normalized() * 30.0
+			set_meta("stick_origin", o)
+			hud.show_stick(o)
+		stick_vec = ((e.position - o) / 26.0).limit_length(1.0)
+		hud.set_knob(stick_vec)
+
+
+func _orbit_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam_zoom_to = clampf(cam_zoom_to * 0.9, ZOOM_MIN, ZOOM_MAX)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam_zoom_to = clampf(cam_zoom_to * 1.1, ZOOM_MIN, ZOOM_MAX)
+	if e is InputEventMouseMotion and (e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE)):
+		cam_yaw_to -= e.relative.x * 0.01
+	if e is InputEventMagnifyGesture:
+		cam_zoom_to = clampf(cam_zoom_to / e.factor, ZOOM_MIN, ZOOM_MAX)
+	if e is InputEventKey and e.pressed:
+		match e.keycode:
+			KEY_Z:
+				cam_yaw_to += PI / 4
+			KEY_X:
+				cam_yaw_to -= PI / 4
+			KEY_EQUAL, KEY_KP_ADD:
+				cam_zoom_to = clampf(cam_zoom_to * 0.85, ZOOM_MIN, ZOOM_MAX)
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				cam_zoom_to = clampf(cam_zoom_to * 1.15, ZOOM_MIN, ZOOM_MAX)
+
+
+func _process(delta: float) -> void:
+	# الكاميرا المدارية تُنعَّم بالزمن الحقيقي (لا تتأثر بالتباطؤ)
+	if orbit_enabled:
+		var rd := delta / maxf(Engine.time_scale, 0.01)
+		var rs := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+		if absf(rs) > 0.2:
+			cam_yaw_to -= rs * 2.2 * rd
+		var rz := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+		if absf(rz) > 0.2:
+			cam_zoom_to = clampf(cam_zoom_to * (1.0 + rz * 1.2 * rd), ZOOM_MIN, ZOOM_MAX)
+		cam_yaw = lerpf(cam_yaw, cam_yaw_to, 1.0 - exp(-10.0 * rd))
+		cam_zoom = lerpf(cam_zoom, cam_zoom_to, 1.0 - exp(-10.0 * rd))
+	# يرجع الزمن لسرعته الطبيعية بنعومة (بالثواني الحقيقية لا ثواني اللعبة)
+	if _slow_left > 0.0:
+		_slow_left -= delta / maxf(Engine.time_scale, 0.01)
+		var k := clampf(1.0 - _slow_left / SLOW_REAL, 0.0, 1.0)
+		Engine.time_scale = lerpf(SLOWMO, 1.0, k * k)
+		if _slow_left <= 0.0 or _flying().is_empty():
+			_slow_left = 0.0
+			Engine.time_scale = 1.0
+
+
+func _physics_process(delta: float) -> void:
+	if finished:
+		_update_camera(delta)
+		return
+	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	dir += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	if stick_vec.length() > 0.05:
+		dir = stick_vec
+	if dialog.active:
+		dir = Vector2.ZERO
+	dir = dir.limit_length(1.0)
+	if orbit_enabled and absf(cam_yaw) > 0.0001:  # «فوق» في العصا = بعيداً عن الكاميرا مهما دارت
+		var r := Vector3(dir.x, 0, dir.y).rotated(Vector3.UP, cam_yaw)
+		dir = Vector2(r.x, r.z)
+	active.input_dir = dir
+	active.running = (Input.is_key_pressed(KEY_SHIFT) or touch_run) and not holding
+	active.speed_mult = 0.8 if holding else (0.85 if active.carrying != null else 1.0)
+	_update_items(delta)
+	_level_physics(delta)
+	_update_fear(delta)
+	_update_ai()
+	_update_camera(delta)
+	_footsteps()
+	time += delta
+	for i in flames.size():
+		flames[i].light_energy = 1.5 + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
+	torch.light_energy = 2.5 + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
+	hud.set_action(_context().get("verb", ""))
+	for f in hud.faces.values():  # في الحوار: لا شيء غير الكلام
+		f.visible = not dialog.active
+	hud.brush.visible = not dialog.active
+
+
+## الأخ الذي لا تتحكم فيه ليس تمثالاً: يلتفت لأخيه، ويرفع يديه ويتبع بعينه أي شيء طائر نحوه.
+func _update_ai() -> void:
+	var fl := _flying()
+	for b in [ghanim, sakhr]:
+		var o: Brother = sakhr if b == ghanim else ghanim
+		b.ready_pose = false
+		b.look_at_pos = null
+		b.scared = b == sakhr and fear > 2.0
+		if fl.size() > 0 and b.carrying == null:
+			var it: Throwable = fl[0]
+			if it.thrower != b and _flat(b.global_position - it.land_point) < 3.5:
+				b.ready_pose = true
+				b.look_at_pos = it.global_position
+				continue
+		if not b.active and o.carrying == null:
+			b.look_at_pos = o.global_position
+
+
+# ---------- الحمل والرمي والمسك ----------
+
+func _add_item(kind: String, pos: Vector3) -> Throwable:
+	var it := Throwable.new()
+	it.setup(kind)
+	it.position = pos
+	it.home = pos
+	level.add_child(it)
+	items.append(it)
+	return it
+
+
+func _flying() -> Array:
+	return items.filter(func(it): return it.state == Throwable.State.FLYING)
+
+
+func _nearest_item(b: Brother) -> Throwable:
+	if b.carrying != null or holding:
+		return null
+	var best: Throwable = null
+	var bd := 1.15
+	for it in items:
+		if it.state != Throwable.State.REST:
+			continue
+		var d := _flat(it.global_position - b.global_position)
+		if d < bd and absf(it.global_position.y - b.global_position.y) < 1.4:
+			bd = d
+			best = it
+	return best
+
+
+func _pickup(b: Brother, it: Throwable) -> void:
+	if it == null:
+		return
+	it.state = Throwable.State.CARRIED
+	it.get_parent().remove_child(it)
+	b.carry_anchor.add_child(it)
+	it.position = Vector3(0, -0.2, 0)
+	it.rotation = Vector3.ZERO
+	b.carrying = it
+	b.play_once("catch", 1.6)
+	_play("plate", 1.6, -8)
+
+
+## يحدد أين سيسقط الشيء: أمام الرامي بمسافة ثابتة (غانم أبعد)، ويجذبه قليلاً نحو أخيه
+## إذا كان قريباً من مكان السقوط (مساعدة صغيرة، لا تصويب تلقائي).
+func throw_target(b: Brother) -> Vector3:
+	var fwd := -b.pivot.global_basis.z
+	fwd.y = 0
+	fwd = fwd.normalized()
+	var dist := 6.0 if b == ghanim else 3.8
+	var t := b.global_position + fwd * dist
+	var o := _other_of(b)
+	if o.carrying == null and _flat(o.global_position - t) < 1.4:
+		t = o.global_position
+	var space := world.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(t + Vector3(0, 4, 0), t + Vector3(0, -12, 0))
+	q.exclude = [ghanim.get_rid(), sakhr.get_rid()]
+	var hit := space.intersect_ray(q)
+	t.y = hit.position.y if hit else b.global_position.y - 6.0
+	return t
+
+
+func _other_of(b: Brother) -> Brother:
+	return sakhr if b == ghanim else ghanim
+
+
+func _throw(b: Brother) -> void:
+	var it: Throwable = b.carrying
+	if it == null:
+		return
+	var target := throw_target(b)
+	b.play_once("throw", 1.7)
+	b.carrying = null
+	it.state = Throwable.State.FLYING  # محجوز: لا يأخذه أحد أثناء حركة الرمي
+	it.thrower = b  # (خطأ قديم: كان يبقى اسم الرامي السابق، فيعيد الرامي مسك ما رماه في لحظة الحجز)
+	it.flight_t = 0.0
+	it.vel = Vector3.ZERO
+	await get_tree().create_timer(0.16).timeout
+	if not is_instance_valid(it):
+		return
+	var from := it.global_position
+	it.get_parent().remove_child(it)
+	level.add_child(it)
+	it.global_position = from
+	var T := 1.1 if b == ghanim else 0.85
+	var catch_h := target + Vector3(0, 0.9, 0)  # يصل لارتفاع الصدر في اللحظة T
+	it.vel = Throwable.launch_velocity(from, catch_h, T)
+	it.spin = Vector3(randf_range(4, 8), randf_range(-3, 3), 0)
+	it.thrower = b
+	it.flight_t = 0.0
+	it.land_point = target
+	marker.global_position = target + Vector3(0, 0.03, 0)
+	marker.visible = true
+	_play("turn", 0.7, -6)
+	var o := _other_of(b)
+	if _flat(o.global_position - target) < 5.0:
+		_say(o, ["علي! علي!", "جاية… جاية!", "شفتها!"][randi() % 3] if o == sakhr else ["لك يا صخر!", "خلها علي"][randi() % 2], "", true)
+
+
+func _update_items(delta: float) -> void:
+	var space := world.get_world_3d().direct_space_state
+	for it in items:
+		if it.state != Throwable.State.FLYING or it.thrower == null or it.get_parent() != level:
+			continue  # ما زال في يد الرامي (لحظة الحجز قبل الإفلات)
+		it.flight_t += delta
+		var prev := it.global_position
+		it.vel.y -= Throwable.GRAV * delta
+		var nxt := prev + it.vel * delta
+		it.rotation += it.spin * delta
+		# المسك: من يقف تحته ويداه فارغتان. من تتحكم فيه يمسك من أبعد (مكافأة الحضور)
+		for b in [ghanim, sakhr]:
+			if b.carrying != null or (b == it.thrower and it.flight_t < 0.5):
+				continue
+			var r := 0.85 if b.active else 0.5
+			var rel: Vector3 = nxt - b.global_position
+			if Vector2(rel.x, rel.z).length() < r and rel.y > 0.2 and rel.y < b.height + 0.6 and it.vel.y < 0:
+				_catch(it, b)
+				break
+		if it.state != Throwable.State.FLYING:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(prev, nxt)
+		q.exclude = [ghanim.get_rid(), sakhr.get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit:
+			it.global_position = hit.position
+			_item_down(it, it.fragile)
+		elif nxt.y < -5.0:
+			_item_down(it, true)
+		else:
+			it.global_position = nxt
+	marker.visible = _flying().size() > 0
+	if marker.visible:
+		var k := 1.0 + 0.12 * sin(time * 14.0)
+		marker.scale = Vector3(k, 1, k)
+
+
+func _catch(it: Throwable, b: Brother) -> void:
+	it.state = Throwable.State.CARRIED
+	it.get_parent().remove_child(it)
+	b.carry_anchor.add_child(it)
+	it.position = Vector3(0, -0.2, 0)
+	it.rotation = Vector3.ZERO
+	b.carrying = it
+	b.play_once("catch", 1.3)
+	catches += 1
+	_play("plate", 1.2, -2)
+	shake = maxf(shake, 0.18)
+	_say(b, ["مسكتها!", "تمام!", "عندي!"][randi() % 3] if b == sakhr else ["زين.", "مسكت."][randi() % 2], "", true)
+	_on_caught(it, b)
+
+
+func _item_down(it: Throwable, broke: bool) -> void:
+	drops += 1
+	if broke:
+		it.state = Throwable.State.LOST
+		_shatter(it.global_position, it.kind)
+		it.visible = false
+		_play("crack", 1.3 if it.kind == "jar" else 0.7, -2)
+		_say(_other_of(it.thrower) if it.thrower is Brother else ghanim, ["لا!", "…طاحت", "آخ!"][randi() % 3], "", true)
+	else:
+		it.state = Throwable.State.REST
+		it.rotation = Vector3(0, it.rotation.y, 0)
+		_play("plate", 0.6, -4)
+	_on_item_down(it, broke)
+
+
+func _shatter(p: Vector3, kind: String) -> void:
+	var cp := CPUParticles3D.new()
+	cp.one_shot = true
+	cp.amount = 16
+	cp.lifetime = 0.8
+	cp.explosiveness = 1.0
+	cp.direction = Vector3.UP
+	cp.spread = 70
+	cp.initial_velocity_min = 2.0
+	cp.initial_velocity_max = 4.0
+	cp.gravity = Vector3(0, -14, 0)
+	var q := BoxMesh.new()
+	q.size = Vector3(0.07, 0.04, 0.07)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("a0532c") if kind == "jar" else Color("e0a93a")
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	q.material = m
+	cp.mesh = q
+	cp.position = p + Vector3(0, 0.1, 0)
+	level.add_child(cp)
+	cp.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(cp.queue_free)
+	shake = maxf(shake, 0.3)
+
+
+## إرجاع شيء لمكانه الأول (بعد كسره أو ضياعه).
+func _respawn(it: Throwable) -> void:
+	if it.get_parent() != level:
+		it.get_parent().remove_child(it)
+		level.add_child(it)
+	it.position = it.home
+	it.rotation = Vector3.ZERO
+	it.visible = true
+	it.state = Throwable.State.REST
+	it.thrower = null
+
+
+func _make_marker() -> void:
+	# دائرة مغرة على الأرض: هنا سيسقط
+	marker = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.38
+	tm.outer_radius = 0.5
+	tm.rings = 16
+	tm.ring_segments = 4
+	marker.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("cc5a36")
+	marker.material_override = m
+	marker.scale = Vector3(1, 0.15, 1)
+	marker.visible = false
+	level.add_child(marker)
+
+
+# ---------- خوف صخر من الظلمة ----------
+
+func _lit(p: Vector3) -> bool:
+	for bp in brazier_pos:
+		if _flat(p - bp) < 4.5:
+			return true
+	if _flat(p - ghanim.position) < 4.0:
+		return true
+	return _level_lit(p)
+
+
+func _update_fear(delta: float) -> void:
+	if _fear_paused() or dialog.active:
+		fear = maxf(0.0, fear - delta * 3.0)
+	elif holding or _lit(sakhr.position):
+		fear = maxf(0.0, fear - delta * 2.0)
+	else:
+		fear = minf(6.0, fear + delta)
+	hud.fear = fear if sakhr == active or fear > 2.0 else fear * 0.5
+	sakhr.speed_mult = lerpf(1.0, 0.5, clampf((fear - 1.0) / 3.0, 0.0, 1.0)) if sakhr.active else 1.0
+	var lines := ["غانم؟", "غانم… وينك؟!", "لا تخليني بالظلمة!"]
+	var lvl := 0
+	for th in [1.2, 3.0, 5.0]:
+		if fear > th:
+			lvl += 1
+	if lvl > _fear_said:
+		_say(sakhr, lines[lvl - 1], "fear%d" % lvl, true)
+	_fear_said = lvl if lvl > _fear_said or fear < 0.3 else _fear_said
+	if not sakhr.active and fear > 4.0 and sakhr.follow_target == null and not holding:
+		sakhr.follow_target = ghanim
+		_say(ghanim, "صخر؟ تعال عندي", "fear_run", true)
+
+
+# ---------- الكاميرا ----------
+
+func _update_camera(delta: float) -> void:
+	var off := _cam_offset()
+	if orbit_enabled:
+		off = off.rotated(Vector3.UP, cam_yaw) * cam_zoom
+	# النظر يسبق الحركة قليلاً: ترى إلى أين تمشي لا من أين أتيت
+	var lead := Vector3(active.velocity.x, 0, active.velocity.z) * _cam_lead_k()
+	var want := active.position + lead + _cam_bias() + Vector3(0, 0.8, 0)
+	var fl := _flying()
+	if fl.size() > 0:  # شيء طائر: الكاميرا تحاول أن ترى مكان سقوطه أيضاً
+		want = want.lerp((fl[0] as Throwable).land_point + Vector3(0, 0.8, 0), 0.35)
+	if dialog.active:
+		want = (ghanim.position + sakhr.position) * 0.5 + Vector3(0, 0.9, 0)
+		off = off * 0.72
+	_cam_snap = maxf(0.0, _cam_snap - delta)
+	var rate := 3.5 + (9.0 if _cam_snap > 0.0 else 0.0)
+	_look = _look.lerp(want, 1.0 - exp(-rate * delta))
+	var target := _look - Vector3(0, 0.8, 0) + off
+	if orbit_enabled:  # المدار: الموضع يتبع النظر مباشرة كي لا ينحرف أثناء الدوران
+		cam.position = target
+	else:
+		cam.position = cam.position.lerp(target, 1.0 - exp(-(rate + 0.5) * delta))
+	cam.look_at(cam.position - off + Vector3(0, 0.8, 0), Vector3.UP)
+	# كثافة ثابتة: عدد صحيح من البكسلات لكل متر (التقريب يغيّرها بخطوات صحيحة فلا تتمدد البكسلات)
+	var zk := cam_zoom if orbit_enabled else 1.0
+	if dialog.active:
+		zk *= 0.72
+	var ppm := maxf(8.0, roundf(_ppm() / zk))
+	cam.size = LOW_H / ppm
+	if shake > 0:
+		var k := shake * shake
+		cam.position += cam.global_basis.x * randf_range(-1, 1) * 0.22 * k + cam.global_basis.y * randf_range(-1, 1) * 0.22 * k
+		shake = maxf(0.0, shake - delta * 1.6)
+	# تثبيت على شبكة البكسل: الكاميرا تتحرك بخطوات بكسل كامل فلا «تسبح» البكسلات ولا ترتعش الحواف
+	var tx := cam.size / LOW_H
+	var bs := cam.global_basis
+	var lp := bs.inverse() * cam.position
+	lp.x = roundf(lp.x / tx) * tx
+	lp.y = roundf(lp.y / tx) * tx
+	cam.position = bs * lp

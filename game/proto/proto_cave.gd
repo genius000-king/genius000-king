@@ -1,19 +1,12 @@
-extends Control
+extends LevelBase
 ## المغارة التجريبية (الغرف 2 و5 و7 من docs/13-cave-level.md)، النسخة الثانية:
 ## بردي وسخام ومغرة، ومسك اليد، وخوف صخر من الظلمة، وكلام فوق الرؤوس بدل التلميحات.
-## لوحة المفاتيح: أسهم/WASD، Shift جري، E أو مسافة = الفعل، Q تبديل، C نادِ أخاك.
-## اللمس: المس يسار الشاشة واسحب = عصا، بصمة اليد = الفعل، المس وجه أخيك = تبديل.
+## التحكم والأخوان والواجهة والرمي في levels/level_base.gd.
 
-const EXPLORE_CAM := Vector3(0, 7.2, 8.6)
 const CHASE_CAM := Vector3(-1.5, 3.6, 7.5)
+const CAVE_CAM := Vector3(0, 9.0, 6.6)  # أعلى: زاوية ثلاثة أرباع مثل صورة المغارة
 const STUCK_T := 20.0  # ثوانٍ بلا تقدم قبل أن يتكلم أحدهما بتلميح
 
-var world := Node3D.new()
-var level := Node3D.new()
-var cam := Camera3D.new()
-var ghanim := Brother.new()
-var sakhr := Brother.new()
-var active: Brother
 
 # الغرفة 2
 var plate_area: Area3D
@@ -38,70 +31,10 @@ var chase_on := false
 var chase_t := 0.0
 var fallen := 0
 var deaths := 0
-var finished := false
-var shake := 0.0  # «صدمة» الكاميرا: تُربَّع قبل الاهتزاز فتخف بنعومة
 
-var hud: Hud
-var dialog: PapyrusDialog
-var stick_vec := Vector2.ZERO
-var touch_run := false
-var holding := false
-var fear := 0.0
-var _fear_said := 0
-var said := {}
 var stage := 0
 var stage_t := 0.0
 var stage_hint := 0
-var flames: Array[OmniLight3D] = []
-var brazier_pos: Array[Vector3] = []
-var torch: OmniLight3D
-var time := 0.0
-var _look := Vector3.ZERO
-var _steps := {}
-var _sfx := AudioStreamPlayer.new()
-
-
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_view()
-	_build_level()
-	_build_ui()
-	ghanim.setup("ghanim", 1.8, Color(0.75, 0.45, 0.25))
-	sakhr.setup("sakhr", 1.05, Color(0.9, 0.88, 0.8))
-	ghanim.set_model("res://assets/models/ghanim.glb")
-	if ResourceLoader.exists("res://assets/models/sakhr.glb"):
-		sakhr.set_model("res://assets/models/sakhr.glb")
-	ghanim.position = Vector3(3, 0.1, 0)
-	sakhr.position = Vector3(2, 0.1, 1.5)
-	world.add_child(ghanim)
-	world.add_child(sakhr)
-	torch = OmniLight3D.new()
-	torch.light_color = Color(1, 0.62, 0.3)
-	torch.light_energy = 2.6
-	torch.omni_range = 8.0
-	torch.shadow_enabled = true
-	torch.position = Vector3(0.35, 1.7, -0.2)
-	ghanim.add_child(torch)
-	var glow := OmniLight3D.new()  # لمسة ضوء خافتة كي لا يختفي صخر تماماً
-	glow.light_color = Color(0.6, 0.7, 1.0)
-	glow.light_energy = 0.2
-	glow.omni_range = 1.6
-	glow.position.y = 1.0
-	sakhr.add_child(glow)
-	for b in [ghanim, sakhr]:
-		var p := AudioStreamPlayer3D.new()
-		p.stream = Px.sfx("step")
-		p.unit_size = 14.0
-		p.volume_db = -8.0 if b == ghanim else -11.0
-		b.add_child(p)
-		_steps[b] = {"player": p, "dist": 0.0}
-	_set_active(ghanim)
-	sakhr.follow_target = ghanim
-	cam.position = ghanim.position + EXPLORE_CAM
-	_look = ghanim.position
-	_start_audio()
-	if not OS.has_feature("no_intro") and not Engine.has_meta("skip_intro"):
-		_intro.call_deferred()
 
 
 func _intro() -> void:
@@ -114,133 +47,11 @@ func _intro() -> void:
 	stage_t = 0.0
 
 
-func _start_audio() -> void:
-	add_child(_sfx)
-	var amb := AudioStreamPlayer.new()
-	amb.stream = _loop(Px.sfx("ambience"))
-	amb.volume_db = -14
-	amb.autoplay = true
-	add_child(amb)
-	for p in brazier_pos:
-		var f := AudioStreamPlayer3D.new()
-		f.stream = _loop(Px.sfx("fire"))
-		f.unit_size = 3.0
-		f.volume_db = -10
-		f.autoplay = true
-		f.position = p + Vector3(0, 1.2, 0)
-		level.add_child(f)
-
-
-func _loop(s: AudioStream) -> AudioStream:
-	var w: AudioStreamWAV = (s as AudioStreamWAV).duplicate()
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_begin = 0
-	w.loop_end = w.data.size() / 2  # 16-bit أحادي
-	return w
-
-
-func _play(name: String, pitch := 1.0, db := -4.0) -> void:
-	var p := AudioStreamPlayer.new()
-	p.stream = Px.sfx(name)
-	p.pitch_scale = pitch * randf_range(0.95, 1.05)
-	p.volume_db = db
-	add_child(p)
-	p.play()
-	p.finished.connect(p.queue_free)
-
-
-# ---------- البناء ----------
-
-func _build_view() -> void:
-	var svc := SubViewportContainer.new()
-	svc.stretch = true
-	svc.stretch_shrink = 1  # الشاشة كلها 640×360 تُكبَّر ×3: كل بكسل ثلاثي الأبعاد = بكسل فن
-	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(svc)
-	var sv := SubViewport.new()
-	sv.msaa_3d = Viewport.MSAA_DISABLED
-	svc.add_child(sv)
-	sv.add_child(world)
-	world.add_child(level)
-	cam.fov = 38
-	world.add_child(cam)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.02, 0.02, 0.04)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.25, 0.27, 0.42)
-	env.ambient_light_energy = 1.1
-	env.glow_enabled = true
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.05, 0.09)
-	env.fog_density = 0.02
-	var fill := DirectionalLight3D.new()  # ضوء تعبئة بارد من جهة الكاميرا: يُظهر الوجوه والتماثيل
-	fill.light_color = Color(0.55, 0.62, 1.0)
-	fill.light_energy = 0.45
-	fill.rotation_degrees = Vector3(-38, 15, 0)
-	world.add_child(fill)
-	var we := WorldEnvironment.new()
-	we.environment = env
-	world.add_child(we)
-
-
-func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	if emit > 0.0:
-		m.emission_enabled = true
-		m.emission = c
-		m.emission_energy_multiplier = emit
-	return m
-
-
-func _tex_mat(tex: String, tint := Color.WHITE) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/tex/%s.png" % tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3(0.5, 0.5, 0.5)  # النسيج 64 بكسل = مترين → 32 بكسل لكل متر
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	return m
-
-
-func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true, tex := "") -> StaticBody3D:
-	var b := StaticBody3D.new()
-	b.position = pos
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = size
-	cs.shape = sh
-	b.add_child(cs)
-	if visible_mesh:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = size
-		mi.mesh = bm
-		if tex == "":  # لا صناديق رمادية: كل كتلة حجر منقوش بلون قريب من لونها
-			var k: float = maxf(c.r, maxf(c.g, c.b))
-			mi.material_override = _tex_mat("wall_bricks", Color(c.r / k, c.g / k, c.b / k).lerp(Color.WHITE, 0.5))
-		else:
-			mi.material_override = _tex_mat(tex, c)
-		b.add_child(mi)
-	level.add_child(b)
-	return b
-
-
-func _wall_x(x: float, z0: float, z1: float, h := 2.2) -> void:  # جدار عرضي عند x
-	_box(Vector3(x, h / 2, (z0 + z1) / 2), Vector3(0.5, h, z1 - z0), Color.WHITE, true, "wall_bricks")
-
-
-func _wall_z(z: float, x0: float, x1: float, h := 2.2, vis := true) -> void:  # جدار طولي عند z
-	_box(Vector3((x0 + x1) / 2, h / 2, z), Vector3(x1 - x0, h, 0.5), Color.WHITE, vis, "wall_glyphs" if z < 0 else "wall_bricks")
-
-
 func _build_level() -> void:
+	# المغارة مظلمة: الشعلة هي الضوء الحقيقي، والباقي أزرق بنفسجي خافت (مثل صورة المغارة)
+	env.ambient_light_energy = 0.5
+	env.ambient_light_color = Color("403555")
+	fill.light_energy = 0.28
 	var floor_c := Color(0.42, 0.38, 0.33)
 	# الغرفتان A و B
 	_box(Vector3(6, -0.25, 0), Vector3(12, 0.5, 10), Color.WHITE, true, "floor_a")
@@ -290,7 +101,7 @@ func _build_level() -> void:
 	_wall_x(15.5, -5, -1.5)
 	_box(Vector3(15.95, 1.5, -1.5), Vector3(0.9, 3, 0.4), Color(0.36, 0.33, 0.3))
 	_box(Vector3(18.05, 1.5, -1.5), Vector3(0.9, 3, 0.4), Color(0.36, 0.33, 0.3))
-	_box(Vector3(17.0, 2.1, -1.5), Vector3(1.2, 1.8, 0.4), Color(0.36, 0.33, 0.3))  # عتبة فوق الفتحة (ارتفاعها 1.2)
+	_box(Vector3(17.0, 2.45, -1.5), Vector3(1.2, 1.7, 0.4), Color(0.36, 0.33, 0.3))  # عتبة فوق الفتحة (ارتفاعها 1.6: صخر 1.5 يمر، غانم 1.8 لا)
 	_box(Vector3(18.5, 0.3, -3.25), Vector3(0.4, 0.6, 3.5), Color(0.3, 0.28, 0.26))  # جدار منخفض: الشعاع يمر فوقه
 	var src := _box(beam_src - Vector3(0.6, 0, 0), Vector3(0.5, 0.5, 0.5), Color(1, 0.85, 0.4))
 	src.get_child(1).material_override = _mat(Color(1, 0.8, 0.4), 1.2)
@@ -362,16 +173,6 @@ func _orient(m: Dictionary) -> void:
 	m.plate.rotation.y = deg_to_rad(45.0 + 90.0 * m.state)
 
 
-func _build_ui() -> void:
-	hud = Hud.new()
-	hud.cam = cam
-	add_child(hud)
-	hud.action.connect(_action)
-	hud.swap.connect(_switch)
-	dialog = PapyrusDialog.new()
-	add_child(dialog)
-
-
 func _decorate() -> void:
 	# مجامر برونزية بلهب يرتعش: هي مصدر الضوء الدافئ مثل الصورة المرجعية
 	for p in [Vector3(4.1, 0, -3.0), Vector3(7.9, 0, -3.0), Vector3(12.8, 0, 4.4), Vector3(23.2, 0, -4.4), Vector3(49.5, 0, -1.4)]:
@@ -403,241 +204,6 @@ func _decorate() -> void:
 		r.position = Vector3(rng.randf_range(0.5, 23.5), k * 0.3, rng.randf_range(-4.6, 4.6))
 		r.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf(), 0)
 		level.add_child(r)
-
-
-## تمثال حجري من مجسم 3D: يُقاس ويُحجَّم للطول المطلوب، بحجر رملي متدرج وحدود داكنة.
-func _statue(path: String, p: Vector3, h: float, yaw_deg := 0.0) -> void:
-	if not ResourceLoader.exists(path):
-		return
-	var root := Node3D.new()
-	var m: Node3D = load(path).instantiate()
-	root.add_child(m)
-	var aabb := AABB()
-	var first := true
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		var bb: AABB = (mi as MeshInstance3D).get_aabb()
-		aabb = bb if first else aabb.merge(bb)
-		first = false
-		var stone := StandardMaterial3D.new()
-		stone.albedo_color = Color("b08f66")
-		stone.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		stone.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		var ol := ShaderMaterial.new()
-		ol.shader = Shader.new()
-		ol.shader.code = Brother.OUTLINE_SHADER.replace("0.022", "0.012")
-		stone.next_pass = ol
-		(mi as MeshInstance3D).material_override = stone
-	var k := h / aabb.size.y
-	m.scale = Vector3(k, k, k)
-	m.position = Vector3(-aabb.get_center().x * k, -aabb.position.y * k, -aabb.get_center().z * k)
-	root.position = p
-	root.rotation_degrees.y = yaw_deg
-	level.add_child(root)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(aabb.size.x * k * 0.8, h, aabb.size.z * k * 0.8)
-	cs.shape = bs
-	cs.position.y = h / 2
-	body.add_child(cs)
-	root.add_child(body)
-
-
-func _brazier(p: Vector3) -> void:
-	var stand := MeshInstance3D.new()
-	var sm := CylinderMesh.new()
-	sm.top_radius = 0.06
-	sm.bottom_radius = 0.12
-	sm.height = 1.0
-	stand.mesh = sm
-	stand.material_override = _mat(Color(0.35, 0.22, 0.12))
-	stand.position = p + Vector3(0, 0.5, 0)
-	level.add_child(stand)
-	var bowl := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.3
-	bm.bottom_radius = 0.14
-	bm.height = 0.2
-	bowl.mesh = bm
-	bowl.material_override = _mat(Color(0.55, 0.36, 0.16))
-	bowl.position = p + Vector3(0, 1.08, 0)
-	level.add_child(bowl)
-	var fire := CPUParticles3D.new()
-	fire.amount = 18
-	fire.lifetime = 0.6
-	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	fire.emission_sphere_radius = 0.12
-	fire.direction = Vector3.UP
-	fire.spread = 12
-	fire.gravity = Vector3(0, 1.5, 0)
-	fire.initial_velocity_min = 0.4
-	fire.initial_velocity_max = 0.9
-	fire.scale_amount_min = 0.6
-	fire.scale_amount_max = 1.0
-	var q := BoxMesh.new()
-	q.size = Vector3(0.09, 0.09, 0.09)
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.vertex_color_use_as_albedo = true
-	q.material = fm
-	fire.mesh = q
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.95, 0.5))
-	g.set_color(1, Color(0.9, 0.25, 0.05, 0.0))
-	g.add_point(0.4, Color(1.0, 0.55, 0.15))
-	fire.color_ramp = g
-	fire.position = p + Vector3(0, 1.2, 0)
-	level.add_child(fire)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.6, 0.28)
-	l.light_energy = 1.6
-	l.omni_range = 5.5
-	l.shadow_enabled = true
-	l.position = p + Vector3(0, 1.5, 0)
-	l.set_meta("flicker", true)
-	level.add_child(l)
-	flames.append(l)
-	brazier_pos.append(p)
-
-# ---------- اللعب ----------
-
-func _set_active(b: Brother) -> void:
-	if active:
-		active.active = false
-		active.running = false
-		active.input_dir = Vector2.ZERO
-	active = b
-	b.active = true
-	b.follow_target = null
-	hud.set_active(b.who)
-	if holding:  # اليدان تبقيان ممسوكتين: الآخر الآن هو الذي يلتصق
-		_place_hold()
-
-
-func _other() -> Brother:
-	return sakhr if active == ghanim else ghanim
-
-
-func _switch() -> void:
-	if finished or dialog.active:
-		return
-	var prev := active
-	_set_active(_other())
-	if not holding:
-		prev.follow_target = null  # ينتظر مكانه
-
-
-func _call() -> void:
-	if holding:
-		return
-	_other().follow_target = active
-	_say(active, "تعال يا صخر!" if active == ghanim else "غانم! تعال!", "call", true)
-
-
-## الفعل حسب السياق: يقرره المكان لا اللاعب. هذا ما يجعل الزر واحداً.
-func _context() -> Dictionary:
-	if finished or dialog.active:
-		return {}
-	var it := _nearest()
-	if not it.is_empty():
-		return {"verb": it.label, "id": "interact"}
-	if chase_on:
-		return {}
-	var d := _flat(active.position - _other().position)
-	if holding:
-		return {"verb": "اترك يده", "id": "release"}
-	if d < 1.9 and absf(active.position.y - _other().position.y) < 0.5:
-		return {"verb": "امسك يده", "id": "hold"}
-	if d > 2.5 and _other().follow_target != active:
-		return {"verb": "ناده", "id": "call"}
-	return {}
-
-
-func _action() -> void:
-	var c := _context()
-	match c.get("id", ""):
-		"interact":
-			_interact()
-		"hold":
-			_hold(true)
-		"release":
-			_hold(false)
-		"call":
-			_call()
-
-
-func _hold(on: bool) -> void:
-	holding = on
-	var f := _other()
-	if on:
-		active.hold_target = f
-		f.hold_target = active
-		_place_hold()
-		_play("turn", 1.6, -10)
-		if fear > 1.5:
-			_say(sakhr, "خلاص… ما راح أفلت", "hold_scared", true)
-	else:
-		active.hold_target = null
-		f.hold_target = null
-		f.follow_target = null
-	active.set_holding(f, on)
-	f.set_holding(active, on)
-
-
-func _place_hold() -> void:
-	var f := _other()
-	f.follow_target = null
-	var rel := f.global_position - active.global_position
-	f.hold_side = 1.0 if rel.dot(active.pivot.global_basis.x) >= 0.0 else -1.0
-	active.set_holding(f, true)
-	f.set_holding(active, true)
-
-
-func _flat(v: Vector3) -> float:
-	return Vector2(v.x, v.z).length()
-
-
-## كلام قصير فوق الرأس لا يوقف اللعب. key يمنع التكرار (إلا إذا again).
-func _say(b: Brother, text: String, key := "", again := false) -> void:
-	if key != "" and said.has(key) and not again:
-		return
-	if key != "":
-		said[key] = true
-	hud.bark(b, b.height + 0.45, b.who, text)
-
-
-func _unhandled_input(e: InputEvent) -> void:
-	if dialog.active:
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER]:
-			dialog.advance()
-		return
-	if e is InputEventKey and e.pressed and not e.echo:
-		match e.keycode:
-			KEY_E, KEY_SPACE:
-				_action()
-			KEY_Q, KEY_TAB:
-				_switch()
-			KEY_C:
-				_call()
-	# عصا عائمة: تولد حيث يلمس الإبهام، وتلحقه إذا ابتعد
-	if e is InputEventScreenTouch:
-		if e.pressed and e.position.x < get_viewport_rect().size.x * 0.55 and get_meta("stick_id", -1) == -1:
-			set_meta("stick_origin", e.position)
-			set_meta("stick_id", e.index)
-			hud.show_stick(e.position)
-		elif not e.pressed and get_meta("stick_id", -1) == e.index:
-			set_meta("stick_id", -1)
-			stick_vec = Vector2.ZERO
-			hud.hide_stick()
-	if e is InputEventScreenDrag and get_meta("stick_id", -1) == e.index:
-		var o: Vector2 = get_meta("stick_origin")
-		var v: Vector2 = e.position - o
-		if v.length() > 30.0:
-			o = e.position - v.normalized() * 30.0
-			set_meta("stick_origin", o)
-			hud.show_stick(o)
-		stick_vec = ((e.position - o) / 26.0).limit_length(1.0)
-		hud.set_knob(stick_vec)
 
 
 func _interactables() -> Array:
@@ -690,95 +256,6 @@ func _interact() -> void:
 		create_tween().tween_property(m.plate, "rotation:y", target, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_play("turn")
 
-
-func _physics_process(delta: float) -> void:
-	if finished:
-		_update_camera(delta)
-		return
-	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	dir += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
-	if stick_vec.length() > 0.05:
-		dir = stick_vec
-	if dialog.active:
-		dir = Vector2.ZERO
-	active.input_dir = dir.limit_length(1.0)
-	active.running = (Input.is_key_pressed(KEY_SHIFT) or touch_run) and not holding
-	active.speed_mult = 0.8 if holding else 1.0  # مسك اليد أبطأ قليلاً: الصغير لا يجاري الكبير
-	_update_room2()
-	_trace_beam()
-	_update_chase(delta)
-	_update_fear(delta)
-	_update_stage(delta)
-	_update_camera(delta)
-	_footsteps()
-	time += delta
-	for i in flames.size():
-		flames[i].light_energy = 1.5 + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
-	torch.light_energy = 2.5 + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
-	hud.set_action(_context().get("verb", ""))
-	for f in hud.faces.values():  # في الحوار: لا شيء غير الكلام
-		f.visible = not dialog.active
-	hud.brush.visible = not dialog.active
-
-
-func _footsteps() -> void:
-	for b in [ghanim, sakhr]:
-		var st: Dictionary = _steps[b]
-		if not b.is_on_floor():
-			continue
-		st.dist += _flat(b.velocity) / Engine.physics_ticks_per_second
-		var stride: float = 0.75 if b == ghanim else 0.48
-		if st.dist > stride:
-			st.dist = 0.0
-			var p: AudioStreamPlayer3D = st.player
-			p.pitch_scale = (0.85 if b == ghanim else 1.3) * randf_range(0.9, 1.1)
-			p.play()
-
-
-# ---------- خوف صخر من الظلمة ----------
-
-func _lit(p: Vector3) -> bool:
-	for bp in brazier_pos:
-		if _flat(p - bp) < 4.5:
-			return true
-	if _flat(p - ghanim.position) < 4.0:
-		return true
-	for ln in beam_lines:
-		var a: Vector3 = ln[0]
-		var b: Vector3 = ln[1]
-		var ab := Vector2(b.x - a.x, b.z - a.z)
-		var ap := Vector2(p.x - a.x, p.z - a.z)
-		var t := clampf(ap.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		if (ap - ab * t).length() < 1.6:
-			return true
-	return false
-
-
-func _update_fear(delta: float) -> void:
-	if chase_on or dialog.active:
-		fear = maxf(0.0, fear - delta * 3.0)
-	elif holding or _lit(sakhr.position):
-		fear = maxf(0.0, fear - delta * 2.0)
-	else:
-		fear = minf(6.0, fear + delta)
-	hud.fear = fear if sakhr == active or fear > 2.0 else fear * 0.5
-	sakhr.speed_mult = lerpf(1.0, 0.5, clampf((fear - 1.0) / 3.0, 0.0, 1.0)) if sakhr.active else 1.0
-	# كلامه يتصاعد مع الخوف، ثم يهدأ إذا عاد للضوء
-	var lines := ["غانم؟", "غانم… وينك؟!", "لا تخليني بالظلمة!"]
-	var lvl := 0
-	for th in [1.2, 3.0, 5.0]:
-		if fear > th:
-			lvl += 1
-	if lvl > _fear_said:
-		_say(sakhr, lines[lvl - 1], "fear%d" % lvl, true)
-	_fear_said = lvl if lvl > _fear_said or fear < 0.3 else _fear_said
-	# إذا تُرك في الظلمة طويلاً وهو ليس من تتحكم فيه: يركض لأخيه
-	if not sakhr.active and fear > 4.0 and sakhr.follow_target == null and not holding:
-		sakhr.follow_target = ghanim
-		_say(ghanim, "صخر؟ تعال عندي", "fear_run", true)
-
-
-# ---------- التلميحات: كلام عند التعثر فقط ----------
 
 func _cur_stage() -> int:
 	if solved:
@@ -989,23 +466,61 @@ func _end_scene() -> void:
 	create_tween().tween_property(card, "modulate:a", 1.0, 0.8)
 
 
-func _update_camera(delta: float) -> void:
-	var chase := active.position.x > 24.5
-	var off := CHASE_CAM if chase else EXPLORE_CAM
-	# النظر يسبق الحركة قليلاً: ترى إلى أين تمشي لا من أين أتيت
-	var lead := Vector3(active.velocity.x, 0, active.velocity.z) * (0.18 if chase else 0.32)
-	var want := active.position + lead + Vector3(2.5 if chase else 0.0, 0.8, 0)
-	if dialog.active:  # الحوار: الكاميرا تقترب من الاثنين
-		want = (ghanim.position + sakhr.position) * 0.5 + Vector3(0, 0.9, 0)
-		off = off * 0.72
-	_look = _look.lerp(want, 1.0 - exp(-3.5 * delta))
-	var target := _look - Vector3(0, 0.8, 0) + off
-	cam.position = cam.position.lerp(target, 1.0 - exp(-4.0 * delta))
-	cam.look_at(cam.position - off + Vector3(0, 0.8, 0), Vector3.UP)
-	if shake > 0:
-		var k := shake * shake
-		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * k
-		cam.rotation.z = randf_range(-1, 1) * 0.02 * k
-		shake = maxf(0.0, shake - delta * 1.6)
-	else:
-		cam.rotation.z = 0.0
+# ---------- ما تخصّصه هذه المرحلة من الأساس ----------
+
+func _level_start() -> void:
+	if not OS.has_feature("no_intro") and not Engine.has_meta("skip_intro"):
+		_intro.call_deferred()
+
+
+func _level_context() -> Dictionary:
+	var it := _nearest()
+	if not it.is_empty():
+		return {"verb": it.label, "id": "interact"}
+	if chase_on:
+		return {"id": "none"}
+	return {}
+
+
+func _level_action(id: String) -> void:
+	if id == "interact":
+		_interact()
+
+
+func _level_physics(delta: float) -> void:
+	_update_room2()
+	_trace_beam()
+	_update_chase(delta)
+	_update_stage(delta)
+
+
+func _level_lit(p: Vector3) -> bool:
+	for ln in beam_lines:
+		var a: Vector3 = ln[0]
+		var b: Vector3 = ln[1]
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var ap := Vector2(p.x - a.x, p.z - a.z)
+		var t := clampf(ap.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if (ap - ab * t).length() < 1.6:
+			return true
+	return false
+
+
+func _fear_paused() -> bool:
+	return chase_on
+
+
+func _cam_offset() -> Vector3:
+	return CHASE_CAM if active and active.position.x > 24.5 else CAVE_CAM
+
+
+func _cam_bias() -> Vector3:
+	return Vector3(2.5, 0, 0) if active.position.x > 24.5 else Vector3.ZERO
+
+
+func _cam_lead_k() -> float:
+	return 0.18 if active.position.x > 24.5 else 0.32
+
+
+func _palette() -> String:
+	return "res://render/palette_cave.png"

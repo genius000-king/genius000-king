@@ -1,6 +1,6 @@
 extends SceneTree
 # صور حقيقية من داخل اللعبة: حوار البداية، ثم المشي، ثم الغرفة الثانية.
-const OUT := "/tmp/claude-0/s/477002524337/scratchpad/shots/"
+const OUT := "/tmp/claude-0/s/477002524337/scratchpad/shots_lr/"
 var g: Node
 
 func _shot(n: String) -> void:
@@ -20,10 +20,13 @@ func _init() -> void:
 	get_root().add_child(g)
 	await _wait(1.6)
 	await _shot("a_dialog")
-	for i in 6:
+	for i in 30:
+		if not g.dialog.active:
+			break
 		g.dialog.advance()
+		await _wait(0.05)
 	await _wait(0.4)
-	g.stick_vec = Vector2(1, -0.3)
+	g.stick_vec = Vector2(0.5, 1.0)
 	await _wait(0.9)
 	await _shot("b_walk")
 	g.touch_run = true
