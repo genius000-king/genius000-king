@@ -17,6 +17,7 @@ func _snap(i: int) -> void:
 	root.get_viewport().get_texture().get_image().save_png(OUT % i)
 
 func _initialize() -> void:
+	Engine.set_meta("skip_intro", true)
 	var s = load("res://proto/proto_cave.tscn").instantiate()
 	root.add_child(s)
 	await _frames(30)

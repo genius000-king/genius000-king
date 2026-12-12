@@ -3,8 +3,8 @@ extends Control
 ## مكعبات بلا رسم: الهدف أن نعرف هل اللعب ممتع قبل أي فن.
 ## تحكم: أسهم/WASD، Shift جري، E فعل، Q تبديل، C نادِ أخاك. وعلى الجوال: عصا يسار وأزرار يمين.
 
-const EXPLORE_CAM := Vector3(0, 13.0, 9.0)
-const CHASE_CAM := Vector3(-1.5, 4.0, 9.0)
+const EXPLORE_CAM := Vector3(0, 7.2, 8.6)
+const CHASE_CAM := Vector3(-1.5, 3.6, 7.5)
 
 var world := Node3D.new()
 var level := Node3D.new()
@@ -39,10 +39,16 @@ var shake := 0.0
 
 var hint: Label
 var who_label: Label
-var prompt: Label
+var prompt: NinePatchRect
+var hint_box: NinePatchRect
+var dialog: PixelDialog
+var stick_base: TextureRect
+var stick_knob: TextureRect
 var stick_vec := Vector2.ZERO
 var touch_run := false
 var shown_hints := {}
+var flames: Array[OmniLight3D] = []
+var time := 0.0
 
 
 func _ready() -> void:
@@ -51,6 +57,9 @@ func _ready() -> void:
 	_build_ui()
 	ghanim.setup("ghanim", 1.8, Color(0.75, 0.45, 0.25))
 	sakhr.setup("sakhr", 1.05, Color(0.9, 0.88, 0.8))
+	ghanim.set_model("res://assets/models/ghanim.glb")
+	if ResourceLoader.exists("res://assets/models/sakhr.glb"):
+		sakhr.set_model("res://assets/models/sakhr.glb")
 	ghanim.position = Vector3(3, 0.1, 0)
 	sakhr.position = Vector3(2, 0.1, 1.5)
 	world.add_child(ghanim)
@@ -71,7 +80,19 @@ func _ready() -> void:
 	_set_active(ghanim)
 	sakhr.follow_target = ghanim
 	cam.position = ghanim.position + EXPLORE_CAM
-	_hint("start", "صخر يمشي وراك. الباب قدّام مقفل… شوف الزر اللي على الأرض.")
+	if not OS.has_feature("no_intro") and not Engine.has_meta("skip_intro"):
+		_intro.call_deferred()
+	else:
+		_hint("start", "الباب قدّام مقفل… شوف البلاطة اللي على الأرض.")
+
+
+func _intro() -> void:
+	await dialog.play([
+		["صخر", "غانم… تسمع؟ كأن أحد يمشي فوقنا."],
+		["غانم", "هذا صدى خطواتنا بس. امسك طرف ثوبي ولا تبعد."],
+		["صخر", "الباب اللي قدّام مقفل. وفيه بلاطة غريبة على الأرض."],
+	])
+	_hint("start", "البلاطة تفتح الباب ما دام أحد واقف عليها. بدّل للأخ الثاني وخلّه ينتظر فوقها.")
 
 
 # ---------- البناء ----------
@@ -79,7 +100,7 @@ func _ready() -> void:
 func _build_view() -> void:
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
-	svc.stretch_shrink = 2  # يُرسم المشهد بنصف الدقة ثم يُكبَّر: بكسلات حادة
+	svc.stretch_shrink = 1  # الشاشة كلها 640×360 تُكبَّر ×3: كل بكسل ثلاثي الأبعاد = بكسل فن
 	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(svc)
@@ -88,7 +109,7 @@ func _build_view() -> void:
 	svc.add_child(sv)
 	sv.add_child(world)
 	world.add_child(level)
-	cam.fov = 40
+	cam.fov = 38
 	world.add_child(cam)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -100,6 +121,11 @@ func _build_view() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.05, 0.05, 0.09)
 	env.fog_density = 0.02
+	var fill := DirectionalLight3D.new()  # ضوء تعبئة بارد من جهة الكاميرا: يُظهر الوجوه والتماثيل
+	fill.light_color = Color(0.55, 0.62, 1.0)
+	fill.light_energy = 0.45
+	fill.rotation_degrees = Vector3(-38, 15, 0)
+	world.add_child(fill)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
@@ -115,7 +141,20 @@ func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
 	return m
 
 
-func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true) -> StaticBody3D:
+func _tex_mat(tex: String, tint := Color.WHITE) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/tex/%s.png" % tex)
+	m.albedo_color = tint
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.5, 0.5, 0.5)  # النسيج 64 بكسل = مترين → 32 بكسل لكل متر
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
+func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true, tex := "") -> StaticBody3D:
 	var b := StaticBody3D.new()
 	b.position = pos
 	var cs := CollisionShape3D.new()
@@ -128,25 +167,29 @@ func _box(pos: Vector3, size: Vector3, c: Color, visible_mesh := true) -> Static
 		var bm := BoxMesh.new()
 		bm.size = size
 		mi.mesh = bm
-		mi.material_override = _mat(c)
+		if tex == "":  # لا صناديق رمادية: كل كتلة حجر منقوش بلون قريب من لونها
+			var k: float = maxf(c.r, maxf(c.g, c.b))
+			mi.material_override = _tex_mat("wall_bricks", Color(c.r / k, c.g / k, c.b / k).lerp(Color.WHITE, 0.5))
+		else:
+			mi.material_override = _tex_mat(tex, c)
 		b.add_child(mi)
 	level.add_child(b)
 	return b
 
 
 func _wall_x(x: float, z0: float, z1: float, h := 2.2) -> void:  # جدار عرضي عند x
-	_box(Vector3(x, h / 2, (z0 + z1) / 2), Vector3(0.5, h, z1 - z0), Color(0.36, 0.33, 0.3))
+	_box(Vector3(x, h / 2, (z0 + z1) / 2), Vector3(0.5, h, z1 - z0), Color.WHITE, true, "wall_bricks")
 
 
 func _wall_z(z: float, x0: float, x1: float, h := 2.2, vis := true) -> void:  # جدار طولي عند z
-	_box(Vector3((x0 + x1) / 2, h / 2, z), Vector3(x1 - x0, h, 0.5), Color(0.36, 0.33, 0.3), vis)
+	_box(Vector3((x0 + x1) / 2, h / 2, z), Vector3(x1 - x0, h, 0.5), Color.WHITE, vis, "wall_glyphs" if z < 0 else "wall_bricks")
 
 
 func _build_level() -> void:
 	var floor_c := Color(0.42, 0.38, 0.33)
 	# الغرفتان A و B
-	_box(Vector3(6, -0.25, 0), Vector3(12, 0.5, 10), floor_c)
-	_box(Vector3(18, -0.25, 0), Vector3(12, 0.5, 10), floor_c.darkened(0.08))
+	_box(Vector3(6, -0.25, 0), Vector3(12, 0.5, 10), Color.WHITE, true, "floor_a")
+	_box(Vector3(18, -0.25, 0), Vector3(12, 0.5, 10), Color(0.92, 0.92, 0.95), true, "floor_b")
 	_wall_z(-5.25, 0, 24)
 	_wall_z(5.25, 0, 24, 3.0, false)  # الجدار الجنوبي غير مرئي كي لا يحجب الكاميرا
 	_box(Vector3(12, 0.2, 5.25), Vector3(24, 0.4, 0.5), Color(0.3, 0.28, 0.26))  # حافة منخفضة تدل عليه
@@ -157,6 +200,18 @@ func _build_level() -> void:
 	_wall_x(24, 1, 5)
 	# الغرفة 2: زر الأرضية والباب والرافعة
 	var plate_vis := _box(Vector3(6, 0.03, -3), Vector3(1.4, 0.06, 1.4), Color(0.75, 0.6, 0.25))
+	var pq := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.4, 1.4)
+	pq.mesh = qm
+	var pqm := StandardMaterial3D.new()
+	pqm.albedo_texture = load("res://assets/tex/plate.png")
+	pqm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pqm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	pq.material_override = pqm
+	pq.rotation_degrees.x = -90
+	pq.position.y = 0.032
+	plate_vis.add_child(pq)
 	plate_vis.get_child(0).disabled = true
 	plate_area = Area3D.new()
 	plate_area.position = Vector3(6, 0.6, -3)
@@ -204,12 +259,13 @@ func _build_level() -> void:
 		beam_segs.append(seg)
 	# الغرفة 7: ممر ينهار
 	for i in 12:
-		var t := _box(Vector3(25 + i * 2, -0.25, 0), Vector3(1.96, 0.5, 4), floor_c.darkened(0.15 if i % 2 else 0.05))
+		var t := _box(Vector3(25 + i * 2, -0.25, 0), Vector3(1.96, 0.5, 4), Color(0.85, 0.82, 0.8) if i % 2 else Color.WHITE, true, "floor_b")
 		tiles.append(t)
 	_wall_z(-2.25, 24, 50)
 	_wall_z(2.25, 24, 50, 3.0, false)
 	_box(Vector3(37, 0.2, 2.25), Vector3(26, 0.4, 0.5), Color(0.3, 0.28, 0.26))
-	_box(Vector3(50.5, -0.25, 0), Vector3(5, 0.5, 4), floor_c)
+	_box(Vector3(50.5, -0.25, 0), Vector3(5, 0.5, 4), Color.WHITE, true, "floor_a")
+	_decorate()
 	_wall_x(53.25, -2, 2)
 
 
@@ -219,7 +275,21 @@ func _add_mirror(pos: Vector3, state: int, heavy: bool) -> void:
 	var pm := BoxMesh.new()
 	pm.size = Vector3(1.1, 1.0, 0.08)
 	plate.mesh = pm
-	plate.material_override = _mat(Color(0.75, 0.85, 0.95), 0.6)
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.7, 0.8, 0.9)
+	mm.metallic = 1.0
+	mm.roughness = 0.15
+	mm.emission_enabled = true
+	mm.emission = Color(0.35, 0.45, 0.6)
+	mm.emission_energy_multiplier = 0.5
+	plate.material_override = mm
+	var frame := MeshInstance3D.new()
+	var fmh := BoxMesh.new()
+	fmh.size = Vector3(1.25, 1.15, 0.06)
+	frame.mesh = fmh
+	frame.material_override = _mat(Color(0.6, 0.38, 0.14))
+	frame.position.z = -0.03
+	plate.add_child(frame)
 	plate.position.y = 0.75
 	body.add_child(plate)
 	var m := {"body": body, "plate": plate, "state": state, "heavy": heavy}
@@ -232,49 +302,212 @@ func _orient(m: Dictionary) -> void:
 
 
 func _build_ui() -> void:
-	var font_size := 20
-	hint = Label.new()
-	hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hint.offset_top = 10
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# تلميح أعلى الشاشة داخل إطار حجري صغير
+	hint_box = Px.nine("frame_dialog", 12)
+	hint_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hint_box.size = Vector2(400, 40)
+	hint_box.position = Vector2(-200, 6)
+	add_child(hint_box)
+	hint = Px.label("", 11, Px.CREAM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", font_size)
-	hint.add_theme_color_override("font_color", Color(0.95, 0.85, 0.6))
-	hint.add_theme_color_override("font_outline_color", Color.BLACK)
-	hint.add_theme_constant_override("outline_size", 6)
-	add_child(hint)
-	who_label = Label.new()
-	who_label.position = Vector2(16, 60)
-	who_label.add_theme_font_size_override("font_size", 18)
-	who_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	who_label.add_theme_constant_override("outline_size", 5)
-	add_child(who_label)
-	prompt = Label.new()
-	prompt.add_theme_font_size_override("font_size", 18)
-	prompt.add_theme_color_override("font_color", Color(1, 1, 1))
-	prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	prompt.add_theme_constant_override("outline_size", 6)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.position = Vector2(12, 4)
+	hint.size = Vector2(376, 32)
+	hint_box.add_child(hint)
+	# من تتحكم فيه: لافتة ذهبية أعلى اليمين
+	var plate := Px.nine("frame_name", 6, false)
+	plate.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	plate.size = Vector2(64, 18)
+	plate.position = Vector2(-70, 8)
+	add_child(plate)
+	who_label = Px.label("", 11, Px.GOLD, "kufi", 3)
+	who_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	who_label.size = plate.size
+	plate.add_child(who_label)
+	# تلميح التفاعل فوق الشيء نفسه: يد + فعل
+	prompt = Px.nine("frame_name", 6, false)
+	prompt.size = Vector2(90, 18)
+	var pl := Px.label("", 11, Px.CREAM, "kufi", 3)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pl.offset_left = 18
+	prompt.add_child(pl)
+	var hi := TextureRect.new()
+	hi.texture = Px.tex("icon_hand")
+	hi.position = Vector2(2, 1)
+	prompt.add_child(hi)
+	prompt.visible = false
 	add_child(prompt)
-	var y := 540 - 70
-	for spec in [["فعل", "_interact"], ["بدّل", "_switch"], ["تعال", "_call"]]:
-		var b := Button.new()
-		b.text = spec[0]
-		b.add_theme_font_size_override("font_size", 18)
-		b.size = Vector2(90, 54)
-		b.position = Vector2(960 - 105, y)
-		b.pressed.connect(Callable(self, spec[1]))
-		b.focus_mode = Control.FOCUS_NONE
-		add_child(b)
-		y -= 64
-	var rb := Button.new()
-	rb.text = "جري"
-	rb.add_theme_font_size_override("font_size", 18)
-	rb.size = Vector2(90, 54)
-	rb.position = Vector2(960 - 210, 540 - 70)
-	rb.focus_mode = Control.FOCUS_NONE
+	# عصا التحكم: تظهر حيث يلمس الإبهام في النصف الأيسر
+	stick_base = TextureRect.new()
+	stick_base.texture = Px.tex("stick_base")
+	stick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stick_base.modulate.a = 0.55
+	stick_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	stick_base.position = Vector2(26, -96)
+	add_child(stick_base)
+	stick_knob = TextureRect.new()
+	stick_knob.texture = Px.tex("stick_knob")
+	stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stick_knob.position = Vector2(19, 19)
+	stick_base.add_child(stick_knob)
+	# الأزرار: «فعل» الكبير في الزاوية، والبقية حوله كقوس تحت الإبهام الأيمن
+	var pad := Control.new()
+	pad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	pad.position = Vector2(-150, -136)
+	pad.name = "Pad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pad)
+	var act := Px.round_button("hand", "فعل")
+	act.scale = Vector2(1.5, 1.5)
+	act.position = Vector2(88, 50)
+	act.pressed.connect(_interact)
+	pad.add_child(act)
+	var sw := Px.round_button("swap", "بدّل")
+	sw.position = Vector2(40, 74)
+	sw.pressed.connect(_switch)
+	pad.add_child(sw)
+	var cl := Px.round_button("call", "تعال")
+	cl.position = Vector2(92, 2)
+	cl.pressed.connect(_call)
+	pad.add_child(cl)
+	var rb := Px.round_button("run", "جري")
+	rb.position = Vector2(40, 22)
 	rb.button_down.connect(func(): touch_run = true)
 	rb.button_up.connect(func(): touch_run = false)
-	add_child(rb)
+	pad.add_child(rb)
+	dialog = PixelDialog.new()
+	add_child(dialog)
+
+
+func _decorate() -> void:
+	# مجامر برونزية بلهب يرتعش: هي مصدر الضوء الدافئ مثل الصورة المرجعية
+	for p in [Vector3(4.1, 0, -3.0), Vector3(7.9, 0, -3.0), Vector3(12.8, 0, 4.4), Vector3(23.2, 0, -4.4), Vector3(49.5, 0, -1.4)]:
+		_brazier(p)
+	# تماثيل الفراعنة تحرس الجدار الشمالي (أكبر من غانم بمرة ونصف، مثل الصورة المرجعية)
+	for x in [2.6, 9.4]:
+		_statue("res://assets/models/statue_seated.glb", Vector3(x, 0, -4.2), 2.7)
+	_statue("res://assets/models/statue_seated.glb", Vector3(21.0, 0, 4.1), 2.7, 180)
+	# أعمدة ساقطة وحطام
+	for p in [Vector3(4.0, 0, 3.6), Vector3(9.5, 0, 2.8), Vector3(20.5, 0, 3.8)]:
+		var col := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.38
+		cm.bottom_radius = 0.42
+		cm.height = 1.1
+		col.mesh = cm
+		col.material_override = _tex_mat("wall_bricks", Color(0.95, 0.9, 0.85))
+		col.position = p + Vector3(0, 0.55, 0)
+		level.add_child(col)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 14:
+		var r := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var k := rng.randf_range(0.15, 0.4)
+		bm.size = Vector3(k, k * 0.7, k * rng.randf_range(0.8, 1.4))
+		r.mesh = bm
+		r.material_override = _tex_mat("rock", Color(1.2, 1.1, 1.0))
+		r.position = Vector3(rng.randf_range(0.5, 23.5), k * 0.3, rng.randf_range(-4.6, 4.6))
+		r.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf(), 0)
+		level.add_child(r)
+
+
+## تمثال حجري من مجسم 3D: يُقاس ويُحجَّم للطول المطلوب، بحجر رملي متدرج وحدود داكنة.
+func _statue(path: String, p: Vector3, h: float, yaw_deg := 0.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var root := Node3D.new()
+	var m: Node3D = load(path).instantiate()
+	root.add_child(m)
+	var aabb := AABB()
+	var first := true
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (mi as MeshInstance3D).get_aabb()
+		aabb = bb if first else aabb.merge(bb)
+		first = false
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color("b08f66")
+		stone.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		stone.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		var ol := ShaderMaterial.new()
+		ol.shader = Shader.new()
+		ol.shader.code = Brother.OUTLINE_SHADER.replace("0.022", "0.012")
+		stone.next_pass = ol
+		(mi as MeshInstance3D).material_override = stone
+	var k := h / aabb.size.y
+	m.scale = Vector3(k, k, k)
+	m.position = Vector3(-aabb.get_center().x * k, -aabb.position.y * k, -aabb.get_center().z * k)
+	root.position = p
+	root.rotation_degrees.y = yaw_deg
+	level.add_child(root)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(aabb.size.x * k * 0.8, h, aabb.size.z * k * 0.8)
+	cs.shape = bs
+	cs.position.y = h / 2
+	body.add_child(cs)
+	root.add_child(body)
+
+
+func _brazier(p: Vector3) -> void:
+	var stand := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.06
+	sm.bottom_radius = 0.12
+	sm.height = 1.0
+	stand.mesh = sm
+	stand.material_override = _mat(Color(0.35, 0.22, 0.12))
+	stand.position = p + Vector3(0, 0.5, 0)
+	level.add_child(stand)
+	var bowl := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.3
+	bm.bottom_radius = 0.14
+	bm.height = 0.2
+	bowl.mesh = bm
+	bowl.material_override = _mat(Color(0.55, 0.36, 0.16))
+	bowl.position = p + Vector3(0, 1.08, 0)
+	level.add_child(bowl)
+	var fire := CPUParticles3D.new()
+	fire.amount = 18
+	fire.lifetime = 0.6
+	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fire.emission_sphere_radius = 0.12
+	fire.direction = Vector3.UP
+	fire.spread = 12
+	fire.gravity = Vector3(0, 1.5, 0)
+	fire.initial_velocity_min = 0.4
+	fire.initial_velocity_max = 0.9
+	fire.scale_amount_min = 0.6
+	fire.scale_amount_max = 1.0
+	var q := BoxMesh.new()
+	q.size = Vector3(0.09, 0.09, 0.09)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.vertex_color_use_as_albedo = true
+	q.material = fm
+	fire.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.95, 0.5))
+	g.set_color(1, Color(0.9, 0.25, 0.05, 0.0))
+	g.add_point(0.4, Color(1.0, 0.55, 0.15))
+	fire.color_ramp = g
+	fire.position = p + Vector3(0, 1.2, 0)
+	level.add_child(fire)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.6, 0.28)
+	l.light_energy = 1.6
+	l.omni_range = 5.5
+	l.shadow_enabled = true
+	l.position = p + Vector3(0, 1.5, 0)
+	l.set_meta("flicker", true)
+	level.add_child(l)
+	flames.append(l)
 
 
 # ---------- اللعب ----------
@@ -287,7 +520,7 @@ func _set_active(b: Brother) -> void:
 	active = b
 	b.active = true
 	b.follow_target = null
-	who_label.text = "تتحكم الآن في: " + ("غانم" if b == ghanim else "صخر")
+	who_label.text = "غانم" if b == ghanim else "صخر"
 
 
 func _other() -> Brother:
@@ -316,6 +549,10 @@ func _hint(key: String, text: String) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if dialog.active:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER]:
+			dialog.advance()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E, KEY_SPACE:
@@ -325,14 +562,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_C:
 				_call()
 	if e is InputEventScreenTouch:
-		if e.pressed and e.position.x < 480:
+		if e.pressed and e.position.x < get_viewport_rect().size.x * 0.45:
 			set_meta("stick_origin", e.position)
+			stick_base.global_position = e.position - Vector2(32, 32)
 			set_meta("stick_id", e.index)
 		elif not e.pressed and get_meta("stick_id", -1) == e.index:
 			set_meta("stick_id", -1)
 			stick_vec = Vector2.ZERO
 	if e is InputEventScreenDrag and get_meta("stick_id", -1) == e.index:
-		stick_vec = ((e.position - get_meta("stick_origin")) / 60.0).limit_length(1.0)
+		stick_vec = ((e.position - get_meta("stick_origin")) / 24.0).limit_length(1.0)
 
 
 func _interactables() -> Array:
@@ -361,7 +599,7 @@ func _interact() -> void:
 		if not lever_locked:
 			lever_locked = true
 			lever_mesh.rotation_degrees.x = 35
-			hint.text = "الباب ثبت مفتوح. الحين نادِ صخر (C أو زر «تعال»)."
+			hint.text = "الباب ثبت مفتوح. الحين نادِ صخر (زر «تعال»)."
 	else:
 		var m: Dictionary = mirrors[int(it.id.substr(6))]
 		if m.heavy and active == sakhr:
@@ -378,19 +616,30 @@ func _physics_process(delta: float) -> void:
 	dir += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	if stick_vec.length() > 0.2:
 		dir = stick_vec
+	if dialog.active:
+		dir = Vector2.ZERO
 	active.input_dir = dir.limit_length(1.0)
 	active.running = Input.is_key_pressed(KEY_SHIFT) or touch_run
 	_update_room2()
 	_trace_beam()
 	_update_chase(delta)
 	_update_camera(delta)
+	time += delta
+	for i in flames.size():
+		flames[i].light_energy = 1.5 + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
+	hint_box.visible = hint.text != "" and not dialog.active
+	get_node("Pad").visible = not dialog.active
+	stick_base.visible = not dialog.active
+	stick_knob.position = Vector2(19, 19) + stick_vec * 20.0
+	stick_base.modulate.a = 0.85 if stick_vec.length() > 0.05 else 0.55
 	var it := _nearest()
 	if it.is_empty():
 		prompt.visible = false
 	else:
 		prompt.visible = true
-		prompt.text = "[E] " + it.label
-		prompt.position = cam.get_viewport().get_camera_3d().unproject_position(it.pos + Vector3(0, 2.2, 0)) * 2.0 - Vector2(50, 0)
+		prompt.get_child(0).text = it.label
+		prompt.size.x = Px.font().get_string_size(it.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 34
+		prompt.position = cam.get_viewport().get_camera_3d().unproject_position(it.pos + Vector3(0, 2.0, 0)) - Vector2(prompt.size.x / 2.0, 0)
 
 
 func _update_room2() -> void:
@@ -403,10 +652,10 @@ func _update_room2() -> void:
 		door_a_open = want
 		create_tween().tween_property(door_a, "position:y", -1.6 if want else 1.5, 0.5)
 		if want and not lever_locked:
-			_hint("plate_ok", "انفتح! بس لو نزل صخر من الزر بيتسكّر… بدّل لغانم (Q) وادخل.")
+			_hint("plate_ok", "انفتح! بس لو نزل صخر من الزر بيتسكّر… بدّل لغانم وادخل.")
 	if not pressed and not lever_locked and active.position.x < 6:
 		if Vector2(active.position.x - 6, active.position.z + 3).length() < 3:
-			_hint("plate", "خل صخر يوقف على الزر: بدّل له (Q) وامشِ للزر، ثم بدّل لغانم.")
+			_hint("plate", "خل صخر يوقف على الزر: اضغط «بدّل»، امشِ به للبلاطة، ثم بدّل لغانم.")
 	if ghanim.position.x > 12.5 and not lever_locked:
 		_hint("lever", "إذا نزل صخر بيتسكّر الباب… دوّر على رافعة تثبّته.")
 	if lever_locked and active.position.x > 13 and sakhr.position.x > 12.5:
@@ -481,7 +730,7 @@ func _update_chase(delta: float) -> void:
 		ghanim.chase_boost = true
 		sakhr.chase_boost = true
 		_other().follow_target = active
-		hint.text = "الأرض تنهار! اركض! (Shift أو زر «جري»)"
+		hint.text = "الأرض تنهار! اركض! (اضغط «جري»)"
 		shake = 0.4
 	if chase_on:
 		chase_t += delta
@@ -527,7 +776,7 @@ func _restart_chase() -> void:
 
 func _finish() -> void:
 	finished = true
-	hint.text = "غانم ينزلق على الحافة… وصخر يمسك يده.\n— نهاية النموذج الرمادي —"
+	hint.text = "غانم ينزلق على الحافة… وصخر يمسك يده.\n— نهاية المغارة التجريبية —"
 
 
 func _update_camera(delta: float) -> void:

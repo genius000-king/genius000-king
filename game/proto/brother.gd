@@ -13,6 +13,18 @@ var input_dir := Vector2.ZERO
 var running := false
 var chase_boost := false
 var pivot := Node3D.new()
+var placeholder: Array[Node3D] = []
+var anim: AnimationPlayer = null
+var model: Node3D = null
+
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque;
+uniform vec4 color : source_color = vec4(0.04, 0.03, 0.07, 1.0);
+uniform float grow = 0.022;
+void vertex() { VERTEX += NORMAL * grow; }
+void fragment() { ALBEDO = color.rgb; }
+"""
 
 
 func setup(name_: String, h: float, color: Color) -> void:
@@ -36,6 +48,7 @@ func setup(name_: String, h: float, color: Color) -> void:
 	body.position.y = h / 2.0
 	body.material_override = m
 	pivot.add_child(body)
+	placeholder.append(body)
 	var nose := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.18, 0.14, 0.3)
@@ -45,6 +58,52 @@ func setup(name_: String, h: float, color: Color) -> void:
 	nm.albedo_color = color.darkened(0.5)
 	nose.material_override = nm
 	pivot.add_child(nose)
+	placeholder.append(nose)
+
+
+## يبدّل الكبسولة بالمجسم ثلاثي الأبعاد المتحرك: تظليل متدرج (toon) + حدود داكنة بقشرة مقلوبة.
+func set_model(path: String) -> void:
+	for n in placeholder:
+		n.visible = false
+	model = load(path).instantiate()
+	model.rotation.y = PI  # المجسم يواجه +Z، والأخ يمشي نحو -Z
+	pivot.add_child(model)
+	var outline := ShaderMaterial.new()
+	outline.shader = Shader.new()
+	outline.shader.code = OUTLINE_SHADER
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		m.roughness = 1.0
+		m.next_pass = outline
+		(mi as MeshInstance3D).material_override = m
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var aps := model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		anim = aps[0]
+		for a in anim.get_animation_list():
+			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		anim.play("idle")
+
+
+func _animate() -> void:
+	if anim == null:
+		return
+	var hs := Vector2(velocity.x, velocity.z).length()
+	var want := "idle"
+	var spd := 1.0
+	if hs > 0.3:
+		if hs > (walk + run) / 2.0:
+			want = "run"
+			spd = hs / run
+		else:
+			want = "walk"
+			spd = hs / walk * 1.15
+	if anim.current_animation != want:
+		anim.play(want, 0.15)
+	anim.speed_scale = spd
 
 
 func _physics_process(delta: float) -> void:
@@ -71,3 +130,4 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if dir.length() > 0.1:
 		pivot.rotation.y = lerp_angle(pivot.rotation.y, atan2(-dir.x, -dir.z), 0.25)
+	_animate()

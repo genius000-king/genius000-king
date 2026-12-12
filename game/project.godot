@@ -3,12 +3,13 @@ config_version=5
 
 [application]
 config/name="الرصد"
-run/main_scene="res://proto/proto_cave.tscn"
+run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 
 [display]
-window/size/viewport_width=960
-window/size/viewport_height=540
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/stretch/aspect="expand"
 window/size/window_width_override=1920
 window/size/window_height_override=1080
 window/stretch/mode="viewport"
