@@ -174,18 +174,22 @@ def s02():
     core = A["core"]
     mrd_c = S.plume_mat("rd180_core", core=(1.0, 0.93, 0.75), edge=(1.0, 0.7, 0.35), strength=0.0, length=9)
     mrd_o = S.plume_mat("rd180_outer", core=(1.0, 0.62, 0.25), edge=(1.0, 0.32, 0.08), strength=0.0, length=26)
-    msrb_c = S.plume_mat("srb_core", core=(1.0, 0.97, 0.88), edge=(1.0, 0.85, 0.55), strength=0.0, length=12)
-    msrb_o = S.plume_mat("srb_outer", core=(1.0, 0.78, 0.42), edge=(1.0, 0.45, 0.15), strength=0.0, length=34)
+    msrb_c = S.plume_mat("srb_core", core=(1.0, 0.9, 0.62), edge=(1.0, 0.68, 0.3), strength=0.0, length=12)
+    msrb_o = S.plume_mat("srb_outer", core=(1.0, 0.6, 0.2), edge=(1.0, 0.32, 0.06), strength=0.0, length=34)
     for i, x in enumerate((-0.72, 0.72)):
         S.plume(f"rdpl_c{i}", core, (x, 0, -2.85), 0.62, 0.85, 9, mrd_c)
         S.plume(f"rdpl_o{i}", core, (x, 0, -2.85), 0.7, 2.2, 26, mrd_o)
     for k, srb in enumerate(A["srbs"]):
         S.plume(f"srbpl_c{k}", srb, (0, 0, -0.25), 0.58, 0.8, 12, msrb_c, rot=(0, math.radians(-3), 0))
         S.plume(f"srbpl_o{k}", srb, (0, 0, -0.25), 0.62, 2.4, 34, msrb_o, rot=(0, math.radians(-3), 0))
-    set_pstr(mrd_c, [(120, 0.0), (123, 40.0), (216, 45.0)]); set_pstr(mrd_o, [(120, 0.0), (124, 6.0), (216, 8.0)])
-    set_pstr(msrb_c, [(145, 0.0), (147, 70.0), (216, 70.0)]); set_pstr(msrb_o, [(145, 0.0), (148, 12.0), (216, 14.0)])
+    # strengths kept below the point where the view transform clips everything to white: the eye should read a
+    # white-hot root, a yellow body and an orange fringe (the earlier 45-70 rendered a featureless white rod)
+    fk = float(os.environ.get("M2020_FLAMEK", "1.0"))
+    set_pstr(mrd_c, [(120, 0.0), (123, 12.0 * fk), (216, 14.0 * fk)]); set_pstr(mrd_o, [(120, 0.0), (124, 2.6 * fk), (216, 3.2 * fk)])
+    set_pstr(msrb_c, [(145, 0.0), (147, 16.0 * fk), (216, 18.0 * fk)]); set_pstr(msrb_o, [(145, 0.0), (148, 3.6 * fk), (216, 4.2 * fk)])
     pl = light("plume_light", "POINT", (0, 0, -6), 0.0, (1.0, 0.66, 0.34), 4.0, core)
-    L.kprop(pl.data, "energy", [(120, 0), (126, 1.5e5), (145, 2e5), (150, 1.2e6), (216, 1.5e6)])
+    # (was 1.2-1.5e6: that lit the smoke column behind the vehicle into a white rod that hid the actual flame)
+    L.kprop(pl.data, "energy", [(120, 0), (126, 6e4), (145, 8e4), (150, 2.2e5), (216, 2.6e5)])
     pl.visible_volume_scatter = False     # flame light on the pad and rocket only; the smoke glows via emission
     # exhaust: volumetric clouds forced out of both ends of the east-west flame trench, rolling along the ground,
     # lit orange from beneath by the flame; then the SRB smoke column left behind the rising vehicle
@@ -205,7 +209,7 @@ def s02():
             out = Vector((side, c.y / 40.0, 0.15))
             L.kloc(o, [(fb, tuple(c)), (216, tuple(c + out * rnd.uniform(6, 18) + Vector((0, 0, rnd.uniform(2, 8)))))])
             vis(o, [(97, False), (fb - 1, True)])
-    cmv = LX.smoke_vol("column_vol", (0.82, 0.81, 0.8), density=2.6, core=(0.02, 0.28))
+    cmv = LX.smoke_vol("column_vol", (0.74, 0.73, 0.72), density=2.6, core=(0.02, 0.28))
     for i in range(5):   # column behind the rising vehicle: born as the nozzle exits pass each height
         zc = 2.0 + i * 4.5
         fb = next((f for f in range(146, 217) if zf(f) - 2.3 > zc + 22.0), 999)   # smoke stays behind the ~25 m flame
@@ -265,17 +269,21 @@ def s03():
     mcore = S.plume_mat("rd180_alt_core", core=(1.0, 0.95, 0.8), edge=(1.0, 0.72, 0.4), strength=28.0, length=10)
     for i, x in enumerate((-0.72, 0.72)):
         S.plume(f"rd_alt_core{i}", A["core"], (x, 0, -2.85), 0.62, 1.4, 10, mcore)
-    # SRB jettison in two pairs: f252 and f282; boosters fall back along the axis and pitch out
+    # SRB jettison in two pairs: f252 and f282. The core keeps accelerating (~16 m/s^2 relative), so the spent
+    # boosters fall back along the axis while the forward separation thrusters push their noses OUT: each one
+    # pivots about its own aft end around its local Y axis (positive = nose away from the core; the old negative
+    # sign swung the noses through the core). check_clearance.py s03_srb verifies there is no overlap.
     axis = Vector((0, 0, 1))
     for k, srb in enumerate(A["srbs"]):
         f0 = 252 if k in (0, 2) else 282
         p0 = srb.location.copy(); rad = Vector((p0.x, p0.y, 0)).normalized(); r0 = srb.rotation_euler.copy()
+        spin = (-1) ** k * 0.06
         def fn(f, p0=p0, rad=rad, f0=f0):
             t = max(0.0, (f - f0) / 24.0)
-            return tuple(p0 + rad * (2.5 * t + 1.2 * t * t) - axis * (0.5 * 16.0 * t * t))
-        def rf(f, r0=r0, f0=f0, k=k):
+            return tuple(p0 + rad * (1.8 * t + 1.0 * t * t) - axis * (0.5 * 16.0 * t * t))
+        def rf(f, r0=r0, f0=f0, spin=spin):
             t = max(0.0, (f - f0) / 24.0)
-            return (r0.x, r0.y - (0.35 * t * t + 0.25 * t) * (1 if True else 1), r0.z + 0.05 * t)
+            return (r0.x, r0.y + (0.22 * t + 0.16 * t * t), r0.z + spin * t)
         key_path(srb, 217, 312, fn, step=1, rot_fn=rf)
         # separation thruster puffs at the attach points
         pm = S.cloud_mat(f"septh{k}", (0.9, 0.88, 0.85), emit=(1.0, 0.7, 0.4), estr=0.0)
@@ -395,8 +403,9 @@ def s05():
     fs = 440
     def core_fn(f):
         t = max(0.0, (f - fs) / 24.0); return (0, 0, -(0.6 * t + 1.4 * t * t))
-    def core_rot(f):
-        t = max(0.0, (f - fs) / 24.0); return (0.04 * t * t, 0.02 * t, 0)
+    def core_rot(f):   # no tumble until the interstage has slid clear of the Centaur (~3.5 m, t ~ 1.5 s): the
+        # core pivots at its base, 34 m below the interface, so any earlier tilt swings the ISA into the Centaur
+        t = max(0.0, (f - fs) / 24.0 - 1.5); return (0.05 * t * t, 0.025 * t, 0)
     key_path(A["core"], 409, 504, core_fn, step=1, rot_fn=core_rot)
     def cen_fn(f):   # after ignition the Centaur pulls away forward
         t = max(0.0, (f - 470) / 24.0); return (0, 0, 2.0 * t * t)
@@ -799,18 +808,23 @@ def s09():
     root.rotation_mode = "QUATERNION"; root.rotation_quaternion = q @ aoa
     # plasma: shock-layer glow hugging the heat shield + a long turbulent wake
     hsg = L.lathe("shock", [(0.0, -1.2), (1.4, -0.95), (2.45, -0.25), (2.6, 0.15)], 96, st["heatshield"], cap_bottom=False, cap_top=False)
-    pmat = S.plume_mat("shock_m", core=(1.0, 0.5, 0.18), edge=(1.0, 0.25, 0.08), strength=0.0, length=2.0)
+    pmat = S.plume_mat("shock_m", core=(1.0, 0.62, 0.25), edge=(1.0, 0.3, 0.1), strength=0.0, length=2.0)
     L.set_mat(hsg, pmat); hsg.visible_shadow = False
-    wake = S.plume("wake", root, (0, 0, 0.5), 2.5, 7.0, 45.0, S.plume_mat("wake_m", core=(1.0, 0.5, 0.22), edge=(0.85, 0.22, 0.45), strength=0.0, length=45.0),
+    wake = S.plume("wake", root, (0, 0, 0.5), 2.3, 4.2, 30.0, S.plume_mat("wake_m", core=(1.0, 0.42, 0.16), edge=(0.85, 0.2, 0.42), strength=0.0, length=30.0),
                    rot=(math.pi, 0, 0))
     wm = wake.material_slots[0].material
-    set_pstr(pmat, [(817, 0.0), (850, 0.12), (885, 0.3), (936, 0.22)])
-    set_pstr(wm, [(817, 0.0), (850, 0.025), (885, 0.07), (936, 0.05)])
+    set_pstr(pmat, [(817, 0.0), (850, 0.5), (885, 1.4), (936, 1.0)])
+    set_pstr(wm, [(817, 0.0), (850, 0.03), (885, 0.1), (936, 0.07)])
     gl = light("plasma_light", "POINT", (0, 0, -2.0), 0.0, (1.0, 0.55, 0.25), 2.0, root)
-    L.kprop(gl.data, "energy", [(817, 0), (885, 1.2e5), (936, 8e4)])
+    # (was 1.2e5 W two metres in front of the shield: it lit the PICA itself into a white disc. The shield stays
+    # dark brown in every JPL render; the glow belongs to the gas around it)
+    L.kprop(gl.data, "energy", [(817, 0), (885, 3.5e3), (936, 2.5e3)])
     # charring: heat shield darkens through entry
     pb = M("pica").node_tree.nodes["Principled BSDF"]
-    cam, cr, ca = cam_rig([(817, (-8.5, 7.5, 2.2), (0, 0.4, -0.6)), (936, (-9.5, 4.5, 1.6), (0, 1.2, -0.8))], lens=30,
+    # side-on, a little behind and above (as in JPL's EDL animation): the shield edge-on with the glowing shock
+    # layer wrapping its rim and the wake streaming back past the backshell. Face-on, the shock glow covered the
+    # whole shield and read as a lamp.
+    cam, cr, ca = cam_rig([(817, (-11.5, -3.5, 2.8), (0, 0.2, -0.4)), (936, (-10.0, -5.5, 2.0), (0, 0.6, -0.6))], lens=28,
                           shake=(0.004, 2.0, 840, 936))
     shake_keys(cam, 880, 936, 0.006, 1.6)
     LABELS.update({"heatshield": st["heatshield"]})
@@ -834,9 +848,12 @@ def s10():
     st = MD.build_m2020(with_cruise=False, with_inside=False); root = st["root"]
     for c in st["cbm"]:
         vis(c, [(1, False)])
-    ds = MD.build_descent_stage(); ds["root"].parent = root; ds["root"].location = (0, 0, 0.62)
-    pv = NM.build_perseverance(); pv["root"].parent = root; pv["root"].location = (0, 0, -0.78)
-    stow_arm(pv); NM.stow_mast(pv)
+    # inside the aeroshell the rover is stowed: mast down, arm folded, wheels tucked up (it only fits a 4.5 m shell
+    # that way). Placement found with check_clearance: no rover part crosses the heat shield, no descent-stage part
+    # crosses the backshell.
+    ds = MD.build_descent_stage(); ds["root"].parent = root; ds["root"].location = (0, 0, 0.45)
+    pv = NM.build_perseverance(); pv["root"].parent = root; pv["root"].location = (0, 0, -0.45)
+    stow_arm(pv); NM.stow_mast(pv); stow_mobility(pv, MOB_STOW)
     # descent: fall ~ 160 m over the shot; slight sway under the chute
     def fn(f):
         t = (f - 937) / 24.0; return (0, 0, H - 95.0 * t)
@@ -867,7 +884,8 @@ def s10():
     fh = 1000
     hs = st["heatshield"]
     key_path(hs, 937, 1032, lambda f: (0, 0, -0.5 * 6.0 * max(0.0, (f - fh) / 24.0) ** 2 * 1.0 - max(0.0, (f - fh) / 24.0) * 1.2),
-             step=1, rot_fn=lambda f: (math.radians(4) * max(0, f - fh) / 6.0, math.radians(2) * max(0, f - fh) / 8.0, 0))
+             step=1, rot_fn=lambda f: (math.radians(4) * max(0, f - fh - 14) / 6.0, math.radians(2) * max(0, f - fh - 14) / 8.0, 0))
+    # (the tumble starts ~0.6 s after release, once the shield has fallen ~1.5 m clear of the rover's wheels)
     # mortar puff
     pm = S.cloud_mat("mortar", (0.75, 0.6, 0.48), alpha=0.8)
     o = S.puff("mortar_puff", root, (0, 0, 2.4), 0.5, pm, seed=70)
@@ -879,6 +897,15 @@ def s10():
     cam = bpy.context.scene.camera
     shake_keys(cam, fm + 12, fm + 26, 0.012, 1.5)
     LABELS.update({"chute": can, "heatshield": hs, "rover": pv["root"]})
+
+
+MOB_STOW = 0.6   # m the wheels + rocker-bogie sit higher while stowed (they drop and latch during the sky crane)
+
+
+def stow_mobility(pv, lift):
+    for g in [pv.get("suspension")] + pv["spins"]:
+        if g is not None:
+            g.location = g.location + Vector((0, 0, lift))
 
 
 def stow_arm(pv, angle=-90.0):
@@ -901,12 +928,15 @@ def s11():
     def bs_fn(f):
         t = (f - 1033) / 24.0; return (0, 0, H - 85.0 * t)
     key_path(bs_root, 1033, 1128, bs_fn, step=2)
-    L.krot(bs_root, [(1033, (3, 0, 0)), (1080, (-3, 2, 0)), (1128, (2, -1, 0))])
+    # the backshell swings on the chute only once the descent stage has dropped clear of it (~1.3 s after
+    # release); while attached, both hang level, so no tilt can push the shell through the stage
+    L.krot(bs_root, [(1033, (0, 0, 0)), (1080, (0, 0, 0)), (1104, (-3, 2, 0)), (1128, (2, -1, 0))])
     ds = MD.build_descent_stage(); dsr = ds["root"]
     pv = NM.build_perseverance(); pv["root"].parent = dsr; pv["root"].location = (0, 0, -1.45); stow_arm(pv); NM.stow_mast(pv)
+    stow_mobility(pv, MOB_STOW)
     fsep, fign = 1046, 1066
     def ds_fn(f):
-        t = (f - 1033) / 24.0; base = Vector(bs_fn(f)) + Vector((0, 0, 0.75))
+        t = (f - 1033) / 24.0; base = Vector(bs_fn(f)) + Vector((0, 0, 0.45))   # same seat as in s10
         if f <= fsep:
             return tuple(base)
         tf = (f - fsep) / 24.0
@@ -966,7 +996,7 @@ def s12():
         if g is None:
             continue
         p = g.location.copy()
-        L.kloc(g, [(1160, tuple(p + Vector((0, 0, 0.22)))), (1172, tuple(p - Vector((0, 0, 0.02)))), (1176, tuple(p))])
+        L.kloc(g, [(1160, tuple(p + Vector((0, 0, MOB_STOW)))), (1172, tuple(p - Vector((0, 0, 0.02)))), (1176, tuple(p))])
     # bridles: 3 nylon lines + umbilical, stretched between the descent stage BUD and the rover deck
     tops = []
     for k in range(4):

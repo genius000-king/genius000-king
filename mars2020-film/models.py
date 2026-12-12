@@ -32,7 +32,10 @@ def build_atlas():
     P = {"root": root}
     # --- Atlas common core booster (3.81 m x 32.5 m), RD-180
     core = L.empty("atlas_core", parent=root); P["core"] = core
-    body = L.lathe("ccb", [(1.70, 0.0), (1.905, 0.9), (1.905, 32.5), (1.905, 33.3)], 96, core)
+    # top: the RL10 nozzle hangs ~2 m down inside the interstage, so the visible top of the core is a dished
+    # bulkhead below it (a flat cap at 33.3 m would put the nozzle inside solid tank)
+    body = L.lathe("ccb", [(1.70, 0.0), (1.905, 0.9), (1.905, 32.5), (1.905, 33.3), (1.5, 31.9), (0.9, 31.0), (0.0, 30.7)], 96, core,
+                   cap_top=False)
     L.set_mat(body, M("atlas_orange"))
     # tank weld rings + aft skirt (dark bands)
     for z in (1.0, 2.6, 21.9, 32.3):
@@ -47,7 +50,8 @@ def build_atlas():
         n = nozzle(f"rd180_{i}", 0.22, 0.71, 2.6, core, (x, 0, -0.25)); P[f"rd180_{i}"] = n
         h = L.cyl(f"rd180_pump{i}", 0.28, 0.6, (x, 0, 0.05), core, 24); L.set_mat(h, M("dark_metal"))
     # --- boattail / interstage up to the 5.4 m fairing
-    isa = L.lathe("isa", [(1.905, 33.3), (1.905, 33.9), (2.70, 35.6)], 96, core); L.set_mat(isa, M("fairing"))
+    isa = L.lathe("isa", [(1.905, 33.3), (1.905, 33.9), (2.70, 35.6)], 96, core, cap_bottom=False, cap_top=False)   # open ring: the Centaur leaves through it
+    isa.modifiers.new("sol", "SOLIDIFY").thickness = 0.04; L.set_mat(isa, M("fairing"))
     isa_ring = L.lathe("isa_ring", [(2.71, 35.45), (2.73, 35.55), (2.71, 35.65)], 96, core, cap_bottom=False, cap_top=False)
     L.set_mat(isa_ring, M("dark_metal"))
     # --- 4 x AJ-60A solid rocket boosters (1.58 m x 20 m), nozzles canted 3 deg
@@ -75,7 +79,8 @@ def build_atlas():
     fwd = L.lathe("centaur_fwd", [(1.535, 44.8), (1.54, 45.6), (1.535, 45.7)], 96, cen, cap_bottom=False, cap_top=False)
     L.set_mat(fwd, M("dark_metal"))
     P["rl10"] = nozzle("rl10", 0.12, 0.73, 2.2, cen, (0, 0, 33.4), m="nozzle")
-    paf = L.lathe("paf", [(1.25, 46.2), (0.85, 46.9)], 64, cen); L.set_mat(paf, M("dark_metal"))
+    paf = L.lathe("paf", [(1.25, 46.2), (0.85, 46.9)], 64, cen, cap_top=False)   # hollow adapter cone: the cruise
+    paf.modifiers.new("sol", "SOLIDIFY").thickness = 0.03; L.set_mat(paf, M("dark_metal"))   # stage hub nests in it
     # --- 5-m payload fairing: two shells that hinge open at the base
     prof = [(2.70, 35.65), (2.70, 46.4)]
     for i in range(1, 15):

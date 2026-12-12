@@ -62,6 +62,7 @@ def plume(name, parent, loc, r0, r1, length, mat, rot=(0, 0, 0), segs=32):
     o.location = loc; o.rotation_euler = rot
     L.set_mat(o, mat)
     o.visible_shadow = False; o.visible_diffuse = True; o.visible_glossy = True
+    o["fx"] = True          # gas, not hardware (check_clearance.py ignores it)
     return o
 
 
@@ -108,6 +109,7 @@ def puff(name, parent, loc, r, mat, seed=0, detail=4):
     o.data.shade_smooth()
     L.set_mat(o, mat)
     o.rotation_euler = (seed * 1.3, seed * 0.7, seed * 2.1)
+    o["fx"] = True
     return o
 
 
