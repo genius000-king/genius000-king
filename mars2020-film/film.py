@@ -7,6 +7,7 @@ time is compressed between events and the on-screen HUD (overlay.py) states the 
 import sys, os, math, json, random, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
+import numpy as np
 from mathutils import Vector, Matrix, Euler, Quaternion
 from bpy_extras.object_utils import world_to_camera_view
 import lib as L, models as MD, sets as S, mars_env as ME, nasa_models as NM, launch_fx as LX
@@ -22,6 +23,7 @@ SHOTS = {  # name: (first, last)
     "s09_entry": (817, 936), "s10_chute": (937, 1032), "s11_powered": (1033, 1128), "s12_skycrane": (1129, 1272),
     "s13_surface": (1273, 1392), "s14_end": (1393, 1440),
     "s01b_slc41": (1441, 1536), "s05x_layers": (1537, 1776),
+    "s15a_deploy": (1777, 1920), "s15b_flight": (1921, 2064), "s15c_shadow": (2065, 2112),
 }
 LABELS = {}   # name -> object whose screen position the overlay uses for call-outs
 
@@ -1053,6 +1055,196 @@ def s13():
     LABELS.update({"rover": pr, "ingenuity": ir})
 
 
+# ================================================================ S15 · Ingenuity: deployment (Mar-Apr 2021), first flight (19 Apr 2021)
+IG_TOP = 0.556          # model: rotor-hub / solar-panel top above the leg feet origin (m)
+
+
+def ig_rig(ig, fold_deg=-115.0):
+    """Leg hinges for the four landing legs (fold up against the body for the stowed, sideways ride under the
+    rover) and rotor spin about the true vertical. The glTF parts use quaternions under a body rotated -90 deg
+    about Y, so every axis is converted into the parent's frame. Returns the rig for ig_legs_key / ig_rotors_key."""
+    bus = bpy.data.objects["ig_bus"]; bpy.context.view_layer.update()
+    Rb = bus.matrix_world.to_quaternion(); Rbi = Rb.inverted()
+    legs = []
+    for k in range(1, 5):
+        o = bpy.data.objects[f"ig_leg_0{k}"]
+        c, mn, mx = NM._center(o)
+        rad = Vector((c.x, c.y, 0)).normalized()
+        hinge = Vector((rad.x * 0.075, rad.y * 0.075, mx.z - 0.03))
+        p = L.empty(f"ig_leg_piv{k}", tuple(hinge)); p.rotation_mode = "QUATERNION"
+        NM._reparent(p, bus); NM._reparent(o, p)
+        legs.append((p, (Rbi @ Vector((-rad.y, rad.x, 0))).normalized(), p.rotation_quaternion.copy()))
+    zp = (Rbi @ Vector((0, 0, 1))).normalized()
+    rot = []
+    for r in ig["rotors"]:
+        me = r.data; co = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3); mw = np.array(r.matrix_world); w = co @ mw[:3, :3].T
+        xy = w[:, :2] - w[:, :2].mean(0); ev, evec = np.linalg.eigh(xy.T @ xy); d = evec[:, -1]
+        r.rotation_mode = "QUATERNION"
+        rot.append({"o": r, "lock": -math.atan2(d[1], d[0]), "q0": r.rotation_quaternion.copy(), "prev": None})
+    return {"legs": legs, "rotors": rot, "fold": math.radians(fold_deg), "zp": zp}
+
+
+def ig_legs_key(R, f, amounts):
+    """amounts: per-leg fold fraction (1 = folded, 0 = deployed)."""
+    for (p, ax, q0), a in zip(R["legs"], amounts):
+        p.rotation_quaternion = Quaternion(ax, R["fold"] * a) @ q0; p.keyframe_insert("rotation_quaternion", frame=f)
+
+
+def ig_rotors_key(R, f, ang_deg):
+    """Blade angles about the vertical: 0 = locked along the body X; free angles per rotor (counter-rotating)."""
+    for d, a in zip(R["rotors"], ang_deg):
+        q = Quaternion(R["zp"], d["lock"] + math.radians(a)) @ d["q0"]
+        if d["prev"] is not None and d["prev"].dot(q) < 0:
+            q = -q                                         # keep the sign continuous for component-wise interpolation
+        d["prev"] = q.copy(); d["o"].rotation_quaternion = q; d["o"].keyframe_insert("rotation_quaternion", frame=f)
+
+
+def snap(u):
+    """Spring-loaded leg: fast swing with a small overshoot."""
+    u = max(0.0, min(1.0, u)); return 1 - (1 - u) ** 3 + 0.12 * math.sin(math.pi * u) * (1 - u)
+
+
+def s15a():
+    """Real sequence (JPL): stowed sideways under the belly behind a debris shield (dropped 21 Mar); over six sols the
+    delivery system rotated the helicopter from horizontal to vertical while its legs snapped out; on 3 Apr a cable
+    cutter released it for the last ~10 cm drop; the rover then drove away so the solar panel saw the sun before the
+    -90 C night. Compressed here into 6 s."""
+    F0, F1 = SHOTS["s15a_deploy"]
+    L.setup_render(RES, SPP, exposure=-0.05, look="AgX - Base Contrast", mblur=0.5)
+    sd = Vector((0.55, -0.45, 0.55)).normalized()            # afternoon sun from the camera side, under-belly lit
+    E, sd = mars_low(near=True, sun_dir=sd)
+    h0 = E["h"](0, 0)
+    pv = NM.build_perseverance(); pr = pv["root"]; pr.location = (0, 0, h0)
+    a3 = stow_arm(pv)
+    ig = NM.build_ingenuity(); ir = ig["root"]
+    R = ig_rig(ig)
+    hz = h0 + 0.674; hy = -0.30                               # hinge on the belly
+    def mount(theta):                                         # theta = 90 stowed (sideways), 0 vertical
+        return Matrix.Translation((0, hy, hz)) @ Matrix.Rotation(math.radians(theta), 4, "X") @ Matrix.Translation((0, -0.11, -IG_TOP))
+    f_rot0, f_rot1, f_drop, f_go = F0 + 18, F0 + 74, F0 + 92, F0 + 104
+    gz = 0.092                                                # free fall of the last 9 cm (Mars g = 3.71 m/s^2: 0.22 s)
+    for f in range(F0, F1 + 1):
+        u = ease((f - f_rot0) / (f_rot1 - f_rot0)); M = mount(90.0 * (1 - u))
+        if f >= f_drop:
+            t = (f - f_drop) / 24.0; dz = min(gz, 0.5 * 3.71 * t * t); M = Matrix.Translation((0, 0, -dz)) @ mount(0.0)
+        ir.matrix_world = M; ir.keyframe_insert("location", frame=f); ir.keyframe_insert("rotation_euler", frame=f)
+        # legs: two snap out mid-rotation, the other two when vertical (staggered, spring-loaded)
+        ig_legs_key(R, f, [1 - snap((f - fa) / 6.0) for fa in (F0 + 44, F0 + 52, F0 + 76, F0 + 82)])
+        ig_rotors_key(R, f, (0.0, 0.0))
+    # rover drives away (forward, +X) at ~4 cm/s real -> compressed; wheels turn
+    def drive(f):
+        u = ease((f - f_go) / (F1 - f_go)); return (2.4 * u, 0.0, h0)
+    key_path(pr, F0, F1, drive, step=1)
+    for w in pv["spins"]:
+        L.krot(w, [(f_go, (0, 0, 0)), (F1, (0, math.degrees(2.4 / 0.2625), 0))], interp="BEZIER")
+    # small dust kick at touchdown of the feet
+    dm = S.cloud_mat("ig_touch", (0.62, 0.45, 0.32))
+    L.kinput(dm.node_tree.nodes["Principled BSDF"].inputs["Alpha"], [(f_drop, 0.0), (f_drop + 2, 0.35), (f_drop + 30, 0.0)])
+    rnd = random.Random(5)
+    for k in range(4):
+        a = TAU * k / 4 + 0.6; c = Vector((0.3 * math.cos(a), hy - 0.11 + 0.3 * math.sin(a), h0 + 0.02))
+        o = S.puff(f"igd{k}", None, tuple(c), 0.05, dm, seed=k + 3, detail=2)
+        L.kscale(o, [(f_drop, 0.2), (f_drop + 30, 2.2)]); vis(o, [(F0, False), (f_drop, True), (f_drop + 31, False)])
+    igc = Vector((0, hy - 0.11, h0 + 0.3))
+    # ground bounce under the belly (Jezero soil reflects ~25%): soft warm light from below on the stowed helicopter
+    gb = light("belly_bounce", "AREA", (0.0, hy, h0 + 0.03), 3.5, (1.0, 0.84, 0.7), 1.2)
+    gb.rotation_euler = (math.pi, 0, 0)
+    cam_rig([(F0, (-2.7, -0.25, h0 + 0.27), (0.0, hy - 0.05, h0 + 0.52)), (f_drop, (-2.3, -0.3, h0 + 0.25), igc + Vector((0, 0, 0.08))),
+             (F1, (-1.7, -0.7, h0 + 0.55), igc)], lens=30, clip=(0.02, 1e6), shake=(0.001, 6.0, F0, F1))
+    LABELS.update({"ingenuity": ir, "rover": pr})
+
+
+def ig_flight_scene(F0, F1, sun_el=62.0):
+    """Wright Brothers Field around local noon (first flight 12:33 LMST): flat ground, high sun."""
+    az = math.radians(-35.0)
+    sd = Vector((math.cos(math.radians(sun_el)) * math.cos(az), math.cos(math.radians(sun_el)) * math.sin(az), math.sin(math.radians(sun_el))))
+    E, sd = mars_low(near=True, sun_dir=sd)
+    LX.volume_settings(step_rate=2.0, max_steps=48, bounces=1)
+    h0 = E["h"](0, 0)
+    ig = NM.build_ingenuity(); ir = ig["root"]; R = ig_rig(ig)
+    ig_legs_key(R, F0, [0, 0, 0, 0])
+    return E, sd, h0, ig, ir, R
+
+
+def ig_spin(R, F0, F1, f_unlock, f_spin, f_full, top=44.0):
+    """Unlock (blades swing apart), then counter-rotating spin-up. Real: 2,537 rpm; shown at a strobe-safe rate with
+    motion blur plus a translucent rotor disc that fades in with speed."""
+    a = [0.0, 0.0]
+    for f in range(F0, F1 + 1):
+        if f < f_unlock:
+            ang = (0.0, 0.0)
+        elif f < f_spin:
+            u = ease((f - f_unlock) / max(1, f_spin - f_unlock)); ang = (45.0 * u, -45.0 * u)
+        else:
+            sp = top * min(1.0, ((f - f_spin) / max(1, f_full - f_spin)) ** 1.5)
+            a[0] += sp; a[1] -= sp * 1.03; ang = (45.0 + a[0], -45.0 + a[1])
+        ig_rotors_key(R, f, ang)
+    discs = []
+    for k, rd in enumerate(R["rotors"]):
+        c, mn, mx = NM._center(rd["o"])
+        d = L.cyl(f"rotor_blur{k}", 0.60, 0.004, tuple(c), None, 64)
+        NM._reparent(d, bpy.data.objects["ig_bus"])
+        m = bpy.data.materials.new(f"rblur{k}"); nt = L._p(m); b = nt.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.14, 0.13, 0.13, 1); b.inputs["Roughness"].default_value = 0.6
+        L.kinput(b.inputs["Alpha"], [(f_spin, 0.0), (f_full, 0.14), (F1, 0.14)])
+        L.set_mat(d, m); d.visible_shadow = True; discs.append(d)
+    return discs
+
+
+def s15b():
+    """First powered, controlled flight on another planet: spin-up to 2,537 rpm, climb to 3 m, hover, yaw, (land).
+    Perseverance watched from 64.3 m; here the rover sits in the background for scale."""
+    F0, F1 = SHOTS["s15b_flight"]
+    L.setup_render(RES, SPP, exposure=-0.15, look="AgX - Base Contrast", mblur=0.5)
+    E, sd, h0, ig, ir, R = ig_flight_scene(F0, F1)
+    pv = NM.build_perseverance(); pr = pv["root"]
+    pr.location = (-12.5, 5.5, E["h"](-12.5, 5.5)); pr.rotation_euler = (0, 0, math.radians(-25))
+    f_unlock, f_spin, f_full, f_lift = F0 + 6, F0 + 20, F0 + 58, F0 + 64
+    ig_spin(R, F0, F1, f_unlock, f_spin, f_full)
+    def pos(f):
+        t = (f - f_lift) / 24.0
+        z = 0.0 if t <= 0 else min(3.0, 3.0 * ease(t / 2.6))
+        return (0.0, 0.0, h0 + z)
+    def rot(f):
+        u = ease((f - (f_lift + 70)) / 40.0); return (0, 0, math.radians(96.0) * u)   # the real 96 deg yaw in the hover
+    key_path(ir, F0, F1, pos, step=1, rot_fn=rot)
+    # rotor wash: thin dust volumes pushed out radially along the ground at lift-off
+    dv = LX.smoke_vol("ig_wash", (0.66, 0.48, 0.34), density=0.95, core=(0.1, 0.5))
+    rnd = random.Random(19)
+    for i in range(18):
+        a = TAU * i / 18 + rnd.uniform(-0.15, 0.15); r0 = rnd.uniform(0.25, 0.45)
+        c0 = Vector((r0 * math.cos(a), r0 * math.sin(a), h0 + 0.06)); out = Vector((math.cos(a), math.sin(a), 0.0))
+        fb = f_full - 10 + rnd.randint(0, 8)
+        o = LX.vpuff(f"wash{i}", tuple(c0), rnd.uniform(0.16, 0.28), dv, seed=i + 70)
+        L.kloc(o, [(fb, tuple(c0)), (fb + 30, tuple(c0 + out * rnd.uniform(1.0, 1.8) + Vector((0, 0, 0.12)))),
+                   (F1, tuple(c0 + out * rnd.uniform(2.0, 2.8) + Vector((0, 0, 0.35))))])
+        L.kscale(o, [(fb - 1, 0.01), (fb + 6, 0.8), (fb + 30, 1.6), (F1, 2.4)])
+        vis(o, [(F0, False), (fb - 1, True)])
+    cam_rig([(F0, (2.6, -3.0, h0 + 0.45), (0, 0, h0 + 0.32)), (f_lift, (2.9, -3.4, h0 + 0.55), (0, 0, h0 + 0.5)),
+             (F1, (3.6, -4.6, h0 + 1.2), (0, 0, h0 + 2.7))], lens=30, clip=(0.02, 1e6), shake=(0.0012, 6.0, F0, F1))
+    LABELS.update({"ingenuity": ir})
+
+
+def s15c():
+    """The helicopter's own down-looking navigation camera in the hover: its shadow on Jezero's floor (the first
+    image NASA released from the flight was exactly this, in black and white; desaturated in assembly)."""
+    F0, F1 = SHOTS["s15c_shadow"]
+    L.setup_render(RES, SPP, exposure=0.1, look="AgX - Base Contrast", mblur=0.0)    # navcam: short exposure, crisp shadow
+    E, sd, h0, ig, ir, R = ig_flight_scene(F0, F1, sun_el=64.0)
+    ig_spin(R, F0 - 60, F1, F0 - 60, F0 - 59, F0 - 58)
+    key_path(ir, F0, F1, lambda f: (0.0, 0.0, h0 + 3.0 + 0.04 * math.sin((f - F0) / 7.0)), step=1,
+             rot_fn=lambda f: (0, 0, math.radians(20.0 + 0.3 * (f - F0))))
+    for o in ig["objs"]:
+        o.visible_camera = False                               # the camera sits on the body: only its shadow shows
+    for d in bpy.data.objects:
+        if d.name.startswith("rotor_blur"):
+            d.hide_render = True
+    cam_rig([(F0, (0, 0, h0 + 2.98), (0.02, 0.0, h0)), (F1, (0, 0, h0 + 3.02), (0.02, 0.01, h0))], lens=14,
+            clip=(0.02, 1e5), shake=(0.002, 3.0, F0, F1))
+    LABELS.update({"ingenuity": ir})
+
+
 # ================================================================ S14 · end card: Mars with Jezero
 def s14():
     L.setup_render(RES, SPP, exposure=-0.3, look="AgX - Medium High Contrast", mblur=0.0)
@@ -1070,7 +1262,7 @@ def s14():
     LABELS.update({"jezero": mk})
 
 
-BUILD = {"s01b_slc41": s01b, "s05x_layers": s05x, "s01_earth": s01, "s02_pad": s02, "s03_srb": s03, "s04_fairing": s04, "s05_centaur": s05, "s06_sep": s06,
+BUILD = {"s15a_deploy": s15a, "s15b_flight": s15b, "s15c_shadow": s15c, "s01b_slc41": s01b, "s05x_layers": s05x, "s01_earth": s01, "s02_pad": s02, "s03_srb": s03, "s04_fairing": s04, "s05_centaur": s05, "s06_sep": s06,
          "s07_cruise": s07, "s08_approach": s08, "s09_entry": s09, "s10_chute": s10, "s11_powered": s11,
          "s12_skycrane": s12, "s13_surface": s13, "s14_end": s14}
 

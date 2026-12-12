@@ -86,33 +86,13 @@ PHASES = [
     (1129, 1272, "الرافعة السماوية", "SKY CRANE", ("E", 1216, 1.0, 410.0),
      ["بدء الإنزال على ارتفاع ~20 م", "3 كابلات نايلون بطول 7.6 م", "سرعة الملامسة: ~2.7 كم/س"],
      "تُنزل مرحلة الهبوط المركبة بالكابلات، ثم تقطعها وتبتعد لتسقط على بعد ~650 م", ("jezero", (77.45, 18.44))),
-    (1273, 1392, "على سطح المريخ", "ON THE SURFACE · JEZERO CRATER", None,
+    (1273, 1335, "على سطح المريخ", "ON THE SURFACE · JEZERO CRATER", None,
      ["فوهة جيزيرو · 18.44° شمالاً · 77.45° شرقاً", "قطرها 45 كم · كانت بحيرة قبل ~3.5 مليار سنة", "إنجينيوتي: 19 أبريل 2021 أول طيران على كوكب آخر"],
      "تبحث المركبة عن آثار حياة مجهرية قديمة، وتجمع عينات صخرية لإعادتها إلى الأرض", ("jezero", (77.45, 18.44))),
+    (1777, 1920, "إنزال إنجينيوتي", "INGENUITY DEPLOYMENT", ("S", "سول 43 · 3 أبريل 2021"), [], "", None),
+    (1921, 2112, "أول طيران على كوكب آخر", "FIRST POWERED FLIGHT ON ANOTHER WORLD", ("S", "سول 58 · 19 أبريل 2021"), [], "", None),
 ]
 
-CALLOUTS = {   # shot -> [(label key, AR text, EN, f_in, f_out[, side, dy])]
-    "s01b_slc41": [("atlas", "أطلس 5 + بيرسيفيرانس", "Atlas V", 1446, 1500, 1, -90), ("tower", "برج مانع للصواعق", "Lightning tower", 1470, 1532, -1, -60),
-                   ("lh2", "خزان الهيدروجين السائل", "LH2 sphere", 1480, 1532, 1, 80), ("pad", "منصة الإطلاق", "Pad", 1500, 1536, -1, 70)],
-    "s05x_layers": [("ev_srb", "انفصال المعززات · نحو 45 كم", "", 1572, 1634, 1, 70), ("ev_plf", "فصل الغطاء · نحو 115 كم", "", 1590, 1634, 1, 70),
-                    ("ev_sep1", "فصل المرحلة الأولى · نحو 150 كم", "", 1602, 1634, 1, 70),
-                    ("craft", "مدار الانتظار · نحو 200 كم", "", 1648, 1682, 1, 70),
-                    ("ev_mes2", "الاشتعال الثاني لسنتور", "", 1684, 1706, 1, -90), ("ev_meco2", "سرعة الإفلات 11.6 كم/ث", "", 1706, 1726, 1, -90),
-                    ("ev_sep", "انفصال المركبة · فوق إندونيسيا", "", 1726, 1776, 1, -90), ("to_mars", "نحو المريخ", "", 1744, 1776, 1, 60)],
-    "s02_pad": [("atlas", "أطلس 5 (541)", "Atlas V 541", 100, 160)],
-    "s03_srb": [("srb", "معزز صلب AJ-60A", "Solid rocket booster", 254, 300)],
-    "s04_fairing": [("fairing", "غطاء الحمولة", "Payload fairing", 318, 352), ("spacecraft", "المركبة داخل الغطاء", "Mars 2020 spacecraft", 362, 404)],
-    "s05_centaur": [("core", "المرحلة الأولى", "Atlas booster", 440, 476), ("centaur", "مرحلة سنتور", "Centaur upper stage", 474, 500)],
-    "s06_sep": [("spacecraft", "مركبة مارس 2020", "Mars 2020 spacecraft", 548, 596)],
-    "s07_cruise": [("earth", "الأرض", "Earth", 606, 716), ("mars", "المريخ", "Mars", 606, 716), ("sun", "الشمس", "Sun", 606, 650),
-                   ("craft", "المركبة", "Spacecraft", 640, 712)],
-    "s08_approach": [("cruise", "مرحلة الرحلة", "Cruise stage", 748, 790), ("cbm", "كتلة توازن", "Balance mass", 772, 806)],
-    "s09_entry": [("heatshield", "الدرع الحراري · نحو 1,300 °م", "Heat shield", 860, 930)],
-    "s10_chute": [("chute", "المظلة 21.5 م", "Supersonic parachute", 972, 998), ("heatshield", "الدرع الحراري", "Heat shield", 1004, 1030)],
-    "s11_powered": [("backshell", "الغطاء الخلفي + المظلة", "Backshell", 1050, 1090), ("descent", "مرحلة الهبوط + المركبة", "Descent stage", 1072, 1124)],
-    "s12_skycrane": [("descent", "مرحلة الهبوط", "Descent stage", 1140, 1200), ("rover", "بيرسيفيرانس", "Perseverance", 1150, 1214)],
-    "s13_surface": [("rover", "بيرسيفيرانس", "Perseverance", 1280, 1330), ("ingenuity", "إنجينيوتي 1.8 كغ", "Ingenuity helicopter", 1342, 1390)],
-}
 SHOT_OF = {}
 
 
@@ -141,6 +121,8 @@ def clock(spec, f):
         _, fe, rate, te = spec; t = te + (f - fe) / 24.0 * rate
         sgn = "+" if t >= 0 else "−"; t = abs(t)
         return f"E{sgn} {int(t // 60):02d}:{int(t % 60):02d}"
+    if kind == "S":
+        return spec[1]
     if kind == "DAYS":
         _, f0, f1, n = spec; u = ease((f - f0) / (f1 - f0)); return f"اليوم {int(round(u * n))} من {n}"
 
@@ -184,13 +166,11 @@ def draw_map(base, kind, marker, f, alpha):
     img, (lo0, lo1, la0, la1), title = get_map(kind)
     mw, mh = img.size
     X, Y = W - mw - 48, H - mh - 70
-    card = Image.new("RGBA", (mw + 16, mh + 54), (0, 0, 0, 0)); d = ImageDraw.Draw(card)
-    d.rounded_rectangle((0, 0, mw + 15, mh + 53), 14, fill=(8, 10, 16, 190), outline=(255, 255, 255, 60), width=2)
-    card.paste(img, (8, 46))
-    ar(d, (mw + 4, 8), title, F["small"], fill=WHITE)
-    en(d, (12, 14), kind.upper().replace("_FL", " · FLORIDA"), F["tiny"], fill=GREY)
+    card = Image.new("RGBA", (mw + 16, mh + 16), (0, 0, 0, 0)); d = ImageDraw.Draw(card)
+    d.rounded_rectangle((0, 0, mw + 15, mh + 15), 14, fill=(8, 10, 16, 190), outline=(255, 255, 255, 60), width=2)
+    card.paste(img, (8, 8))
     def pxy(lon, lat):
-        return (8 + (lon - lo0) / (lo1 - lo0) * mw, 46 + (la1 - lat) / (la1 - la0) * mh)
+        return (8 + (lon - lo0) / (lo1 - lo0) * mw, 8 + (la1 - lat) / (la1 - la0) * mh)
     if kind == "world":
         pts = [pxy(*p) for p in WORLD_TRACK]
         for i in range(len(pts) - 1):
@@ -199,13 +179,6 @@ def draw_map(base, kind, marker, f, alpha):
         kmpx = 59.3 * (lo1 - lo0) / mw                          # km per pixel (1 deg ~ 59.3 km on Mars)
         cx, cy = pxy(77.45, 18.44); r = max(22.5 / kmpx, 5.0)    # Jezero: 45 km across
         d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 230), width=2)
-        ar(d, (cx - 18, cy - 34), "جيزيرو (45 كم)", F["tiny"], fill=WHITE, anchor="ra")
-        ix, iy = pxy(85.0, 12.5)
-        ar(d, (ix, iy), "حوض إيسيديس", F["tiny"], fill=(255, 225, 190, 220), anchor="mm")
-        L100 = 100.0 / kmpx; bx, by = 22, 46 + mh - 16
-        d.line([(bx, by), (bx + L100, by)], fill=WHITE, width=3)
-        d.line([(bx, by - 5), (bx, by + 5)], fill=WHITE, width=2); d.line([(bx + L100, by - 5), (bx + L100, by + 5)], fill=WHITE, width=2)
-        ar(d, (bx + L100 + 8, by), "100 كم", F["tiny"], fill=WHITE, anchor="lm")
     if marker:
         x, y = pxy(*marker); pulse = 0.5 + 0.5 * math.sin(f * 0.35)
         rr = 9 + 6 * pulse
@@ -216,76 +189,26 @@ def draw_map(base, kind, marker, f, alpha):
 
 
 # ------------------------------------------------------------------ panels
-def phase_strip(d, idx, a):
-    n = len(PHASES); x0, x1, y = 560, 1360, 44
-    d.line([(x0, y), (x1, y)], fill=(255, 255, 255, int(70 * a)), width=2)
-    for i in range(n):
-        x = x1 - (x1 - x0) * i / (n - 1)        # RTL: phase 1 on the right
-        if i < idx:
-            d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(255, 255, 255, int(220 * a)))
-        elif i == idx:
-            d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=ORANGE + (int(255 * a),))
-        else:
-            d.ellipse((x - 6, y - 6, x + 6, y + 6), outline=(255, 255, 255, int(120 * a)), width=2)
-    ar(d, (x1 + 34, y), f"المرحلة {idx + 1} من {n}", F["small"], fill=(255, 255, 255, int(230 * a)), anchor="lm")
+SUB = [(1441, 1536, "كيب كانافيرال · فلوريدا"), (217, 312, "نحو 45 كم · الستراتوسفير"),
+       (313, 408, "نحو 115 كم · الثرموسفير"), (409, 504, "نحو 150 كم · الثرموسفير"),
+       (505, 600, "فوق إندونيسيا · 11.6 كم/ث"),
+       (817, 936, "الإشارة تصل الأرض بعد 11 دقيقة · الهبوط آلي بالكامل"),
+       (1033, 1128, "ملاحة بمطابقة التضاريس · أول مرة على كوكب آخر"),
+       (1777, 1920, "كانت مطويّة تحت بطن المركبة · 6 أيام لإنزالها"),
+       (1921, 2064, "هواء أرقّ 100 مرة من الأرض · 2,537 دورة/دقيقة"),
+       (2065, 2112, "أول صورة: ظلّها من كاميرا المركبة")]
+ASC_H = [(0, 0.0), (47, 12.0), (109.3, 45.0), (207.6, 115.0), (262.1, 150.0), (278.1, 155.0), (450, 185.0), (687.9, 200.0)]
+LAYER_OF = [(12, "التروبوسفير"), (50, "الستراتوسفير"), (85, "الميزوسفير"), (100, "الثرموسفير"), (1e9, "الفضاء · الثرموسفير")]
+S05X_TITLES = [(1537, "عبر طبقات الغلاف الجوي"), (1641, "مدار الانتظار · 200 كم"), (1684, "الاشتعال الثاني لسنتور"),
+               (1724, "الإفلات نحو المريخ")]
 
 
-def wrap_ar(d, text, f, width):
-    """Greedy word wrap measured with the shaped (RTL) text width."""
-    lines, cur = [], ""
-    for w in text.split():
-        t = (cur + " " + w).strip()
-        if cur and d.textlength(t, font=f, direction="rtl", language="ar") > width:
-            lines.append(cur); cur = w
-        else:
-            cur = t
-    return lines + ([cur] if cur else [])
-
-
-TITLE_FONTS = [font(44, "Bold"), font(38, "Bold"), font(33, "Bold")]
-
-
-def data_panel(base, ph, f, a):
-    f0, f1, title, eng, ck, rows, exp, _ = ph
-    pw = 760
-    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
-    exl = wrap_ar(probe, exp, F["exp"], pw - 70)
-    phh = 112 + 42 * len(rows) + 14 + 34 * len(exl) + 10
-    card = Image.new("RGBA", (pw, phh), (0, 0, 0, 0)); d = ImageDraw.Draw(card)
-    d.rounded_rectangle((0, 0, pw - 1, phh - 1), 18, fill=(8, 10, 16, 175))
-    d.rectangle((pw - 8, 18, pw - 1, phh - 18), fill=ORANGE + (255,))
-    room = pw - 30 - (26 + d.textlength(eng, font=F["en"]) + 28)
-    tf = next((t for t in TITLE_FONTS if d.textlength(title, font=t, direction="rtl", language="ar") < room), None)
-    if tf is None:                       # still too long: English line drops below the clock instead
-        tf = TITLE_FONTS[1]
-        en(d, (26, 82), eng, F["en"], fill=ORANGE); eng = ""
-    ar(d, (pw - 30, 10 + (44 - tf.size) // 2), title, tf, fill=WHITE)
-    if eng:
-        en(d, (26, 24), eng, F["en"], fill=ORANGE)
-    c = clock(ck, f)
-    if c:
-        if c.startswith(("T", "E")):
-            d.text((26, 52), c, font=F["row"], fill=CYAN)
-        else:
-            ar(d, (pw - 30, 70), c, F["row"], fill=CYAN)
-    y = 112
-    for i, r in enumerate(rows):
-        ra = ease((f - f0 - 6 - 5 * i) / 8.0)
-        if ra <= 0:
-            continue
-        ar(d, (pw - 52, y), r, F["row"], fill=(255, 255, 255, int(255 * ra)))
-        d.ellipse((pw - 40, y + 18, pw - 32, y + 26), fill=ORANGE + (int(255 * ra),))
-        y += 42
-    ea = ease((f - f0 - 22) / 10.0)
-    if ea > 0:
-        for k, ln in enumerate(exl):
-            ar(d, (pw - 30, y + 8 + 34 * k), ln, F["exp"], fill=(210, 215, 225, int(255 * ea)))
-    arr = np.array(card); arr[..., 3] = (arr[..., 3] * a).astype(np.uint8)
-    base.alpha_composite(Image.fromarray(arr), (48, H - phh - 70))
-
-
-ALT = {1441: "كيب كانافيرال · فلوريدا", 217: "الارتفاع نحو 45 كم · الستراتوسفير", 313: "الارتفاع نحو 115 كم · الثرموسفير",
-       409: "الارتفاع نحو 150 كم · الثرموسفير", 505: "الارتفاع نحو 1,000 كم · فوق إندونيسيا"}
+def sub_line(f):
+    if 1537 <= f <= 1640:
+        t = tmap(f)
+        h = next((ha + (hb - ha) * (t - ta) / (tb - ta) for (ta, ha), (tb, hb) in zip(ASC_H, ASC_H[1:]) if ta <= t <= tb), 200.0)
+        return f"{next(n for lim, n in LAYER_OF if h < lim)} · {int(round(h))} كم"
+    return next((t for a, b, t in SUB if a <= f <= b), None)
 
 
 def simple_title(base, ph, f, a):
@@ -293,6 +216,8 @@ def simple_title(base, ph, f, a):
     if a <= 0:
         return
     f0, f1, title, eng, ck, rows, exp, _ = ph
+    if 1537 <= f <= 1776:
+        title = [t for f_, t in S05X_TITLES if f_ <= f][-1]
     al = int(255 * a)
     x, y = 64, H - 190
     # soft dark scrim so the white title survives over smoke / bright sky
@@ -308,109 +233,43 @@ def simple_title(base, ph, f, a):
             d.text((x + 28, y + 96), c, font=F["row"], fill=CYAN + (al,), anchor="lm", stroke_width=2, stroke_fill=(0, 0, 0, 140))
         else:
             ar(d, (x + 28, y + 98), c, F["row"], fill=CYAN + (al,), anchor="lm", stroke=2)
-    if f0 in ALT:
-        ar(d, (x + 28, y + 140), ALT[f0], F["call"], fill=(235, 235, 240, al), anchor="lm", stroke=2)
+    sl = sub_line(f)
+    if sl:
+        ar(d, (x + 28, y + 140), sl, F["call"], fill=(235, 235, 240, al), anchor="lm", stroke=2)
     base.alpha_composite(lay)
 
 
-def callout(d, pos, text, eng, a, side=1, dy=-90):
-    x, y, z = pos
-    if z <= 0 or not (0.02 < x < 0.98 and 0.05 < y < 0.95):
-        return
-    px, py = x * W, y * H
-    ex, ey = px + side * 110, py + dy
-    al = int(255 * a)
-    d.line([(px, py), (ex, ey), (ex + side * 200, ey)], fill=(255, 255, 255, al), width=2)
-    d.ellipse((px - 6, py - 6, px + 6, py + 6), outline=(255, 255, 255, al), width=2)
-    d.ellipse((px - 2.5, py - 2.5, px + 2.5, py + 2.5), fill=ORANGE + (al,))
-    tx = ex + side * 200
-    if side > 0:
-        ar(d, (tx, ey - 40), text, F["call"], fill=(255, 255, 255, al), stroke=2)
-    else:
-        ar(d, (tx + d.textlength(text, font=F["call"], direction="rtl", language="ar"), ey - 40), text, F["call"], fill=(255, 255, 255, al), stroke=2)
-
-
-LAYER_NAMES = [("L_thermo", "الثرموسفير  85–600 كم", (215, 170, 255)), ("L_karman", "خط كارمان 100 كم · بداية الفضاء", (255, 255, 255)),
-               ("L_meso", "الميزوسفير  50–85 كم", (170, 170, 255)), ("L_strato", "الستراتوسفير  12–50 كم", (140, 190, 255)),
-               ("L_tropo", "التروبوسفير  0–12 كم", (150, 215, 255))]
-
-
-def layer_labels(base, lab, f):
-    a = fade(f, 1541, 1632, 8)
+def corner_block(base, title, sub, a, tf=None):
+    """The only text style in the film: a lower-left title with one small line under it."""
     if a <= 0:
         return
-    d = ImageDraw.Draw(base); al = int(255 * a)
-    for key, text, col in LAYER_NAMES:
-        if key not in lab:
-            continue
-        y = lab[key][1] * H
-        if not 90 < y < H - 270:
-            continue
-        ar(d, (40, y), text, F["call"], fill=col + (al,), anchor="lm", stroke=2)
-    ar(d, (40, 64), "(سماكة الطبقات مكبَّرة للتوضيح)", F["tiny"], fill=(200, 200, 210, int(200 * a)), anchor="lm", stroke=1)
+    al = int(255 * a); x, y = 64, H - 190
+    sc = Image.new("L", (W, H), 0); ImageDraw.Draw(sc).ellipse((x - 220, y - 120, x + 760, y + 260), fill=int(120 * a))
+    sc = sc.filter(ImageFilter.GaussianBlur(70))
+    base.alpha_composite(Image.merge("RGBA", (sc.point(lambda v: 0),) * 3 + (sc,)))
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    d.rectangle((x, y - 18, x + 6, y + 118), fill=ORANGE + (al,))
+    ar(d, (x + 26, y + 22), title, tf or F["big"], fill=(255, 255, 255, al), anchor="lm", stroke=3)
+    if sub:
+        ar(d, (x + 28, y + 96), sub, F["call"], fill=(255, 220, 190, al), anchor="lm", stroke=2)
+    base.alpha_composite(lay)
 
 
 def title_card(base, f):
-    d = ImageDraw.Draw(base)
-    a = fade(f, 14, 92, 12)
-    if a <= 0:
-        return
-    al = int(255 * a)
-    ar(d, (W // 2, 400), "رحلة بيرسيفيرانس", F["title"], fill=(255, 255, 255, al), anchor="mm", stroke=3)
-    ar(d, (W // 2, 500), "من الأرض إلى فوهة جيزيرو على المريخ", F["sub"], fill=(255, 220, 190, al), anchor="mm", stroke=2)
-    d.text((W // 2, 560), "MARS 2020 · PERSEVERANCE", font=F["small"], fill=(200, 205, 215, al), anchor="mm")
-
-
-def touchdown_banner(base, f):
-    a = fade(f, 1216, 1262, 6)
-    if a <= 0:
-        return
-    d = ImageDraw.Draw(base); al = int(255 * a)
-    d.rounded_rectangle((W // 2 - 420, 120, W // 2 + 420, 250), 20, fill=(8, 10, 16, int(180 * a)), outline=ORANGE + (al,), width=3)
-    ar(d, (W // 2, 160), "هبوط آمن على المريخ!", F["big"], fill=(255, 255, 255, al), anchor="mm")
-    d.text((W // 2, 222), "18 FEB 2021 · 20:55 UTC · JEZERO CRATER", font=F["small"], fill=(255, 200, 150, al), anchor="mm")
-
-
-def ingenuity_banner(base, f):
-    for (f0, f1, t1, t2) in [(1334, 1366, "بعد 44 يوماً: إنزال إنجينيوتي", "3 أبريل 2021"),
-                             (1368, 1392, "أول طيران على كوكب آخر", "19 أبريل 2021")]:
-        a = fade(f, f0, f1, 5)
-        if a <= 0:
-            continue
-        d = ImageDraw.Draw(base); al = int(255 * a)
-        d.rounded_rectangle((W // 2 - 520, 110, W // 2 + 520, 220), 18, fill=(8, 10, 16, int(170 * a)))
-        ar(d, (W // 2, 148), t1, F["phase"], fill=(255, 255, 255, al), anchor="mm")
-        ar(d, (W // 2, 196), t2, F["small"], fill=(255, 205, 160, al), anchor="mm")
-
-
-_HIRISE = None
+    corner_block(base, "رحلة بيرسيفيرانس", "من الأرض إلى فوهة جيزيرو على المريخ", fade(f, 14, 92, 12))
 
 
 def end_card(base, f):
-    global _HIRISE
-    a = ease((f - 1395) / 10.0)
-    if a <= 0:
-        return
-    d = ImageDraw.Draw(base); al = int(255 * a)
-    ar(d, (W - 90, 120), "بيرسيفيرانس", F["title"], fill=(255, 255, 255, al), stroke=3)
-    ar(d, (W - 90, 225), "203 أيام · 472 مليون كم · هبوط في سبع دقائق", F["sub"], fill=(255, 215, 180, al), stroke=2)
-    if _HIRISE is None:
-        p = f"{ASSETS}/refs/r12.jpg"
-        _HIRISE = Image.open(p).convert("RGB").resize((800, 450), Image.LANCZOS) if os.path.exists(p) else None
-    if _HIRISE is not None:
-        card = Image.new("RGBA", (832, 540), (0, 0, 0, 0)); cd = ImageDraw.Draw(card)
-        cd.rounded_rectangle((0, 0, 831, 539), 16, fill=(8, 10, 16, 200), outline=(255, 255, 255, 70), width=2)
-        card.paste(_HIRISE, (16, 70))
-        ar(cd, (812, 14), "أين استقرت كل قطعة؟ (صورة HiRISE من المدار)", F["row"], fill=WHITE)
-        cd.text((16, 525), "NASA/JPL-Caltech/University of Arizona", font=F["tiny"], fill=GREY, anchor="ls")
-        arr = np.array(card); arr[..., 3] = (arr[..., 3] * a).astype(np.uint8)
-        base.alpha_composite(Image.fromarray(arr), (W - 832 - 70, 300))
-    d.text((60, H - 40), "3D: NASA/JPL-Caltech (Perseverance, Ingenuity) · Maps: Solar System Scope (CC BY 4.0) · Data: NASA/JPL, ULA",
-           font=F["tiny"], fill=(190, 195, 205, int(200 * a)), anchor="ls")
+    a = min(ease((f - 1395) / 10.0), 1.0)
+    corner_block(base, "بيرسيفيرانس", "203 أيام · 472 مليون كم · سبع دقائق للهبوط", a)
+    if a > 0:
+        d = ImageDraw.Draw(base)
+        d.text((W - 40, H - 28), "3D: NASA/JPL-Caltech · Maps: Solar System Scope (CC BY 4.0) · Data: NASA/JPL, ULA",
+               font=F["tiny"], fill=(190, 195, 205, int(170 * a)), anchor="rs")
 
 
 ORDER = (list(range(1, 97)) + list(range(1441, 1537)) + list(range(97, 505)) + list(range(1537, 1777))
-         + list(range(505, 1441)))
+         + list(range(505, 1336)) + list(range(1777, 2113)) + list(range(1393, 1441)))
 POS = {f: i for i, f in enumerate(ORDER)}
 
 
@@ -423,10 +282,15 @@ def shot_of(f):
 SHOTS = {"s01_earth": (1, 96), "s02_pad": (97, 216), "s03_srb": (217, 312), "s04_fairing": (313, 408),
          "s05_centaur": (409, 504), "s06_sep": (505, 600), "s07_cruise": (601, 720), "s08_approach": (721, 816),
          "s09_entry": (817, 936), "s10_chute": (937, 1032), "s11_powered": (1033, 1128), "s12_skycrane": (1129, 1272),
-         "s13_surface": (1273, 1392), "s14_end": (1393, 1440), "s01b_slc41": (1441, 1536), "s05x_layers": (1537, 1776)}
+         "s13_surface": (1273, 1392), "s14_end": (1393, 1440), "s01b_slc41": (1441, 1536), "s05x_layers": (1537, 1776),
+         "s15a_deploy": (1777, 1920), "s15b_flight": (1921, 2064), "s15c_shadow": (2065, 2112)}
+
+
+S05X_CUTS = [1537, 1641, 1684, 1724, 1777]
 
 
 def render_frame(f, labels):
+    """Minimal text: one lower-left block per stage, plus a small location map on a few stages."""
     base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if f <= 96:
         title_card(base, f)
@@ -434,28 +298,14 @@ def render_frame(f, labels):
     if 1393 <= f <= 1440:
         end_card(base, f)
         return base
-    d = ImageDraw.Draw(base)
-    idx = next(i for i, p in enumerate(PHASES) if p[0] <= f <= p[1])
-    ph = PHASES[idx]
-    a = min(ease((f - ph[0]) / 8.0), ease((ph[1] + 1 - f) / 6.0))
-    sa = min(ease((POS[f] - POS[1441]) / 12.0), ease((POS[1392] - POS[f]) / 10.0))
-    phase_strip(d, idx, sa)
+    ph = next(p for p in PHASES if p[0] <= f <= p[1])
+    s0, s1 = ph[0], ph[1] + 1
+    if 1537 <= f <= 1776:
+        s0 = max(c for c in S05X_CUTS if c <= f); s1 = min(c for c in S05X_CUTS if c > f)
+    a = min(ease((f - s0) / 8.0), ease((s1 - f) / 6.0))
     simple_title(base, ph, f, a)
     if ph[7]:
         draw_map(base, ph[7][0], ph[7][1], f, a)
-    sh = shot_of(f)
-    lab = labels.get(sh, {}).get(str(f), {})
-    d = ImageDraw.Draw(base)
-    for i, c in enumerate(CALLOUTS.get(sh, [])):
-        key, t, e, f0, f1 = c[:5]
-        ca = fade(f, f0, f1, 6)
-        if ca > 0 and key in lab:
-            side = c[5] if len(c) > 5 else (1 if lab[key][0] < 0.62 else -1)
-            callout(d, lab[key], t, e, ca, side, c[6] if len(c) > 6 else -90)
-    if sh == "s05x_layers":
-        layer_labels(base, lab, f)
-    touchdown_banner(base, f)
-    ingenuity_banner(base, f)
     return base
 
 
@@ -468,7 +318,7 @@ def main():
         p = os.path.join(ldir, f"labels_{name}.json")
         if os.path.exists(p):
             labels[name] = json.load(open(p))
-    r = a[a.index("--frames") + 1].split("-") if "--frames" in a else ("1", "1776")
+    r = a[a.index("--frames") + 1].split("-") if "--frames" in a else ("1", "2112")
     for f in range(int(r[0]), int(r[1]) + 1):
         render_frame(f, labels).save(os.path.join(out, f"f{f:04d}.png"), compress_level=1)
     print("overlay done", r)

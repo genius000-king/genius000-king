@@ -1,4 +1,4 @@
-"""Original score + frame-locked SFX for the 60 s Mars 2020 film. Everything is synthesised (no samples, no licences).
+"""Original score + frame-locked SFX for the Mars 2020 film (~86 s). Everything is synthesised (no samples, no licences).
 120 BPM (one beat = 12 frames), D minor -> D major at touchdown (f1216).
 Usage: python3 score.py OUT_DIR  -> music.wav, sfx.wav, mix.wav (48 kHz float32, unmastered)"""
 import os, sys, numpy as np
@@ -7,20 +7,25 @@ from scipy.signal import butter, sosfilt, fftconvolve
 
 SR = 48000
 FPS = 24
-NF = 1776                              # edit length: 1440 + SLC-41 (96) + ascent explainer (240)
+NF = 2055                              # edit length: 1-1335 + SLC-41 (96) + explainer (240) + Ingenuity (336) + end (48)
 N = int(SR * NF / FPS) + SR          # one second of tail
 rng = np.random.default_rng(2020)
 
 
 def T(f):
     """Shot (source) frame -> position on the edited timeline. Story order: 1-96, SLC-41 (1441-1536), 97-504,
-    ascent explainer (1537-1776), 505-1440. Every cue below is written in source frames and goes through here."""
+    ascent explainer (1537-1776), 505-1335, Ingenuity (1777-2112), end (1393-1440). Surface frames 1336-1392 are cut.
+    Every cue below is written in source frames and goes through here."""
     if f <= 96:
         return f
     if 1441 <= f <= 1536:
         return f - 1344
     if 1537 <= f <= 1776:
         return f - 936
+    if 1777 <= f <= 2112:
+        return f - 105
+    if 1393 <= f:
+        return f + 615
     return f + 96 if f < 505 else f + 336
 
 
@@ -230,7 +235,9 @@ def music():
             (817, 1033, [50, 57, 62, 65]),       # Dm (entry, chute)
             (1033, 1129, [45, 52, 57, 61]),      # A (dominant tension)
             (1129, 1216, [46, 53, 58, 62, 64]),  # Bb add#4 (sky crane suspense)
-            (1216, 1393, [50, 57, 62, 66, 69]),  # D major (touchdown -> surface)
+            (1216, 1336, [50, 57, 62, 66, 69]),  # D major (touchdown -> surface)
+            (1777, 1985, [43, 50, 55, 58, 62]),  # Gm (Ingenuity: slow, careful deployment, the wait)
+            (1985, 1393, [50, 57, 62, 66, 69]),  # D major from the moment it leaves the ground
             (1393, 1440, [50, 57, 62, 66, 69, 74])]
     for f0, f1, ms in plan:
         p = pad(ms, fr(f1) - fr(f0) + 0.9, cutoff=900 if f0 < 1216 else 1600, g=0.20, att=0.4, rel=0.9)
@@ -239,7 +246,7 @@ def music():
     dr = pad([D2, D2 + 7], fr(1216) - fr(817), cutoff=260, g=0.25, att=2.0, rel=0.4)
     place(L, dr, fr(817)); place(R, dr, fr(817))
     # braams on the biggest moments
-    for f, m, g in ((146, D2, 0.45), (817, D2, 0.42), (954, F2 - 12, 0.32), (1216, D2, 0.5), (1393, D2, 0.38)):
+    for f, m, g in ((146, D2, 0.45), (817, D2, 0.42), (954, F2 - 12, 0.32), (1216, D2, 0.5), (1985, D2, 0.4), (1393, D2, 0.38)):
         b = braam(m, 3.2, g); place(L, b, fr(f)); place(R, b, fr(f) + 0.004)
     # drums: pulse from liftoff to staging, heartbeat through entry, driving through sky crane
     for k in range(int((fr(600) - fr(146)) / B)):
@@ -273,10 +280,15 @@ def music():
         t = fr(601) + k * B / 2; b = bell(arp[k % 8] + 12, 1.4, 0.07)
         place(L, b * (0.6 + 0.4 * (k % 2)), t); place(R, b * (1.0 - 0.4 * (k % 2)), t)
         place(L, tick(0.03), t); place(R, tick(0.03), t)
-    # surface theme: rising major plucks (wonder), then end chord
+    dr = pad([31, 38, 43], fr(1985) - fr(1777), cutoff=320, g=0.24, att=1.5, rel=0.6)
+    place(L, dr, fr(1777)); place(R, dr, fr(1777) + 0.006)
+    # Ingenuity deployment: a slow clock-like tick under the suspense chord (six days compressed into six seconds)
+    for k in range(int((fr(1985) - fr(1777)) / B)):
+        t = fr(1777) + k * B; place(L, tick(0.035), t); place(R, tick(0.035), t + 0.01)
+    # first-flight theme: rising major plucks (wonder), then end chord
     theme = [62, 66, 69, 74, 73, 69, 71, 74, 78, 76, 74, 69, 71, 69, 66, 69]
     for k, m in enumerate(theme):
-        t = fr(1240) + k * B * 0.75
+        t = fr(1985) + k * B * 0.75
         pl = pluck(m + 12, 0.8, 0.14); place(L, pl, t); place(R, pl, t + 0.01)
     for k, m in enumerate((74, 78, 81, 86)):
         b = bell(m + 12, 3.0, 0.08); place(L, b, fr(1393) + k * 0.12); place(R, b, fr(1393) + k * 0.12 + 0.02)
@@ -324,14 +336,27 @@ def sfx():
     mle = rumble(n0, n1, [(1064, 0), (1067, 0.55), (1128, 0.5), (1129, 0.45), (1216, 0.4), (1226, 0.4), (1229, 0.75),
                           (1255, 0.35), (1272, 0.08)], lp_pts=[(1064, 1800), (1229, 2600), (1272, 500)], crackle=0.1, seed=12)
     put(mle, 1064)
-    # touchdown thud, then the arm servos, Ingenuity drop click and rotors
+    # touchdown thud, then the arm servos
     put(thud(0.6), 1216)
     put(servo(fr(1322) - fr(1290), 160, 300, 0.1), 1290, pan=-0.3)
-    n = int(0.12 * SR); put(hp(rng.standard_normal(n), 2000) * env(n, 0.0005, 0.03, 5) * 0.4, 1338)
-    put(thud(0.25), 1339)
-    put(servo(fr(1362) - fr(1342), 110, 190, 0.06), 1342, pan=0.2)     # wheels backing away
-    n0, n1 = int(fr(1350) * SR), int(fr(1393) * SR)
-    put(rotor(n0, n1, 1350, 1368), 1350, pan=0.25)
+    # Ingenuity deployment (s15a, 1777-1920): thin Martian wind, cable-cutter pop, rotation motor, leg latches,
+    # the 10 cm drop, rover driving away. Everything muffled: the air is ~1% of Earth's.
+    n0, n1 = int(fr(1777) * SR), int(fr(2112) * SR) + int(0.4 * SR)
+    put(rumble(n0, n1, [(1777, 0.0), (1785, 0.07), (2105, 0.07), (2112, 0.0)], lp_pts=[(1777, 500)], seed=31) * 0.6, 1777)
+    def click(g):
+        n = int(0.05 * SR); return lp(hp(rng.standard_normal(n), 1500) * env(n, 0.0003, 0.012, 5), 5000) * g
+    put(click(0.35), 1795); put(thud(0.08), 1795)
+    put(servo(fr(1851) - fr(1797), 90, 150, 0.05), 1797, pan=-0.2)
+    for f in (1821, 1829, 1853, 1859):
+        put(click(0.3), f, pan=-0.1)
+    put(click(0.3), 1867); put(lp(thud(0.3), 600), 1870)
+    put(servo(fr(1920) - fr(1881), 120, 210, 0.06), 1881, pan=0.3)
+    # first flight (s15b/c, 1921-2112): blade unlock clicks, counter-rotating spin-up to 2,537 rpm, hover, yaw
+    put(click(0.25), 1927); put(click(0.22), 1931)
+    n0, n1 = int(fr(1941) * SR), int(fr(2112) * SR) + int(0.25 * SR)
+    ro = rotor(n0, n1, 1941, 1979)
+    k = int(0.25 * SR); ro[-k:] *= np.linspace(1, 0, k) ** 2
+    put(lp(ro, 2500), 1941, pan=0.15)
     # SLC-41: sea breeze + LOX vent hiss, countdown beeps T-6 ... T-1 into the liftoff braam (f146)
     n0, n1 = int(fr(1441) * SR), int(fr(1536) * SR) + int(0.3 * SR)
     put(rumble(n0, n1, [(1441, 0.0), (1452, 0.10), (1530, 0.10), (1536, 0.0)], lp_pts=[(1441, 700)], seed=21) * 0.7, 1441)
@@ -346,10 +371,10 @@ def sfx():
     for f, m in ((1572, 81), (1590, 84), (1602, 86), (1640, 88), (1684, 81), (1704, 86), (1724, 93)):
         put(bell(m + 12, 1.2, 0.05), f); put(blip(m, 0.06, 0.05), f)
     # UI data blips at every phase title
-    for f in (1441, 1537, 1641, 97, 217, 313, 409, 505, 601, 721, 817, 937, 1033, 1129, 1273):
+    for f in (1441, 1537, 1641, 97, 217, 313, 409, 505, 601, 721, 817, 937, 1033, 1129, 1273, 1777, 1921):
         put(blip(86), f + 2); put(blip(93, 0.07), f + 4)
     # transition whooshes into each cut
-    for f in (1441, 97, 217, 313, 409, 1537, 505, 601, 721, 817, 937, 1033, 1129, 1273, 1393):
+    for f in (1441, 97, 217, 313, 409, 1537, 505, 601, 721, 817, 937, 1033, 1129, 1273, 1777, 1921, 2065, 1393):
         put(whoosh(0.55, 0.16), fr(f) - 0.4)
     return np.stack([L, R], 1)
 
