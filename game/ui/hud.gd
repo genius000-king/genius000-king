@@ -31,6 +31,7 @@ var timer_scrap: NinePatchRect
 var timer_lbl: Label
 var count_scrap: NinePatchRect
 var count_lbl: Label
+var pad: TouchPad
 
 
 func _ready() -> void:
@@ -110,6 +111,12 @@ func _ready() -> void:
 	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_lbl.size = Vector2(70, 28)
 	count_scrap.add_child(count_lbl)
+	pad = TouchPad.new()
+	pad.visible = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or Engine.has_meta("show_touch")
+	add_child(pad)
+	if pad.visible:  # اللوحة تحل محل البصمة العائمة ووجه الأخ السفلي
+		hand_btn.visible = false
+		verb_scrap.visible = false
 	set_active("ghanim")
 
 
@@ -184,6 +191,10 @@ func set_active(who: String) -> void:
 	Hud.pin(fo, Vector2(1, 1), Vector2(-166, -62), Vector2(40, 44))
 	fo.rotation_degrees = 4
 	fo.mouse_filter = Control.MOUSE_FILTER_STOP
+	fa.visible = true
+	if pad:
+		pad.other_face = Px.tex("face_" + other)
+		fo.visible = not pad.visible
 	Hud.pin(brush, Vector2(1, 0), Vector2(-52, 54), Vector2(80, 8))
 	# نبضة صغيرة: تؤكد أن التبديل حصل
 	fa.scale = Vector2(1.25, 1.25)
@@ -196,6 +207,8 @@ func _on_face(who: String) -> void:
 
 
 func set_action(v: String) -> void:
+	if pad:
+		pad.verb = v
 	if v == _verb_now:
 		return
 	_verb_now = v
@@ -239,10 +252,10 @@ func bark(target: Node3D, head: float, who: String, text: String) -> void:
 	var tail := TextureRect.new()
 	tail.texture = Px.tex("bubble_tail")
 	b.add_child(tail)
-	var l := Px.label(text, 12, Px.INK_C, "lalezar")
+	var l := Px.label(text, 15, Px.INK_C, "naskh")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var w := minf(Px.font("lalezar").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4, 190)
+	var w := minf(Px.font("lalezar").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 6, 230)
 	l.size = Vector2(w, 10)
 	bg.add_child(l)
 	b.set_meta("label", l)
@@ -262,9 +275,9 @@ func bark(target: Node3D, head: float, who: String, text: String) -> void:
 	if not is_instance_valid(b):
 		return
 	var lines := maxi(1, l.get_line_count())
-	bg.size = Vector2(w + 16, lines * 16 + 12)
-	l.position = Vector2(8, 5)
-	l.size = Vector2(w, lines * 16)
+	bg.size = Vector2(w + 18, lines * 24 + 12)
+	l.position = Vector2(9, 3)
+	l.size = Vector2(w, lines * 24)
 	tail.position = Vector2(bg.size.x / 2 - 4, bg.size.y - 2)
 	b.size = bg.size
 

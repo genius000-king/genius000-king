@@ -19,8 +19,8 @@ window/size/viewport_height=360
 window/stretch/aspect="expand"
 window/size/window_width_override=1920
 window/size/window_height_override=1080
-window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
+window/stretch/mode="canvas_items"
+window/stretch/scale_mode="fractional"
 window/handheld/orientation=0
 
 [input_devices]

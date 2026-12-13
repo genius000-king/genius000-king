@@ -81,14 +81,14 @@ func _level_start() -> void:
 	_arrow = _make_arrow()
 	add_child(_arrow)
 	_obj_scrap = Px.nine("papyrus", 10)
-	Hud.pin(_obj_scrap, Vector2(0.5, 0), Vector2(-110, 6), Vector2(220, 24))
+	Hud.pin(_obj_scrap, Vector2(0.5, 0), Vector2(-150, 6), Vector2(300, 30))
 	_obj_scrap.visible = false
 	_obj_scrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_obj_scrap)
-	_obj_label = Px.label("", 12, Px.INK_C, "kufi")
+	_obj_label = Px.label("", 14, Px.INK_C, "kufi")
 	_obj_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_obj_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_obj_label.size = Vector2(220, 24)
+	_obj_label.size = Vector2(300, 30)
 	_obj_scrap.add_child(_obj_label)
 	_bar_box = VBoxContainer.new()
 	_bar_box.position = Vector2(10, 40)
@@ -335,6 +335,10 @@ func zone(id: String, pos: Vector3, r: float, cb: Callable, who: Brother = null)
 func objective(text: String) -> void:
 	_obj_scrap.visible = text != ""
 	_obj_label.text = text
+	if text != "":  # القصاصة على مقاس الهدف
+		var w := clampf(Px.font("kufi").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 40, 140, 520)
+		Hud.pin(_obj_scrap, Vector2(0.5, 0), Vector2(-w / 2, 6), Vector2(w, 30))
+		_obj_label.size = Vector2(w, 30)
 
 
 func place(b: Brother, pos: Vector3, yaw := 0.0) -> void:

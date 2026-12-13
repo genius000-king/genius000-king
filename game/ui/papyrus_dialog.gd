@@ -8,6 +8,8 @@ signal finished
 
 const FACES := {"غانم": "face_ghanim", "صخر": "face_sakhr"}
 const BAR_H := 30.0
+const TEXT_PX := 19
+const MAX_W := 580.0
 
 var active := false
 var _lines: Array = []
@@ -44,10 +46,11 @@ func _ready() -> void:
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_face.rotation_degrees = 3.0
 	_paper.add_child(_face)
-	_name = Px.label("", 26, Px.OCHRE, "ruqaa")
+	_name = Px.label("", 22, Px.OCHRE, "ruqaa")
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_paper.add_child(_name)
-	_text = Px.label("", 16, Px.INK_C, "lalezar")
+	_text = Px.label("", TEXT_PX, Px.INK_C, "naskh")
+	_text.add_theme_constant_override("line_spacing", -4)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -68,8 +71,8 @@ func _layout() -> void:
 	_face.position = Vector2(w - 34, -22)
 	_name.position = Vector2(16, -2)
 	_name.size = Vector2(w - 56, 32)
-	_text.position = Vector2(18, 30)
-	_text.size = Vector2(w - 60, _paper.size.y - 32)
+	_text.position = Vector2(20, 30)
+	_text.size = Vector2(w - 64, _paper.size.y - 34)
 	_next.position = Vector2(14, _paper.size.y - 20)
 
 
@@ -96,9 +99,10 @@ func _show_line() -> void:
 		_face.texture = Px.tex(FACES[who])
 	_text.text = _lines[_i][1]
 	# الورقة على مقاس الكلام: سطر قصير = قصاصة قصيرة
-	var tw_ := Px.font("lalezar").get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var w := clampf(tw_ + 84, 220, 470)
-	var h := 74.0 if tw_ + 84 <= 470 else 92.0
+	var tw_ := Px.font("naskh").get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_PX).x
+	var w := clampf(tw_ + 90, 240, MAX_W)
+	var lines := ceili(tw_ * 1.08 / (w - 64))
+	var h := 42.0 + lines * 30.0
 	Hud.pin(_paper, Vector2(0.5, 1), Vector2(-w / 2, -h - 10), Vector2(w, h))
 	_layout()
 	_text.visible_characters = 0

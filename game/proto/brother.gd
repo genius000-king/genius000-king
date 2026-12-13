@@ -26,6 +26,15 @@ var input_dir := Vector2.ZERO
 var running := false
 var chase_boost := false
 var speed_mult := 1.0  # الخوف يبطئ صخر
+var carry_mult := 1.0  # حمل ثقيل (تمثال الفصل 7)
+## أثر الأقدام: الأخ التابع يمشي على طريق أخيه (مفتوح أكيداً) بدل خط مستقيم يصدم الجدار
+signal stuck
+var trail: Array[Vector3] = []
+var _crumb = null
+var _crumb_t := 0.0
+var _stuck_t := 0.0
+var _stuck_p := Vector3.ZERO
+var _ai_jump := false
 var pivot := Node3D.new()
 var placeholder: Array[Node3D] = []
 var anim: AnimationPlayer = null
@@ -260,6 +269,38 @@ func _edge_ahead() -> bool:
 	return true
 
 
+func _flat_d(p: Vector3) -> float:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+
+## خط مفتوح من صدري إلى النقطة؟ (لا جدار بيننا)
+func _clear(p: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var ex := [get_rid()]
+	if follow_target:
+		ex.append(follow_target.get_rid())
+	for h: float in [0.45, 1.1]:
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, h, 0), p + Vector3(0, h, 0))
+		q.exclude = ex
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## أحدث نقطة من أثر أخي أقدر أوصلها مباشرة
+func _visible_crumb():
+	var tr: Array[Vector3] = follow_target.trail
+	var i := tr.size() - 1
+	var step := 1 if tr.size() < 60 else 3
+	var checks := 0
+	while i >= 0 and checks < 50:
+		if _clear(tr[i]):
+			return tr[i]
+		i -= step
+		checks += 1
+	return null
+
+
 ## السرعة المطلوبة من ميلان العصا: منطقة ميتة، ثم مشي متدرج، ثم هرولة عند الميلان الكامل.
 func _speed_for(tilt: float) -> float:
 	if tilt < 0.18:
@@ -303,7 +344,20 @@ func _physics_process(delta: float) -> void:
 			var to := follow_target.global_position - global_position
 			to.y = 0
 			if to.length() > 1.6:
-				dir = to.normalized()
+				var aim := follow_target.global_position
+				_crumb_t -= delta
+				if _crumb_t <= 0.0:
+					_crumb_t = 0.2
+					_crumb = null if _clear(aim) else _visible_crumb()
+				if _crumb != null:
+					aim = _crumb
+					if _crumb.y - global_position.y > 0.3 and _flat_d(_crumb) < 1.7:
+						_ai_jump = true
+					if _flat_d(_crumb) < 0.45:
+						_crumb_t = 0.0
+				var ta := aim - global_position
+				ta.y = 0
+				dir = ta.normalized()
 				var lead := Vector2(follow_target.velocity.x, follow_target.velocity.z).length()
 				spd = clampf(maxf(lead, to.length() * 1.4), 1.2, run)
 		if chase_boost and not active:
@@ -326,7 +380,30 @@ func _physics_process(delta: float) -> void:
 		velocity.x = cur.x
 		velocity.z = cur.z
 		face = dir
+	# علق؟ (يريد يتحرك ولا يتقدم): يوقف ويخبر بدل ما يحك في الجدار
+	if not active and dir.length() > 0.01 and (follow_target != null or goto_pos != null):
+		if global_position.distance_to(_stuck_p) > 0.4:
+			_stuck_p = global_position
+			_stuck_t = 0.0
+		else:
+			_stuck_t += delta
+			if _stuck_t > 2.6:
+				_stuck_t = 0.0
+				follow_target = null
+				goto_pos = null
+				stuck.emit()
+	else:
+		_stuck_t = 0.0
+		_stuck_p = global_position
+	if is_on_floor() and (trail.is_empty() or global_position.distance_to(trail[trail.size() - 1]) > 0.5):
+		trail.append(global_position)
+		if trail.size() > 240:
+			trail.remove_at(0)
 	var was_air := _air_t > 0.25
+	if _ai_jump and not active and is_on_floor():
+		velocity.y = jump_v
+		_air_t = 0.1
+	_ai_jump = false
 	if want_jump and active:
 		_jump_buf = JUMP_BUFFER
 	want_jump = false

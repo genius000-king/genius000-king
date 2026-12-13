@@ -127,6 +127,8 @@ func _ready() -> void:
 		p.volume_db = -8.0 if b == ghanim else -11.0
 		b.add_child(p)
 		_steps[b] = {"player": p, "dist": 0.0}
+	for b in [ghanim, sakhr]:
+		b.stuck.connect(func(): _say(b, "ما أقدر أعدّي من هنا… تعال خذني.", "", true))
 	_set_active(ghanim)
 	sakhr.follow_target = ghanim
 	cam.position = ghanim.position + _cam_offset()
@@ -459,8 +461,62 @@ func _build_ui() -> void:
 	add_child(hud)
 	hud.action.connect(_action)
 	hud.swap.connect(_switch)
+	hud.pad.action.connect(func():
+		if dialog.active:
+			dialog.advance()
+		else:
+			_action())
+	hud.pad.jump.connect(_jump)
+	hud.pad.swap.connect(_switch)
+	hud.pad.pause.connect(toggle_pause)
 	dialog = PapyrusDialog.new()
 	add_child(dialog)
+	hud.pad.is_blocked = func(): return dialog.active
+
+
+# ---------- الإيقاف ----------
+var _pause_layer: CanvasLayer
+
+
+func toggle_pause() -> void:
+	if _pause_layer != null:
+		_pause_layer.queue_free()
+		_pause_layer = null
+		get_tree().paused = false
+		return
+	get_tree().paused = true
+	_pause_layer = CanvasLayer.new()
+	_pause_layer.layer = 80
+	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_pause_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.015, 0.03, 0.78)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_layer.add_child(bg)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.add_theme_constant_override("separation", 12)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	bg.add_child(box)
+	var t := Px.label("متوقف", 30, Px.CREAM, "ruqaa")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	var items := [["كمّل", toggle_pause], ["أعد الفصل من أوله", func():
+		get_tree().paused = false
+		get_tree().reload_current_scene()], ["القائمة الرئيسية", func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://ui/main_menu.tscn")]]
+	for it in items:
+		var b := Button.new()
+		b.text = it[0]
+		b.custom_minimum_size = Vector2(240, 44)
+		b.add_theme_font_override("font", Px.font("kufi"))
+		b.add_theme_font_size_override("font_size", 18)
+		b.focus_mode = Control.FOCUS_ALL
+		b.pressed.connect(it[1])
+		box.add_child(b)
+	box.position -= Vector2(120, 110)
+	box.get_child(1).grab_focus()
 
 
 ## تمثال حجري من مجسم 3D: يُقاس ويُحجَّم للطول المطلوب، بحجر رملي متدرج وحدود داكنة.
@@ -712,6 +768,9 @@ func _jump() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_P]) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START):
+		toggle_pause()
+		return
 	if dialog.active:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER]:
 			dialog.advance()
@@ -735,7 +794,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_Y:
 				_switch()
 	# عصا عائمة يساراً: تولد حيث يلمس الإبهام وتلحقه إذا ابتعد. ولمسة يميناً = قفز
-	if e is InputEventScreenTouch:
+	if e is InputEventScreenTouch and hud.pad.visible:
+		if e.pressed and not hud.pad.owns(e.position):
+			_rdrag[e.index] = {"start": e.position, "moved": false, "t": Time.get_ticks_msec()}
+		elif not e.pressed:
+			_rdrag.erase(e.index)
+	elif e is InputEventScreenTouch:
 		var half: bool = e.position.x < get_viewport_rect().size.x * 0.55
 		if e.pressed and half and get_meta("stick_id", -1) == -1:
 			set_meta("stick_origin", e.position)
@@ -755,7 +819,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			set_meta("stick_id", -1)
 			stick_vec = Vector2.ZERO
 			hud.hide_stick()
-	if e is InputEventScreenDrag and _rdrag.has(e.index):
+	if e is InputEventScreenDrag and _rdrag.has(e.index) and (orbit_enabled or not hud.pad.visible):
 		var d: Dictionary = _rdrag[e.index]
 		if (e.position - d["start"]).length() > 10.0:
 			d["moved"] = true
@@ -840,6 +904,8 @@ func _physics_process(delta: float) -> void:
 	dir += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	if stick_vec.length() > 0.05:
 		dir = stick_vec
+	if hud.pad.visible and hud.pad.stick.length() > 0.05:
+		dir = hud.pad.stick
 	if dialog.active:
 		dir = Vector2.ZERO
 	dir = dir.limit_length(1.0)
@@ -847,8 +913,8 @@ func _physics_process(delta: float) -> void:
 		var r := Vector3(dir.x, 0, dir.y).rotated(Vector3.UP, cam_yaw)
 		dir = Vector2(r.x, r.z)
 	active.input_dir = dir
-	active.running = (Input.is_key_pressed(KEY_SHIFT) or touch_run) and not holding
-	active.speed_mult = 0.8 if holding else (0.85 if active.carrying != null else 1.0)
+	active.running = (Input.is_key_pressed(KEY_SHIFT) or touch_run or hud.pad.run_held or Input.is_joy_button_pressed(0, JOY_BUTTON_B)) and not holding
+	active.speed_mult = (0.8 if holding else (0.85 if active.carrying != null else 1.0)) * active.carry_mult
 	_update_items(delta)
 	_level_physics(delta)
 	_update_fear(delta)
@@ -860,8 +926,8 @@ func _physics_process(delta: float) -> void:
 		flames[i].light_energy = flame_base + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
 	torch.light_energy = torch_base + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
 	hud.set_action(_context().get("verb", ""))
-	for f in hud.faces.values():  # في الحوار: لا شيء غير الكلام
-		f.visible = not dialog.active
+	for k in hud.faces:  # في الحوار: لا شيء غير الكلام. ومع أزرار اللمس: وجه أخيك في زر «بدّل»
+		hud.faces[k].visible = not dialog.active and (k == hud.active_who or not hud.pad.visible)
 	hud.brush.visible = not dialog.active
 
 

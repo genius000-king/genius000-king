@@ -218,7 +218,7 @@ func _level_action(id: String) -> void:
 		"take":
 			carrying = true
 			statue_node.visible = true
-			ghanim.speed_mult = 0.6
+			ghanim.carry_mult = 0.6
 			ghanim.jump_v = 0.0
 			goal_pos = pedestals[round_i]
 			snd("pluck", 0.8, -6.0)
@@ -254,7 +254,7 @@ func _light(f: Dictionary, on: bool) -> void:
 func _put() -> void:
 	carrying = false
 	statue_node.visible = false
-	ghanim.speed_mult = 1.0
+	ghanim.carry_mult = 1.0
 	ghanim.jump_v = 5.4
 	placed[round_i] = true
 	var lp := LowPoly.new(40 + round_i)
@@ -289,7 +289,7 @@ func _rage_burst() -> void:
 	if carrying:
 		carrying = false
 		statue_node.visible = false
-		ghanim.speed_mult = 1.0
+		ghanim.carry_mult = 1.0
 		ghanim.jump_v = 5.4
 		goal_pos = ROOM
 		_say(ghanim, "وقع! رجع للصندوق!", "", true)
@@ -369,7 +369,7 @@ func _fell(b: Brother) -> void:
 	if b == ghanim and carrying:
 		carrying = false
 		statue_node.visible = false
-		ghanim.speed_mult = 1.0
+		ghanim.carry_mult = 1.0
 		ghanim.jump_v = 5.4
 		goal_pos = ROOM
 	place(b, ROOM + (Vector3(-1.6, 0, 1.6) if b == ghanim else Vector3(1.6, 0, -1.6)))

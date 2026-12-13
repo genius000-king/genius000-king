@@ -18,15 +18,20 @@ static var _fonts := {}
 static func font(kind := "kufi") -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind]
-	var path: String = {"kufi": "NotoKufiArabic.ttf", "lalezar": "Lalezar-Regular.ttf", "naskh": "NotoNaskhArabic.ttf", "ruqaa": "ArefRuqaa-Bold.ttf"}[kind]
+	# الكلام (lalezar/naskh) صار بخط النسخ الواضح: Lalezar خط عناوين ثقيل لا يُقرأ في الجمل
+	var path: String = {"kufi": "NotoKufiArabic.ttf", "lalezar": "NotoNaskhArabic.ttf", "naskh": "NotoNaskhArabic.ttf", "ruqaa": "ArefRuqaa-Bold.ttf", "title": "Lalezar-Regular.ttf"}[kind]
 	var ff: FontFile = load("res://assets/fonts/" + path).duplicate()
-	ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	ff.hinting = TextServer.HINTING_NORMAL
-	ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	ff.hinting = TextServer.HINTING_LIGHT
+	ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+	ff.oversampling = 2.0
 	var fv := FontVariation.new()
 	fv.base_font = ff
+	var wght := TextServerManager.get_primary_interface().name_to_tag("wght")
 	if kind == "kufi":
-		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		fv.variation_opentype = {wght: 700}
+	elif kind in ["lalezar", "naskh"]:
+		fv.variation_opentype = {wght: 600}
 	_fonts[kind] = fv
 	return fv
 
