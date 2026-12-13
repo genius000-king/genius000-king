@@ -619,40 +619,14 @@ func open_map() -> void:
 	r = r.grow(4.0)
 	if r.size.x < r.size.y * 1.6:  # البردية عريضة: نوسع العرض
 		r = r.grow_individual((r.size.y * 1.6 - r.size.x) / 2, 0, (r.size.y * 1.6 - r.size.x) / 2, 0)
-	var ppm := clampf(560.0 / maxf(r.size.x, 1.0), 2.0, 8.0)
-	var px := Vector2i(maxi(16, int(r.size.x * ppm)), maxi(16, int(r.size.y * ppm)))
-	var sv := SubViewport.new()
-	sv.size = px
-	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var c3 := Camera3D.new()
-	c3.projection = Camera3D.PROJECTION_ORTHOGONAL
-	c3.keep_aspect = Camera3D.KEEP_HEIGHT
-	c3.size = r.size.y
-	c3.near = 0.1
-	c3.far = 120.0
-	c3.position = Vector3(r.get_center().x, active.global_position.y + 40.0, r.get_center().y)
-	c3.rotation_degrees = Vector3(-90, 0, 0)
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.86, 0.74, 0.52)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(1, 0.95, 0.85)
-	e.ambient_light_energy = 1.0
-	c3.environment = e
-	sv.add_child(c3)
-	add_child(sv)
-	c3.current = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var shot := ImageTexture.create_from_image(sv.get_texture().get_image())
-	sv.queue_free()
-	var m := Image.create(maxi(1, ceili(r.size.x)), maxi(1, ceili(r.size.y)), false, Image.FORMAT_L8)
-	for c: Vector2i in explored:
-		var o := Vector2i(int(c.x * 2.0 - r.position.x), int(c.y * 2.0 - r.position.y))
-		m.fill_rect(Rect2i(o, Vector2i(2, 2)), Color(1, 1, 1))
+	# بكسل لكل متر: 2 (نصف متر للبكسل) وإذا المكان كبير 1، ثم تكبير صحيح بلا تنعيم
+	var ppm := 2.0 if r.size.x <= 260.0 else 1.0
+	var img := MapRaster.build(nav.navigation_mesh, r, ppm, explored, active.global_position)
+	var shot := ImageTexture.create_from_image(img)
 	var mv := MapView.new()
 	mv.tex = shot
-	mv.mask = ImageTexture.create_from_image(m)
+	mv.ppm = ppm
+	mv.pot_marks = pots.filter(func(it): return is_instance_valid(it) and it.state == Throwable.State.REST and explored.has(Vector2i(floori(it.global_position.x / 2.0), floori(it.global_position.z / 2.0)))).map(func(it): return it.global_position)
 	mv.rect = r
 	mv.goal = gp
 	mv.route = route
@@ -1103,6 +1077,10 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_explore_t -= delta
+	if _explore_t <= 0.0:
+		_explore_t = 0.3
+		_explore()
 	if finished:
 		_update_camera(delta)
 		return
@@ -1136,10 +1114,7 @@ func _physics_process(delta: float) -> void:
 		cx = {}  # المسك والرمي لهم زرهم الخاص على اللمس
 	hud.set_action(cx.get("verb", ""))
 	hud.pad.grab_mode = _grab_mode()
-	_explore_t -= delta
-	if _explore_t <= 0.0:
-		_explore_t = 0.3
-		_explore()
+
 	for k in hud.faces:  # في الحوار: لا شيء غير الكلام. ومع أزرار اللمس: وجه أخيك في زر «بدّل»
 		hud.faces[k].visible = not dialog.active and (k == hud.active_who or not hud.pad.visible)
 	hud.brush.visible = not hud.pad.visible and not dialog.active

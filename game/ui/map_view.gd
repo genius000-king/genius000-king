@@ -6,7 +6,8 @@ extends Control
 signal closed
 
 var tex: Texture2D        # لقطة من فوق
-var mask: Texture2D       # المستكشف (أبيض)
+var ppm := 2.0
+var pot_marks := []       # جرار شفتها وما كسرتها
 var rect := Rect2()       # حدود العالم على المحورين x,z
 var marks := []           # [{pos, face, ring}]
 var goal = null           # Vector3
@@ -14,37 +15,14 @@ var route := PackedVector3Array()
 var title := ""
 var _t := 0.0
 var _img_rect := Rect2()
-var _mat: ShaderMaterial
-
-const SHADER := """
-shader_type canvas_item;
-uniform sampler2D mask_tex : filter_linear;
-uniform vec4 paper : source_color = vec4(0.86, 0.74, 0.52, 1.0);
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	vec3 sep = mix(vec3(0.22, 0.13, 0.07), vec3(0.97, 0.88, 0.66), clamp(l * 1.5, 0.0, 1.0));
-	vec3 ink = mix(sep, c.rgb, 0.35);
-	float m = texture(mask_tex, UV).r;
-	m = smoothstep(0.15, 0.6, m);
-	// حافة المستكشف مهزوزة مثل حبر على ورق
-	COLOR = vec4(mix(paper.rgb * 0.92, ink, m), 1.0);
-}
-"""
-
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_mat = ShaderMaterial.new()
-	_mat.shader = Shader.new()
-	_mat.shader.code = SHADER
-	_mat.set_shader_parameter("mask_tex", mask)
 	var img := TextureRect.new()
 	img.texture = tex
-	img.material = _mat
 	img.stretch_mode = TextureRect.STRETCH_SCALE
 	img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,8 +44,11 @@ func _layout() -> void:
 	if img == null or rect.size.x <= 0:
 		return
 	var box := Rect2(Vector2(40, 58), size - Vector2(80, 124))
-	var k := minf(box.size.x / rect.size.x, box.size.y / rect.size.y)
-	var s := rect.size * k
+	var ts := tex.get_size()
+	var k := minf(box.size.x / ts.x, box.size.y / ts.y)
+	if k >= 1.0:
+		k = floorf(k)  # تكبير صحيح: كل بكسل خريطة مربع نظيف
+	var s := ts * k
 	_img_rect = Rect2(box.position + (box.size - s) * 0.5, s).abs()
 	_img_rect.position = _img_rect.position.round()
 	img.position = _img_rect.position
@@ -75,8 +56,9 @@ func _layout() -> void:
 
 
 func _w2m(p: Vector3) -> Vector2:
-	var u := (p.x - rect.position.x) / rect.size.x
-	var v := (p.z - rect.position.y) / rect.size.y
+	var ts := tex.get_size()
+	var u := (p.x - rect.position.x) * ppm / ts.x
+	var v := (p.z - rect.position.y) * ppm / ts.y
 	return _img_rect.position + Vector2(u, v) * _img_rect.size
 
 
@@ -110,6 +92,10 @@ func _draw() -> void:
 	pr.size.y += 26 + 6
 	if pap:
 		draw_texture_rect(pap, pr, false)
+	# داخل البردية ورق صافٍ: الخريطة تقرأ بلا تشويش
+	var inner := _img_rect.grow(8)
+	draw_rect(inner, Color("dcc38c"))
+	draw_rect(inner, Color("8a6038"), false, 2.0)
 	# العنوان
 	var f := Px.font("ruqaa")
 	var tw := f.get_string_size("الخريطة", HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
@@ -131,6 +117,11 @@ func _draw_over(c: Control) -> void:
 				c.draw_rect(Rect2(p.round() - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.62, 0.12, 0.08))
 				d += 9.0
 			acc += L
+	# جرار شفتها
+	for p in pot_marks:
+		var q: Vector2 = _w2m(p).round()
+		c.draw_rect(Rect2(q - Vector2(3, 3), Vector2(6, 6)), Color("3b2616"))
+		c.draw_rect(Rect2(q - Vector2(2, 2), Vector2(4, 4)), Color("b5703f"))
 	# الهدف
 	if goal != null:
 		var g := _w2m(goal)
