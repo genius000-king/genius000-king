@@ -389,7 +389,10 @@ func _build_view() -> void:
 func music(cue: String, fade := 2.0) -> void:
 	var m := get_node_or_null("/root/Music")
 	if m != null:
-		m.play(cue, fade)
+		if cue == "":
+			m.stop(fade)
+		else:
+			m.play(cue, fade)
 
 
 func sting(cue: String) -> void:

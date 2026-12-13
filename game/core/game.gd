@@ -3,7 +3,7 @@ extends Node
 ## كل فصل مشهد مستقل؛ ينهيه بـ Game.next_chapter() فقط.
 
 const CHAPTERS := [
-	{"id": "cave", "scene": "res://proto/proto_cave.tscn", "num": "المقدمة", "title": "تحت"},
+	{"id": "cave", "scene": "res://levels/ch0_cave.tscn", "num": "المقدمة", "title": "تحت"},
 	{"id": "desert", "scene": "res://levels/ch1_desert.tscn", "num": "الفصل الأول", "title": "الفراغ"},
 	{"id": "cairo", "scene": "res://levels/ch2_cairo.tscn", "num": "الفصل الثاني", "title": "دكان مِسعَر"},
 	{"id": "alex", "scene": "res://levels/ch3_alex.tscn", "num": "الفصل الثالث", "title": "قصر ضرار"},

@@ -251,6 +251,15 @@ func seg_wall(a: Vector3, b: Vector3, h: float, kind: String, lp: LowPoly, color
 	return body
 
 
+## جدار قطع للكاميرا: يُرى منخفضاً (0.6 م) ويصد كجدار كامل (للأخوين ولنظر الحراس)
+func cut_wall(a: Vector3, b: Vector3, lp: LowPoly, color := Color("5b4b3d"), h := 3.0) -> void:
+	seg_wall(a, b, 0.6, "plain", lp, color)
+	var mid := (a + b) * 0.5
+	var ln := Vector2(b.x - a.x, b.z - a.z).length()
+	var blk := _box(mid + Vector3(0, h * 0.5, 0), Vector3(ln + 0.3, h, 0.3), Color.WHITE, false)
+	blk.rotation.y = -atan2(b.z - a.z, b.x - a.x)
+
+
 ## صندوق جدار/أرضية بلون (بدون صورة ممطوطة) يُضاف لمجسم lp، وجسمه الصلب منفصل
 func solid_box(pos: Vector3, size: Vector3, color: Color, lp: LowPoly, yaw := 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()

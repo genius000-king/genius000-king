@@ -308,6 +308,13 @@ func build(parent: Node3D) -> StaticBody3D:
 	sh.set_faces(_tops)
 	cs.shape = sh
 	body.add_child(cs)
+	if _paved:  # أرضية صلبة تحت الفواصل: لا شقوق في التصادم (كانت توقف اللاعب كأنها حافة)
+		var base := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(size.x, 0.2, size.y)
+		base.shape = bs
+		base.position = Vector3(origin.x + size.x * 0.5, _min_y - 0.0, origin.z + size.y * 0.5)
+		body.add_child(base)
 	parent.add_child(body)
 	return body
 
@@ -610,7 +617,7 @@ func _build_paved() -> void:
 	for s in all:
 		var cxs: float = (s[0] + s[1]) * 0.5
 		var czs: float = (s[2] + s[3]) * 0.5
-		var hole := _nzf(_n3, cxs, czs, 0.09) > 0.62 and style == "cave_stone"
+		var hole := false  # كانت حفراً بلا تصادم: اللاعب يقف عند حافتها أو يسقط فيها (خلل)
 		if hole:
 			continue
 		var a: float = s[0] + gap
