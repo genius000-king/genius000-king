@@ -52,6 +52,7 @@ func _chapter_physics(_delta: float) -> void:
 # ---------- الربط بالأساس ----------
 
 func _build_level() -> void:
+	ambience.call_deferred(AMB_DAY.get(_chapter_id(), ""), 1.5)
 	dialog_zoom = 0.86
 	box_plain = true
 	torch_base = 1.3
@@ -129,7 +130,7 @@ func _floor_tex() -> Array:
 	var st: String = ground.style if ground != null and "style" in ground else ""
 	match st:
 		"dunes":
-			return ["aerial_sand", 0.12]
+			return ["sand_01", 0.3]
 		"camp_earth":
 			return ["dirt_floor", 0.3]
 		"street":
@@ -313,6 +314,12 @@ func sky(t: String, sec := 3.0, lift := 1.0) -> void:
 	var pal: String = {"indoor": "sunset", "rain": "dawn"}.get(t, t)
 	set_palette(pal, sec, lift)
 	_time_of_day(t, sec)
+	_amb_for_sky(t)
+
+
+func _amb_name() -> String:
+	return ""  # الفصول تستعمل خلفيات المكان (ambience) بدل الخلفية العامة
+
 
 
 func fade_out(sec := 0.5) -> void:

@@ -155,7 +155,7 @@ func _real_mat(name: String, scale: float, detail := false) -> StandardMaterial3
 	m.albedo_texture = load(REAL + name + ("_detail.png" if detail else "_diff.jpg"))
 	m.normal_enabled = true
 	m.normal_texture = load(REAL + name + "_nor_gl.jpg")
-	m.normal_scale = 1.0 if detail else 1.4
+	m.normal_scale = 1.0 if detail else (0.3 if name == "sand_01" else 1.4)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * scale
@@ -279,13 +279,151 @@ func _on_item_down(_it: Throwable, _broke: bool) -> void:
 	pass
 
 
+func _amb_name() -> String:
+	return "ambience"
+
+
+# ---------- خلفية صوت المكان (تتبدّل مع الوقت والمكان) ----------
+const AMB_DAY := {"ch0_cave": "amb_cave", "ch1_desert": "amb_desert", "ch2_cairo": "amb_market", "ch3_alex": "amb_market",
+	"ch4_luxor": "amb_desert", "ch5_aswan": "amb_river", "ch6_return": "amb_night", "ch7_chest": "amb_temple", "ch8_home": "amb_market"}
+const AMB_INDOOR := {"ch4_luxor": "amb_temple", "ch7_chest": "amb_temple"}
+var _amb_p: AudioStreamPlayer
+var _amb_night_now := false
+var _fx: CPUParticles3D
+var _fx_kind := ""
+var _amb_cur := ""
+
+
+func _chapter_id() -> String:
+	return scene_file_path.get_file().get_basename()
+
+
+## جزيئات الجو حول اللاعب: غبار في المغارة، ذرات في ضوء السوق، رمل يطير في الصحراء، يراعات بالليل
+func ambient_fx(kind: String) -> void:
+	if kind == _fx_kind:
+		return
+	_fx_kind = kind
+	if _fx != null:
+		var old := _fx
+		old.emitting = false
+		get_tree().create_timer(6.0).timeout.connect(old.queue_free)
+		_fx = null
+	if kind == "":
+		return
+	var p := CPUParticles3D.new()
+	p.local_coords = false
+	var q := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.set_meta("keep_look", true)
+	q.material = m
+	p.mesh = q
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.gravity = Vector3.ZERO
+	match kind:
+		"dust":
+			q.size = Vector2(0.05, 0.05)
+			p.amount = 60
+			p.lifetime = 7.0
+			p.emission_box_extents = Vector3(9, 1.6, 6)
+			p.direction = Vector3(0.3, 0.2, 0)
+			p.spread = 180
+			p.initial_velocity_min = 0.03
+			p.initial_velocity_max = 0.12
+			p.color = Color(1.0, 0.9, 0.7, 0.55)
+		"motes":
+			q.size = Vector2(0.06, 0.06)
+			p.amount = 50
+			p.lifetime = 6.0
+			p.emission_box_extents = Vector3(10, 2.0, 7)
+			p.direction = Vector3(1, 0.3, 0)
+			p.spread = 120
+			p.initial_velocity_min = 0.05
+			p.initial_velocity_max = 0.2
+			p.color = Color(1.0, 0.95, 0.8, 0.45)
+		"sand":
+			q.size = Vector2(0.22, 0.03)
+			p.amount = 90
+			p.lifetime = 2.2
+			p.emission_box_extents = Vector3(12, 0.35, 8)
+			p.direction = Vector3(1, 0.05, 0.2)
+			p.spread = 8
+			p.initial_velocity_min = 3.5
+			p.initial_velocity_max = 6.0
+			p.color = Color(0.95, 0.82, 0.58, 0.35)
+		"fireflies":
+			q.size = Vector2(0.07, 0.07)
+			m.emission_enabled = true
+			m.emission = Color(0.85, 1.0, 0.45)
+			m.emission_energy_multiplier = 2.5
+			p.amount = 24
+			p.lifetime = 5.0
+			p.emission_box_extents = Vector3(9, 1.2, 6)
+			p.direction = Vector3(0, 1, 0)
+			p.spread = 180
+			p.initial_velocity_min = 0.1
+			p.initial_velocity_max = 0.35
+			p.color = Color(0.85, 1.0, 0.45, 0.9)
+	var fade := Gradient.new()  # تظهر وتختفي بنعومة
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color(1, 1, 1, 1))
+	fade.add_point(0.8, Color(1, 1, 1, 1))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = fade
+	p.position = Vector3(0, 1.0, 0)
+	world.add_child(p)
+	p.preprocess = p.lifetime
+	_fx = p
+
+
+func _amb_for_sky(t: String) -> void:
+	var id := _chapter_id()
+	var n: String = AMB_DAY.get(id, "amb_desert")
+	_amb_night_now = t == "night"
+	if t == "night":
+		n = "amb_river" if id == "ch5_aswan" else "amb_night"
+	elif t in ["cave", "indoor"]:
+		n = AMB_INDOOR.get(id, "amb_cave")
+	elif t == "dawn" and id in ["ch0_cave", "ch6_return", "ch7_chest"]:
+		n = "amb_desert"
+	elif t == "rain":
+		n = "amb_river"
+	ambience(n)
+
+
+func ambience(n: String, fade := 2.5) -> void:
+	if n == _amb_cur:
+		return
+	_amb_cur = n
+	ambient_fx({"amb_cave": "dust", "amb_temple": "dust", "amb_market": "motes", "amb_desert": "sand", "amb_night": "fireflies", "amb_river": "fireflies" if _amb_night_now else "motes"}.get(n, ""))
+	if _amb_p != null:
+		var old := _amb_p
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -50.0, fade)
+		tw.tween_callback(old.queue_free)
+		_amb_p = null
+	if n == "" or not ResourceLoader.exists("res://assets/sfx/%s.wav" % n):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = _loop(Px.sfx(n))
+	p.volume_db = -50.0
+	add_child(p)
+	p.play(randf() * 20.0)
+	_amb_p = p
+	create_tween().tween_property(p, "volume_db", -9.0, fade)
+
+
 func _start_audio() -> void:
 	add_child(_sfx)
-	var amb := AudioStreamPlayer.new()
-	amb.stream = _loop(Px.sfx("ambience"))
-	amb.volume_db = -14
-	amb.autoplay = true
-	add_child(amb)
+	if _amb_name() != "":
+		var amb := AudioStreamPlayer.new()
+		amb.stream = _loop(Px.sfx(_amb_name()))
+		amb.volume_db = -14
+		amb.autoplay = true
+		add_child(amb)
 	for p in brazier_pos:
 		var f := AudioStreamPlayer3D.new()
 		f.stream = _loop(Px.sfx("fire"))
@@ -1077,6 +1215,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _fx != null and active != null:
+		_fx.global_position = active.global_position + Vector3(0, 1.0, 0)
 	_explore_t -= delta
 	if _explore_t <= 0.0:
 		_explore_t = 0.3

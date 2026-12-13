@@ -125,6 +125,7 @@ func _time_of_day(t: String, sec: float) -> void:
 func _sky(t: String, sec: float, lift := 1.0) -> void:
 	set_palette(t, sec, lift)
 	_time_of_day(t, sec)
+	_amb_for_sky(t)
 
 
 ## الأرض: مولّد الفنان إن وُجد، وإلا سهل بسيط بكثبان بعيدة
@@ -436,6 +437,7 @@ func _make_rings() -> void:
 
 func _start_audio() -> void:
 	add_child(_sfx)
+	ambience("amb_desert", 1.5)
 	_wind = AudioStreamPlayer.new()
 	_wind.stream = _loop(Px.sfx("wind"))
 	_wind.volume_db = -12
@@ -893,4 +895,4 @@ func _make_arrow() -> Control:
 
 
 func _floor_tex() -> Array:
-	return ["aerial_sand", 0.12]
+	return ["sand_01", 0.3]

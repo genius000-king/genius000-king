@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djqb1g1plyhx5"
-path="res://.godot/imported/aerial_sand_diff.jpg-ded7d3cd3e9d5a7c7d2cd35b7d88e315.ctex"
+uid="uid://5ypgcbhmqwn4"
+path="res://.godot/imported/sand_01_diff.jpg-a4d620ba0cf3a4e4d0e5957e2bd312b7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tex/real/aerial_sand_diff.jpg"
-dest_files=["res://.godot/imported/aerial_sand_diff.jpg-ded7d3cd3e9d5a7c7d2cd35b7d88e315.ctex"]
+source_file="res://assets/tex/real/sand_01_diff.jpg"
+dest_files=["res://.godot/imported/sand_01_diff.jpg-a4d620ba0cf3a4e4d0e5957e2bd312b7.ctex"]
 
 [params]
 

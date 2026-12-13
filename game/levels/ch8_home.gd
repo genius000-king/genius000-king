@@ -189,6 +189,7 @@ func _roll_credits() -> void:
 		["", 10, Px.CREAM, "kufi"],
 		["التماثيل: %d من 4 — كلها بالرضا" % int(game.statues), 12, Px.OCHRE, "kufi"],
 		["التبديلات بين الأخوين: %d" % int(game.stats.get("switches", 0)), 12, Px.OCHRE, "kufi"],
+		["الجعارين الذهبية: %d من %d" % [game.flags.get("scarabs", {}).size(), 27], 12, Px.OCHRE, "kufi"],
 		["الوقت: %d دقيقة" % mins, 12, Px.OCHRE, "kufi"],
 		["", 10, Px.CREAM, "kufi"],
 		["«من فتح فقد ورث. ومن أخذ غصباً أُخِذ.»", 14, Px.CREAM, "ruqaa"],

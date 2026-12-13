@@ -218,4 +218,4 @@ func _test_run(t) -> void:
 
 
 func _floor_tex() -> Array:
-	return ["aerial_sand", 0.15]
+	return ["sand_01", 0.3]

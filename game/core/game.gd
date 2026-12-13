@@ -109,17 +109,30 @@ func goto_chapter(id: String) -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.modulate.a = 0.0
 	black.add_child(box)
-	var l1 := Px.label(ch.num, 14, Px.OCHRE, "kufi")
-	var l2 := Px.label(ch.title if exists else "يُتبع…", 30, Px.CREAM, "ruqaa")
+	var l1 := Px.label(ch.num, 18, Px.OCHRE, "kufi")
+	var l2 := Px.label(ch.title if exists else "يُتبع…", 46, Px.CREAM, "ruqaa")
+	var orn := TextureRect.new()  # عنخ صغير فوق الرقم
+	orn.texture = Px.tex("ankh")
+	orn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	orn.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	orn.custom_minimum_size = Vector2(240, 30)
+	orn.scale = Vector2.ONE
+	box.add_child(orn)
 	for l in [l1, l2]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
-	box.position -= Vector2(120, 40)
-	box.custom_minimum_size = Vector2(240, 80)
+	var br := TextureRect.new()  # ضربة فرشاة تحت العنوان
+	br.texture = Px.tex("brush")
+	br.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	br.stretch_mode = TextureRect.STRETCH_SCALE
+	br.custom_minimum_size = Vector2(240, 10)
+	box.add_child(br)
+	box.position -= Vector2(120, 70)
+	box.custom_minimum_size = Vector2(240, 140)
 	var tw := create_tween()
 	tw.tween_property(black, "color:a", 1.0, 0.6)
-	tw.tween_property(box, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(1.6)
+	tw.tween_property(box, "modulate:a", 1.0, 0.7)
+	tw.tween_interval(2.0)
 	tw.tween_callback(func():
 		if exists:
 			get_tree().change_scene_to_file(ch.scene)
