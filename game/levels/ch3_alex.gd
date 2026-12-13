@@ -508,3 +508,7 @@ func _test_run(t) -> void:
 	sakhr.position = npcs["نصحي"].position + Vector3(0.6, 0.1, 0)
 	await t.until(func(): return finished, 60.0)
 	t.check(game.flags.get("consent_dirar", false) and game.flags.get("kidnap", false), "ch3: ضرار أعطى برضاه، ثم الخطف")
+
+
+func _pot_ok(p: Vector3) -> bool:
+	return _flat(p - CELLAR) > 12.0

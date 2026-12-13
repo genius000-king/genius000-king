@@ -12,6 +12,8 @@ var zones := []            # [{id, pos, r, cb, who}]
 var goal_pos = null        # Vector3: علامة الهدف + سهم الحافة
 var _goal_mark: MeshInstance3D
 var _arrow: Control
+var _guide_t := 0.0
+var _guide_aim = null
 var _obj_label: Label
 var _obj_scrap: Control
 var _bars := {}
@@ -431,6 +433,19 @@ func _make_arrow() -> Control:
 		var to: Vector3 = goal_pos - active.position
 		if Vector2(to.x, to.z).length() < 7.0:
 			return
+		# السهم يتبع طريق المشي (يلف حول الجدار) لا الخط المستقيم
+		if nav != null:
+			_guide_t -= 0.05
+			if _guide_t <= 0.0:
+				_guide_t = 0.4
+				_guide_aim = null
+				var pth := nav.path(active.global_position, goal_pos)
+				for p in pth:
+					if Vector2(p.x - active.global_position.x, p.z - active.global_position.z).length() > 3.0:
+						_guide_aim = p
+						break
+			if _guide_aim != null:
+				to = _guide_aim - active.position
 		var dir := Vector2(to.x, to.z * 0.65).rotated(-cam_yaw).normalized()
 		var ctr := c.size * 0.5
 		var p := ctr + Vector2(dir.x * c.size.x * 0.44, dir.y * c.size.y * 0.38)

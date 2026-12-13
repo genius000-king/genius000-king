@@ -31,11 +31,23 @@ func _init() -> void:
 		await process_frame
 	var d := Vector2(k.position.x - g.position.x, k.position.z - g.position.z).length()
 	check(d < 2.2, "صخر لف حول الجدار ووصل (المسافة %.1f)" % d)
+	# جدار جديد بلا أثر لغانم: خريطة المشي تلف حوله (الأرض من الجدار)
+	s._box(P.call(-15, 2) + Vector3(0, 1.5, 0), Vector3(0.6, 3, 8), Color.WHITE)
+	k.position = P.call(-17, 2)
+	g.position = P.call(-13, 2)
+	g.trail.clear()
+	k.follow_target = g
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000 and Vector2(k.position.x - g.position.x, k.position.z - g.position.z).length() > 2.2:
+		await process_frame
+	d = Vector2(k.position.x - g.position.x, k.position.z - g.position.z).length()
+	check(d < 2.2, "خريطة المشي: صخر لف حول جدار ما مر عليه غانم (المسافة %.1f)" % d)
 	# جدار مغلق تماماً: لازم يوقف ويخبر
 	var said := [false]
 	k.stuck.connect(func(): said[0] = true)
-	s._box(P.call(-14, 2) + Vector3(0, 1.5, 0), Vector3(0.6, 3, 40), Color.WHITE)
-	g.position = P.call(-12, 2)
+	k.position = P.call(-11, 2)
+	g.position = P.call(-7, 2)
+	s._box(P.call(-9, 2) + Vector3(0, 1.5, 0), Vector3(0.6, 3, 600), Color.WHITE)
 	g.trail.clear()
 	k.follow_target = g
 	t0 = Time.get_ticks_msec()

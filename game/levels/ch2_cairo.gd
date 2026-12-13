@@ -463,3 +463,7 @@ func _test_run(t) -> void:
 	night_left = 0.3
 	await t.until(func(): return finished, 40.0)
 	t.check(game.flags.get("consent_misar", false), "ch2: مسعر أعطى برضاه")
+
+
+func _pot_ok(p: Vector3) -> bool:
+	return _flat(p - CART) > 8.0

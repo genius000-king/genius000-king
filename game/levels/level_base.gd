@@ -107,6 +107,12 @@ func _ready() -> void:
 	sakhr.position = sp[1]
 	world.add_child(ghanim)
 	world.add_child(sakhr)
+	nav = LevelNav.new()  # خريطة المشي: الأرض من الجدار (للأخ المنادى والسهم والخريطة)
+	level.add_child(nav)
+	nav.setup(level)
+	ghanim.path_fn = nav.path
+	sakhr.path_fn = nav.path
+	_scatter_pots()
 	torch = OmniLight3D.new()
 	torch.light_color = Color(1, 0.62, 0.3)
 	torch.light_energy = 2.6
@@ -472,6 +478,8 @@ func _build_ui() -> void:
 	hud.pad.jump.connect(_jump)
 	hud.pad.swap.connect(_switch)
 	hud.pad.pause.connect(toggle_pause)
+	hud.pad.grab.connect(_grab)
+	hud.pad.map.connect(open_map)
 	dialog = PapyrusDialog.new()
 	add_child(dialog)
 	hud.pad.is_blocked = func(): return dialog.active
@@ -479,6 +487,193 @@ func _build_ui() -> void:
 
 # ---------- الإيقاف ----------
 var _pause_layer: CanvasLayer
+var nav: LevelNav
+var explored := {}            # خلايا 2م مشيتوها (الخريطة تكشفها فقط)
+var _explore_t := 0.0
+var _map_layer: CanvasLayer
+
+
+## زر المسك: خذ أقرب شيء، أو ارمِ اللي بيدك. إذا المكان له فعل مع اللي بيدك (حطّه…) فهو أولى.
+func _grab() -> void:
+	if finished or dialog.active:
+		return
+	if active.carrying != null:
+		var lc := _level_context()
+		if not lc.is_empty() and lc.get("id") != "none":
+			_level_action(lc.get("id"))
+		else:
+			_throw(active)
+	elif _nearest_item(active) != null:
+		_pickup(active, _nearest_item(active))
+
+
+## جرار مختومة موزعة على أرض المشي (بعيدة عن البداية وعن أشياء اللغز). بعضها فيه جعران ذهبي:
+## سبب للمسك والرمي، وللاستكشاف (الخريطة تبين وين مشيت).
+var pots_count := 6
+var pots: Array[Throwable] = []
+
+
+func _scatter_pots() -> void:
+	if pots_count <= 0 or Engine.has_meta("no_pots"):
+		return
+	var map := nav.get_world_3d().navigation_map
+	for _i in 120:  # الخادم يسجّل شبكة المشي بعد دورات فيزياء
+		await get_tree().physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and not nav.path(ghanim.position, ghanim.position + Vector3(1, 0, 0)).is_empty():
+			break
+	if not is_inside_tree():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(scene_file_path)
+	var start := ghanim.position
+	var tries := 0
+	while pots.size() < pots_count and tries < 300:
+		tries += 1
+		var p := NavigationServer3D.region_get_random_point(nav.get_rid(), 1, true)
+		if p == Vector3.ZERO or _flat(p - start) < 7.0:
+			continue
+		var near := false
+		for it in items:
+			if _flat(it.position - p) < 4.0:
+				near = true
+				break
+		if near or not _pot_ok(p):
+			continue
+		var pth := nav.path(start, p)  # لازم توصل لها مشياً من البداية
+		if pth.is_empty() or pth[pth.size() - 1].distance_to(p) > 0.5 or absf(p.y - start.y) > 2.5:
+			continue
+		var it := _add_item("pot", p + Vector3(0, 0.02, 0))
+		it.set_meta("scarab", pots.size() % 2 == 0)  # نصها فيها جعران
+		it.set_meta("pot_id", "%s#%d" % [scene_file_path.get_file().get_basename(), pots.size()])
+		pots.append(it)
+
+
+## الفصل يستثني أماكن ألغازه من الجرار
+func _pot_ok(_p: Vector3) -> bool:
+	return true
+
+
+func _pot_broke(it: Throwable) -> void:
+	if not it.get_meta("scarab", false) or game == null:
+		_say(active, ["فاضية.", "ولا شيء.", "تراب بس."][randi() % 3], "", true)
+		return
+	var found: Dictionary = game.flags.get("scarabs", {})
+	found[it.get_meta("pot_id")] = true
+	game.flags["scarabs"] = found
+	_play("bell", 1.6, -4)
+	_play("pluck", 1.2, -6)
+	var g := MeshInstance3D.new()  # الجعران يطلع ويلمع
+	var sm := SphereMesh.new()
+	sm.radius = 0.12
+	sm.height = 0.16
+	g.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("e8b33a")
+	m.emission_enabled = true
+	m.emission = Color("ffcc55")
+	m.emission_energy_multiplier = 1.5
+	g.material_override = m
+	level.add_child(g)
+	g.global_position = it.global_position + Vector3(0, 0.3, 0)
+	var tw := create_tween()
+	tw.tween_property(g, "global_position", it.global_position + Vector3(0, 1.6, 0), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(g, "scale", Vector3.ZERO, 0.4)
+	tw.tween_callback(g.queue_free)
+	_say(active, "جعران ذهبي! (%d)" % found.size(), "", true)
+
+
+func _grab_mode() -> String:
+	if active.carrying != null:
+		return "throw"
+	return "grab" if _nearest_item(active) != null else ""
+
+
+func _explore() -> void:
+	for b in [ghanim, sakhr]:
+		var c := Vector2i(floori(b.global_position.x / 2.0), floori(b.global_position.z / 2.0))
+		for dz in range(-4, 5):
+			for dx in range(-4, 5):
+				if dx * dx + dz * dz <= 16:
+					explored[c + Vector2i(dx, dz)] = true
+
+
+## الخريطة: لقطة من فوق للمكان المستكشف + الطريق للهدف. اللعبة تتوقف وهي مفتوحة.
+func open_map() -> void:
+	if _map_layer != null:
+		_close_map()
+		return
+	if finished or dialog.active or _pause_layer != null:
+		return
+	_explore()
+	var gp = get("goal_pos")
+	var route := PackedVector3Array()
+	if gp != null and nav != null:
+		route = nav.path(active.global_position, gp)
+	var r := Rect2(Vector2(active.global_position.x, active.global_position.z), Vector2.ZERO)
+	for c: Vector2i in explored:
+		r = r.expand(Vector2(c) * 2.0).expand(Vector2(c + Vector2i.ONE) * 2.0)
+	for p in route:
+		r = r.expand(Vector2(p.x, p.z))
+	if gp != null:
+		r = r.expand(Vector2(gp.x, gp.z))
+	r = r.grow(4.0)
+	if r.size.x < r.size.y * 1.6:  # البردية عريضة: نوسع العرض
+		r = r.grow_individual((r.size.y * 1.6 - r.size.x) / 2, 0, (r.size.y * 1.6 - r.size.x) / 2, 0)
+	var ppm := clampf(560.0 / maxf(r.size.x, 1.0), 2.0, 8.0)
+	var px := Vector2i(maxi(16, int(r.size.x * ppm)), maxi(16, int(r.size.y * ppm)))
+	var sv := SubViewport.new()
+	sv.size = px
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var c3 := Camera3D.new()
+	c3.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c3.keep_aspect = Camera3D.KEEP_HEIGHT
+	c3.size = r.size.y
+	c3.near = 0.1
+	c3.far = 120.0
+	c3.position = Vector3(r.get_center().x, active.global_position.y + 40.0, r.get_center().y)
+	c3.rotation_degrees = Vector3(-90, 0, 0)
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.86, 0.74, 0.52)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(1, 0.95, 0.85)
+	e.ambient_light_energy = 1.0
+	c3.environment = e
+	sv.add_child(c3)
+	add_child(sv)
+	c3.current = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var shot := ImageTexture.create_from_image(sv.get_texture().get_image())
+	sv.queue_free()
+	var m := Image.create(maxi(1, ceili(r.size.x)), maxi(1, ceili(r.size.y)), false, Image.FORMAT_L8)
+	for c: Vector2i in explored:
+		var o := Vector2i(int(c.x * 2.0 - r.position.x), int(c.y * 2.0 - r.position.y))
+		m.fill_rect(Rect2i(o, Vector2i(2, 2)), Color(1, 1, 1))
+	var mv := MapView.new()
+	mv.tex = shot
+	mv.mask = ImageTexture.create_from_image(m)
+	mv.rect = r
+	mv.goal = gp
+	mv.route = route
+	mv.title = get("_obj_label").text if get("_obj_label") != null else ""
+	var o := _other()
+	mv.marks = [{"pos": o.global_position, "face": Px.tex("face_" + o.who), "ring": false}, {"pos": active.global_position, "face": Px.tex("face_" + active.who), "ring": true}]
+	mv.closed.connect(_close_map)
+	_map_layer = CanvasLayer.new()
+	_map_layer.layer = 70
+	_map_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_map_layer)
+	_map_layer.add_child(mv)
+	get_tree().paused = true
+	_play("turn", 1.3, -8)
+
+
+func _close_map() -> void:
+	if _map_layer != null:
+		_map_layer.queue_free()
+		_map_layer = null
+		get_tree().paused = false
 
 
 func toggle_pause() -> void:
@@ -786,6 +981,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				_jump()
 			KEY_Q, KEY_TAB:
 				_switch()
+			KEY_F, KEY_G:
+				_grab()
+			KEY_M:
+				open_map()
 			KEY_C:
 				_call()
 	if e is InputEventJoypadButton and e.pressed:
@@ -794,7 +993,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				_jump()
 			JOY_BUTTON_X:
 				_action()
-			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_Y:
+			JOY_BUTTON_LEFT_SHOULDER:
+				_grab()
+			JOY_BUTTON_BACK:
+				open_map()
+			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y:
 				_switch()
 	# عصا عائمة يساراً: تولد حيث يلمس الإبهام وتلحقه إذا ابتعد. ولمسة يميناً = قفز
 	if e is InputEventScreenTouch and hud.pad.visible:
@@ -928,10 +1131,18 @@ func _physics_process(delta: float) -> void:
 	for i in flames.size():
 		flames[i].light_energy = flame_base + 0.25 * sin(time * 9.0 + i * 1.7) + 0.15 * sin(time * 23.0 + i)
 	torch.light_energy = torch_base + 0.2 * sin(time * 11.0) + 0.1 * sin(time * 29.0)
-	hud.set_action(_context().get("verb", ""))
+	var cx := _context()
+	if hud.pad.visible and cx.get("id", "") in ["pickup", "throw"]:
+		cx = {}  # المسك والرمي لهم زرهم الخاص على اللمس
+	hud.set_action(cx.get("verb", ""))
+	hud.pad.grab_mode = _grab_mode()
+	_explore_t -= delta
+	if _explore_t <= 0.0:
+		_explore_t = 0.3
+		_explore()
 	for k in hud.faces:  # في الحوار: لا شيء غير الكلام. ومع أزرار اللمس: وجه أخيك في زر «بدّل»
 		hud.faces[k].visible = not dialog.active and (k == hud.active_who or not hud.pad.visible)
-	hud.brush.visible = not dialog.active
+	hud.brush.visible = not hud.pad.visible and not dialog.active
 
 
 ## الأخ الذي لا تتحكم فيه ليس تمثالاً: يلتفت لأخيه، ويرفع يديه ويتبع بعينه أي شيء طائر نحوه.
@@ -1106,6 +1317,14 @@ func _catch(it: Throwable, b: Brother) -> void:
 
 func _item_down(it: Throwable, broke: bool) -> void:
 	drops += 1
+	if broke and it.kind == "pot":
+		it.state = Throwable.State.LOST
+		_shatter(it.global_position, "jar")
+		it.visible = false
+		_play("crack", 1.1, -2)
+		shake = maxf(shake, 0.12)
+		_pot_broke(it)
+		return
 	if broke:
 		it.state = Throwable.State.LOST
 		_shatter(it.global_position, it.kind)

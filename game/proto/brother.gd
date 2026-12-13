@@ -31,6 +31,9 @@ var carry_mult := 1.0  # حمل ثقيل (تمثال الفصل 7)
 signal stuck
 var trail: Array[Vector3] = []
 var _crumb = null
+var path_fn := Callable()  # (من، إلى) -> طريق مشي من خريطة المستوى: يعرف الأرض من الجدار
+var _gnext = null
+var _gnext_t := 0.0
 var _crumb_t := 0.0
 var _stuck_t := 0.0
 var _stuck_p := Vector3.ZERO
@@ -287,6 +290,22 @@ func _clear(p: Vector3) -> bool:
 	return true
 
 
+## النقطة التالية على طريق الخريطة نحو الهدف (null إذا ما فيه طريق كامل يوصل)
+func _nav_next(goal: Vector3):
+	if not path_fn.is_valid():
+		return null
+	var pth: PackedVector3Array = path_fn.call(global_position, goal)
+	if pth.size() < 2:
+		return null
+	var last := pth[pth.size() - 1]
+	if Vector2(last.x - goal.x, last.z - goal.z).length() > 1.0 or absf(last.y - goal.y) > 0.8:
+		return null  # الطريق ما يوصل (يحتاج قفزة أو مسدود): نرجع لأثر الأخ
+	for k in range(1, pth.size()):
+		if _flat_d(pth[k]) > 0.4:
+			return pth[k]
+	return last
+
+
 ## أحدث نقطة من أثر أخي أقدر أوصلها مباشرة
 func _visible_crumb():
 	var tr: Array[Vector3] = follow_target.trail
@@ -335,8 +354,17 @@ func _physics_process(delta: float) -> void:
 		elif goto_pos != null:
 			var to: Vector3 = goto_pos - global_position
 			to.y = 0
+			_gnext_t -= delta
+			if _gnext_t <= 0.0:
+				_gnext_t = 0.25
+				_gnext = null if _clear(goto_pos) else _nav_next(goto_pos)
 			if to.length() > 0.25:
 				dir = to.normalized()
+				if _gnext != null:
+					var tg: Vector3 = _gnext - global_position
+					tg.y = 0
+					if tg.length() > 0.05:
+						dir = tg.normalized()
 				spd = minf(goto_speed, to.length() * 3.0 + 0.6)
 			else:
 				goto_pos = null
@@ -348,7 +376,11 @@ func _physics_process(delta: float) -> void:
 				_crumb_t -= delta
 				if _crumb_t <= 0.0:
 					_crumb_t = 0.2
-					_crumb = null if _clear(aim) else _visible_crumb()
+					_crumb = null
+					if not _clear(aim):
+						_crumb = _nav_next(aim)
+						if _crumb == null:
+							_crumb = _visible_crumb()
 				if _crumb != null:
 					aim = _crumb
 					if _crumb.y - global_position.y > 0.3 and _flat_d(_crumb) < 1.7:

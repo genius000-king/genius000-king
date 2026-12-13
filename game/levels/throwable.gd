@@ -19,12 +19,17 @@ var spin := Vector3.ZERO
 
 func setup(kind_: String) -> void:
 	kind = kind_
-	fragile = kind == "jar"
+	fragile = kind == "jar" or kind == "pot"
 	if kind == "jar":
 		_part(_cyl(0.16, 0.13, 0.26), Vector3(0, 0.13, 0), Color("a0532c"))
 		_part(_cyl(0.13, 0.16, 0.1), Vector3(0, 0.31, 0), Color("8a4424"))
 		_part(_cyl(0.07, 0.09, 0.08), Vector3(0, 0.4, 0), Color("a0532c"))
 		_part(_cyl(0.165, 0.165, 0.03), Vector3(0, 0.2, 0), Color("e0c08a"))  # خط زخرفي
+	elif kind == "pot":  # جرة مختومة بالطين: كسرها هو المقصود (أحياناً فيها جعران ذهبي)
+		_part(_cyl(0.2, 0.15, 0.34), Vector3(0, 0.17, 0), Color("b5703f"))
+		_part(_cyl(0.15, 0.2, 0.12), Vector3(0, 0.4, 0), Color("9a5a30"))
+		_part(_cyl(0.11, 0.11, 0.06), Vector3(0, 0.49, 0), Color("6e5a46"))  # ختم الطين
+		_part(_cyl(0.205, 0.205, 0.03), Vector3(0, 0.26, 0), Color("3a2a5a"))  # خط لازوردي
 	elif kind == "crate":  # صندوق خشب صغير (لا ينكسر)
 		_part(_box(Vector3(0.42, 0.3, 0.32)), Vector3(0, 0.15, 0), Color("8a5a32"))
 		_part(_box(Vector3(0.44, 0.05, 0.34)), Vector3(0, 0.27, 0), Color("6a4227"))

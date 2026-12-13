@@ -8,10 +8,13 @@ signal action
 signal jump
 signal swap
 signal pause
+signal grab
+signal map
 
 var stick := Vector2.ZERO
 var run_held := false
 var verb := ""
+var grab_mode := ""          # "" لا شيء قريب، "grab" خذ، "throw" ارمِ
 var other_face: Texture2D
 var _stick_id := -1
 var _stick_c := Vector2.ZERO
@@ -21,38 +24,54 @@ var _t := 0.0
 var is_blocked := Callable()  # وقت الحوار: لمسة أي مكان = التالي (العصا لا تبتلعها)
 
 const R_STICK := 46.0
+const ART := 2.0  # كل بكسل رسم = 2 بكسل واجهة (بلا تنعيم)
 const BTNS := {
 	# الاسم: [الإزاحة من الزاوية اليمنى السفلى، نصف القطر]
-	"action": [Vector2(-80, -104), 38.0],
-	"jump": [Vector2(-176, -72), 30.0],
-	"run": [Vector2(-252, -62), 24.0],
-	"swap": [Vector2(-162, -170), 26.0],
+	"action": [Vector2(-70, -98), 38.0],
+	"jump": [Vector2(-160, -58), 30.0],
+	"grab": [Vector2(-152, -150), 30.0],
+	"swap": [Vector2(-62, -196), 28.0],
+	"run": [Vector2(-236, -46), 26.0],
 }
+const ORDER := ["action", "jump", "grab", "swap", "run", "map", "pause"]
+var _tex := {}
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	for n in ["action", "jump", "grab", "throw", "swap", "run", "map", "pause"]:
+		for v in ["", "_on"]:
+			_tex[n + v] = load("res://assets/ui3/btn_%s%s.png" % [n, v])
+	_tex["stick_base"] = load("res://assets/ui3/stick_base.png")
+	_tex["stick_knob"] = load("res://assets/ui3/stick_knob.png")
 
 
 func _rest() -> Vector2:
-	return Vector2(100, size.y - 104)
+	return Vector2(92, size.y - 96)
 
 
 func _btn_center(n: String) -> Vector2:
 	if n == "pause":
-		return Vector2(30, 30)
+		return Vector2(28, 28)
+	if n == "map":
+		return Vector2(size.x - 34, 34)
 	var o: Vector2 = BTNS[n][0]
 	return Vector2(size.x + o.x, size.y + o.y)
 
 
 func _btn_r(n: String) -> float:
-	return 20.0 if n == "pause" else BTNS[n][1]
+	if n == "pause":
+		return 22.0
+	if n == "map":
+		return 28.0
+	return BTNS[n][1]
 
 
 func _hit(p: Vector2) -> String:
-	for n in ["action", "jump", "run", "swap", "pause"]:
-		if n == "action" and verb == "":
+	for n in ORDER:
+		if (n == "action" and verb == "") or (n == "grab" and grab_mode == ""):
 			continue
 		if p.distance_to(_btn_center(n)) < _btn_r(n) + 10.0:
 			return n
@@ -147,6 +166,10 @@ func _fire(n: String) -> void:
 			run_held = true
 		"pause":
 			pause.emit()
+		"grab":
+			grab.emit()
+		"map":
+			map.emit()
 
 
 func _process(delta: float) -> void:
@@ -158,56 +181,51 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if is_blocked.is_valid() and is_blocked.call():
 		return
-	# العصا
+	# العصا: حلقة حجر بإطار ذهب، والمقبض قرص ذهب
 	var c := _stick_c if _stick_id != -1 else _rest()
-	draw_circle(c, R_STICK, Color(0.05, 0.04, 0.07, 0.42))
-	draw_arc(c, R_STICK, 0, TAU, 48, Color(0.93, 0.78, 0.42, 0.8), 2.5, true)
-	for k in 4:  # أسهم صغيرة على الحافة: هذي عصا تحريك
-		var a := k * PI / 2
-		var d := Vector2.from_angle(a)
-		var tip := c + d * (R_STICK - 6)
-		draw_colored_polygon(PackedVector2Array([tip, tip - d * 7 + d.orthogonal() * 5, tip - d * 7 - d.orthogonal() * 5]), Color(0.93, 0.78, 0.42, 0.7))
-	var kp := c + stick * R_STICK * 0.85
-	draw_circle(kp, 20.0, Color(0.95, 0.86, 0.62, 0.85))
-	draw_arc(kp, 20.0, 0, TAU, 32, Color(0.25, 0.16, 0.1, 0.9), 2.0, true)
-	_caption(c + Vector2(0, R_STICK + 12), "تحرّك")
-	# الأزرار
-	for n in ["action", "jump", "run", "swap", "pause"]:
+	var a := 0.9 if _stick_id != -1 else 0.7
+	_art("stick_base", c, a)
+	_art("stick_knob", c + stick * R_STICK * 0.85, 1.0)
+	_caption(c + Vector2(0, 58), "تحرّك")
+	for n in ORDER:
 		var bc := _btn_center(n)
 		var r := _btn_r(n)
+		var dim: bool = (n == "action" and verb == "") or (n == "grab" and grab_mode == "")
+		var key: String = n
+		if n == "grab" and grab_mode == "throw":
+			key = "throw"
 		var on: bool = _pressed.has(n)
-		var dim: bool = n == "action" and verb == ""
-		var fill := Color(0.05, 0.04, 0.07, 0.3 if dim else 0.55)
-		if on:
-			fill = Color(0.55, 0.32, 0.12, 0.8)
-		var pulse: float = 1.0 + (0.05 * sin(_t * 6.0) if n == "action" and not dim else 0.0)
-		draw_circle(bc, r * pulse, fill)
-		draw_arc(bc, r * pulse, 0, TAU, 48, Color(0.93, 0.78, 0.42, 0.35 if dim else 0.95), 3.0 if n == "action" else 2.5, true)
-		var ink := Color(0.97, 0.9, 0.72, 0.4 if dim else 1.0)
+		var lift := 0.0
+		if n == "action" and not dim:  # الفعل المتاح ينبض قليلاً: هنا شيء تسويه
+			lift = roundf(sin(_t * 5.0) * 1.0)
+		_art(key + ("_on" if on else ""), bc + Vector2(0, lift), 0.4 if dim else 1.0)
+		if n == "swap" and other_face:
+			var fs := Vector2(26, 29)
+			draw_texture_rect(other_face, Rect2(bc - fs * 0.5 + Vector2(0, 1), fs), false, Color(1, 1, 1, 1))
+		var cap := ""
 		match n:
 			"action":
-				var h := Px.tex("hand")
-				if h:
-					var s := r * 1.1
-					draw_texture_rect(h, Rect2(bc - Vector2(s, s * 1.15) * 0.5, Vector2(s, s * 1.15)), false, Color(1, 1, 1, 0.35 if dim else 1.0))
-				_caption(bc + Vector2(0, r + 12), verb if verb != "" else "—", 15)
+				cap = verb
 			"jump":
-				for k in 2:
-					var y := bc.y + 6 - k * 9
-					draw_polyline(PackedVector2Array([Vector2(bc.x - 10, y + 6), Vector2(bc.x, y - 4), Vector2(bc.x + 10, y + 6)]), ink, 3.0, true)
-				_caption(bc + Vector2(0, r + 11), "اقفز")
-			"run":
-				for k in 2:
-					var x := bc.x - 7 + k * 8
-					draw_polyline(PackedVector2Array([Vector2(x - 4, bc.y - 8), Vector2(x + 4, bc.y), Vector2(x - 4, bc.y + 8)]), ink, 3.0, true)
-				_caption(bc + Vector2(0, r + 11), "جري")
+				cap = "اقفز"
+			"grab":
+				cap = "ارمِ" if grab_mode == "throw" else ("امسك" if grab_mode == "grab" else "")
 			"swap":
-				if other_face:
-					draw_texture_rect(other_face, Rect2(bc - Vector2(18, 20), Vector2(36, 40)), false)
-				_caption(bc + Vector2(0, r + 11), "بدّل")
-			"pause":
-				draw_rect(Rect2(bc + Vector2(-7, -8), Vector2(5, 16)), ink)
-				draw_rect(Rect2(bc + Vector2(2, -8), Vector2(5, 16)), ink)
+				cap = "بدّل"
+			"run":
+				cap = "جري"
+			"map":
+				cap = "الخريطة"
+		if cap != "":
+			_caption(bc + Vector2(0, r + 9), cap, 15 if n == "action" else 12)
+
+
+func _art(key: String, center: Vector2, alpha: float) -> void:
+	var t: Texture2D = _tex.get(key)
+	if t == null:
+		return
+	var sz := t.get_size() * ART
+	draw_texture_rect(t, Rect2((center - sz * 0.5).round(), sz), false, Color(1, 1, 1, alpha))
 
 
 func _caption(at: Vector2, text: String, px := 13) -> void:

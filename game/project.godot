@@ -34,3 +34,8 @@ textures/vram_compression/import_etc2_astc=true
 [gui]
 
 theme/custom_font="res://assets/fonts/NotoNaskhArabic.ttf"
+
+[navigation]
+
+3d/default_cell_size=0.2
+3d/default_cell_height=0.1
