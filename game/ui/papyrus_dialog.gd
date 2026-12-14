@@ -24,6 +24,9 @@ var _text: Label
 var _next: TextureRect
 var _blip := AudioStreamPlayer.new()
 var _t := 0.0
+var _hint: Label
+var _skip: Control
+var skippable := true
 
 
 func _ready() -> void:
@@ -59,6 +62,23 @@ func _ready() -> void:
 	_next.texture = Px.tex("ankh")
 	_next.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paper.add_child(_next)
+	_hint = Px.label("المس للمتابعة", 11, Color(0.45, 0.3, 0.18), "kufi")
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paper.add_child(_hint)
+	# زر «تخطي» بكسل فوق يمين، في الشريط الأسود
+	_skip = Control.new()
+	_skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_skip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_skip.position = Vector2(-86, 3)
+	_skip.size = Vector2(80, 26)
+	_skip.draw.connect(func():
+		var t: Texture2D = load("res://assets/ui3/btn_run.png")
+		_skip.draw_texture_rect(t, Rect2(Vector2(54, 0), Vector2(26, 26)), false)
+		var f := Px.font("kufi")
+		_skip.draw_string_outline(f, Vector2(4, 18), "تخطي", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.04, 0.03, 0.06))
+		_skip.draw_string(f, Vector2(4, 18), "تخطي", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.98, 0.9, 0.7)))
+	add_child(_skip)
 	_blip.volume_db = -6
 	add_child(_blip)
 	_paper.resized.connect(_layout)
@@ -74,6 +94,8 @@ func _layout() -> void:
 	_text.position = Vector2(20, 30)
 	_text.size = Vector2(w - 64, _paper.size.y - 34)
 	_next.position = Vector2(14, _paper.size.y - 20)
+	if _hint:
+		_hint.position = Vector2(30, _paper.size.y - 22)
 
 
 func play(lines: Array) -> void:
@@ -82,11 +104,8 @@ func play(lines: Array) -> void:
 	active = true
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP  # لمسة في أي مكان = التالي
-	_paper.modulate.a = 0.0
-	var tw := create_tween().set_parallel()
-	tw.tween_property(_top, "size:y", BAR_H, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_bot, "offset_top", -BAR_H, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_paper, "modulate:a", 1.0, 0.25).set_delay(0.15)
+	_paper.modulate.a = 0.0  # الظهور يحسب في _process (لا يعتمد على Tween: مضمون يظهر)
+	_skip.visible = skippable
 	_show_line()
 	await finished
 
@@ -121,28 +140,63 @@ func advance() -> void:
 		return
 	_i += 1
 	if _i >= _lines.size():
-		active = false
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tw := create_tween().set_parallel()
-		tw.tween_property(_top, "size:y", 0.0, 0.3)
-		tw.tween_property(_bot, "offset_top", 0.0, 0.3)
-		tw.tween_property(_paper, "modulate:a", 0.0, 0.2)
-		tw.chain().tween_callback(func(): visible = false)
-		finished.emit()
+		_close()
 	else:
 		_show_line()
 
 
-func _process(delta: float) -> void:
+func _close() -> void:
+	active = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	finished.emit()
+
+
+## تخطي المشهد كله
+func skip() -> void:
 	if not active:
+		return
+	_scribe.finish()
+	_close()
+
+
+func _process(delta: float) -> void:
+	# الأشرطة والورقة تقترب من هدفها كل إطار: تظهر وتختفي حتى لو تعطلت أي حركة
+	var bar_target := BAR_H if active else 0.0
+	_top.size.y = move_toward(_top.size.y, bar_target, delta * 120.0)
+	_top.size.x = size.x
+	_bot.offset_top = -_top.size.y
+	_paper.modulate.a = move_toward(_paper.modulate.a, 1.0 if active else 0.0, delta * 5.0)
+	_skip.modulate.a = _paper.modulate.a
+	if not active:
+		if visible and _top.size.y <= 0.01 and _paper.modulate.a <= 0.01:
+			visible = false
 		return
 	_t += delta
 	var n := _scribe.step(delta)
 	_text.visible_characters = -1 if _scribe.done() else n
 	_next.visible = _scribe.done()
+	_hint.visible = _scribe.done()
 	_next.position.y = _paper.size.y - 20 + (1 if fmod(_t, 0.7) < 0.35 else 0)
 
 
-func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+## أي لمسة في أي مكان = التالي (مسار واحد: اللمس. الفأرة على الكمبيوتر تتحول للمس تلقائياً)
+func _input(e: InputEvent) -> void:
+	if not active:
+		return
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false):
+			_tap(e.position)
+		return
+	if e is InputEventScreenTouch and e.pressed:
+		_tap(e.position)
+
+
+func _tap(screen_p: Vector2) -> void:
+	var p := get_global_transform_with_canvas().affine_inverse() * screen_p
+	if p.x < 64 and p.y < 64:
+		return  # زر الإيقاف
+	get_viewport().set_input_as_handled()
+	if _skip.visible and Rect2(_skip.position - Vector2(8, 4), _skip.size + Vector2(16, 12)).has_point(p):
+		skip()
+	else:
 		advance()

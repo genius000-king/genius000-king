@@ -793,40 +793,77 @@ func toggle_pause() -> void:
 		_pause_layer.queue_free()
 		_pause_layer = null
 		get_tree().paused = false
+		_apply_settings()
 		return
 	get_tree().paused = true
 	_pause_layer = CanvasLayer.new()
 	_pause_layer.layer = 80
 	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_pause_layer)
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.015, 0.03, 0.78)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_layer.add_child(bg)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	box.add_theme_constant_override("separation", 12)
+	_pause_main()
+
+
+## صفحة الإيقاف بنفس أسلوب قائمة البداية: ورقة بردي وألواح بازلت بإطار ذهب
+func _pause_main() -> void:
+	for c in _pause_layer.get_children():
+		c.queue_free()
+	var pg := PixUI.page("متوقف", 300, 300)
+	_pause_layer.add_child(pg[0])
+	var box: VBoxContainer = pg[1]
+	box.add_theme_constant_override("separation", 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	bg.add_child(box)
-	var t := Px.label("متوقف", 30, Px.CREAM, "ruqaa")
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	var items := [["كمّل", toggle_pause], ["أعد الفصل من أوله", func():
-		get_tree().paused = false
-		get_tree().reload_current_scene()], ["القائمة الرئيسية", func():
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://ui/main_menu.tscn")]]
+	var items := [
+		["كمّل", toggle_pause],
+		["الإعدادات", func(): _pause_sub("الإعدادات", 440, 300, func(bx): PixUI.settings_into(bx, get_tree()))],
+		["طريقة اللعب", func(): _pause_sub("طريقة اللعب", 600, 326, func(bx): PixUI.howto_into(bx, 548))],
+		["أعد الفصل من أوله", func():
+			get_tree().paused = false
+			get_tree().reload_current_scene()],
+		["القائمة الرئيسية", func():
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://ui/main_menu.tscn")],
+	]
+	var first: PixButton
 	for it in items:
-		var b := Button.new()
-		b.text = it[0]
-		b.custom_minimum_size = Vector2(240, 44)
-		b.add_theme_font_override("font", Px.font("kufi"))
-		b.add_theme_font_size_override("font_size", 18)
-		b.focus_mode = Control.FOCUS_ALL
+		var b := PixButton.new(it[0], true)
+		b.min_w = 220.0
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(it[1])
 		box.add_child(b)
-	box.position -= Vector2(120, 110)
-	box.get_child(1).grab_focus()
+		if first == null:
+			first = b
+	first.call_deferred("grab_focus")
+
+
+func _pause_sub(title: String, w: float, h: float, fill: Callable) -> void:
+	for c in _pause_layer.get_children():
+		c.queue_free()
+	var pg := PixUI.page(title, w, h)
+	_pause_layer.add_child(pg[0])
+	fill.call(pg[1])
+	var pap: Control = pg[2]
+	var back := PixButton.new("رجوع", true)
+	back.min_w = 140.0
+	back.position = Vector2(pap.size.x / 2 - 70, pap.size.y - 30)
+	back.pressed.connect(func():
+		_apply_settings()
+		_pause_main())
+	pap.add_child(back)
+	back.call_deferred("grab_focus")
+
+
+func _no_shake() -> bool:
+	var st := get_node_or_null("/root/Settings")
+	return st != null and not st.shake
+
+
+## يطبق حجم الأزرار ووضوحها من الإعدادات على أزرار اللمس
+func _apply_settings() -> void:
+	var st := get_node_or_null("/root/Settings")
+	if st == null or hud == null or hud.pad == null:
+		return
+	if hud.pad.has_method("apply_settings"):
+		hud.pad.apply_settings(st.pad_scale, st.pad_alpha)
 
 
 ## تمثال حجري من مجسم 3D: يُقاس ويُحجَّم للطول المطلوب، بحجر رملي متدرج وحدود داكنة.
@@ -1575,6 +1612,8 @@ func _update_camera(delta: float) -> void:
 		zk *= dialog_zoom
 	var ppm := maxf(8.0, roundf(_ppm() / zk))
 	cam.size = LOW_H / ppm
+	if shake > 0 and _no_shake():
+		shake = 0.0
 	if shake > 0:
 		var k := shake * shake
 		cam.position += cam.global_basis.x * randf_range(-1, 1) * 0.22 * k + cam.global_basis.y * randf_range(-1, 1) * 0.22 * k

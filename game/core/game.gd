@@ -92,6 +92,7 @@ func goto_chapter(id: String) -> void:
 		_busy = false
 		return
 	chapter = id
+	stats["reached"] = maxi(int(stats.get("reached", 0)), i)  # أبعد فصل وصلته: تفتح الفصول في القائمة
 	var ch: Dictionary = CHAPTERS[i]
 	var exists := ResourceLoader.exists(ch.scene)
 	if exists:

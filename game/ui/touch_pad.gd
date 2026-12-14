@@ -24,6 +24,11 @@ var _t := 0.0
 var is_blocked := Callable()  # وقت الحوار: لمسة أي مكان = التالي (العصا لا تبتلعها)
 
 const R_STICK := 46.0
+
+
+func _rs() -> float:
+	return R_STICK * sc
+
 const ART := 2.0  # كل بكسل رسم = 2 بكسل واجهة (بلا تنعيم)
 const BTNS := {
 	# الاسم: [الإزاحة من الزاوية اليمنى السفلى، نصف القطر]
@@ -35,6 +40,14 @@ const BTNS := {
 }
 const ORDER := ["action", "jump", "grab", "swap", "run", "map", "pause"]
 var _tex := {}
+var sc := 1.0      # حجم الأزرار من الإعدادات
+var alpha := 1.0   # وضوح الأزرار من الإعدادات
+
+
+func apply_settings(scale_: float, alpha_: float) -> void:
+	sc = scale_
+	alpha = clampf(alpha_, 0.3, 1.0)
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -46,10 +59,13 @@ func _ready() -> void:
 			_tex[n + v] = load("res://assets/ui3/btn_%s%s.png" % [n, v])
 	_tex["stick_base"] = load("res://assets/ui3/stick_base.png")
 	_tex["stick_knob"] = load("res://assets/ui3/stick_knob.png")
+	var st := get_node_or_null("/root/Settings")
+	if st:
+		apply_settings(st.pad_scale, st.pad_alpha)
 
 
 func _rest() -> Vector2:
-	return Vector2(92, size.y - 96)
+	return Vector2(92 * sc, size.y - 96 * sc)
 
 
 func _btn_center(n: String) -> Vector2:
@@ -57,7 +73,7 @@ func _btn_center(n: String) -> Vector2:
 		return Vector2(28, 28)
 	if n == "map":
 		return Vector2(size.x - 34, 34)
-	var o: Vector2 = BTNS[n][0]
+	var o: Vector2 = BTNS[n][0] * sc
 	return Vector2(size.x + o.x, size.y + o.y)
 
 
@@ -66,7 +82,7 @@ func _btn_r(n: String) -> float:
 		return 22.0
 	if n == "map":
 		return 28.0
-	return BTNS[n][1]
+	return BTNS[n][1] * sc
 
 
 func _hit(p: Vector2) -> String:
@@ -125,7 +141,7 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif p.x < size.x * 0.42 and _stick_id == -1:
 			_stick_id = idx
-			_stick_c = p if p.distance_to(_rest()) > R_STICK * 0.6 else _rest()
+			_stick_c = p if p.distance_to(_rest()) > _rs() * 0.6 else _rest()
 			_drag_local(p)
 			get_viewport().set_input_as_handled()
 	elif up:
@@ -147,10 +163,10 @@ func _drag(screen_p: Vector2) -> void:
 
 func _drag_local(p: Vector2) -> void:
 	var v := p - _stick_c
-	if v.length() > R_STICK:  # العصا تلحق الإبهام إذا تجاوز حدها
-		_stick_c = p - v.normalized() * R_STICK
+	if v.length() > _rs():  # العصا تلحق الإبهام إذا تجاوز حدها
+		_stick_c = p - v.normalized() * _rs()
 		v = p - _stick_c
-	stick = (v / (R_STICK * 0.85)).limit_length(1.0)
+	stick = (v / (_rs() * 0.85)).limit_length(1.0)
 	queue_redraw()
 
 
@@ -185,8 +201,8 @@ func _draw() -> void:
 	var c := _stick_c if _stick_id != -1 else _rest()
 	var a := 0.9 if _stick_id != -1 else 0.7
 	_art("stick_base", c, a)
-	_art("stick_knob", c + stick * R_STICK * 0.85, 1.0)
-	_caption(c + Vector2(0, 58), "تحرّك")
+	_art("stick_knob", c + stick * _rs() * 0.85, 1.0)
+	_caption(c + Vector2(0, 58 * sc), "تحرّك")
 	for n in ORDER:
 		var bc := _btn_center(n)
 		var r := _btn_r(n)
@@ -200,8 +216,8 @@ func _draw() -> void:
 			lift = roundf(sin(_t * 5.0) * 1.0)
 		_art(key + ("_on" if on else ""), bc + Vector2(0, lift), 0.4 if dim else 1.0)
 		if n == "swap" and other_face:
-			var fs := Vector2(26, 29)
-			draw_texture_rect(other_face, Rect2(bc - fs * 0.5 + Vector2(0, 1), fs), false, Color(1, 1, 1, 1))
+			var fs := Vector2(26, 29) * sc
+			draw_texture_rect(other_face, Rect2(bc - fs * 0.5 + Vector2(0, 1), fs), false, Color(1, 1, 1, alpha))
 		var cap := ""
 		match n:
 			"action":
@@ -220,17 +236,17 @@ func _draw() -> void:
 			_caption(bc + Vector2(0, r + 9), cap, 15 if n == "action" else 12)
 
 
-func _art(key: String, center: Vector2, alpha: float) -> void:
+func _art(key: String, center: Vector2, a: float) -> void:
 	var t: Texture2D = _tex.get(key)
 	if t == null:
 		return
-	var sz := t.get_size() * ART
-	draw_texture_rect(t, Rect2((center - sz * 0.5).round(), sz), false, Color(1, 1, 1, alpha))
+	var sz := (t.get_size() * ART * sc).round()
+	draw_texture_rect(t, Rect2((center - sz * 0.5).round(), sz), false, Color(1, 1, 1, a * alpha))
 
 
 func _caption(at: Vector2, text: String, px := 13) -> void:
 	var f := Px.font("kufi")
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var p := at + Vector2(-w / 2, px * 0.35)
-	draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.04, 0.03, 0.06, 0.95))
-	draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.98, 0.92, 0.75))
+	draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.04, 0.03, 0.06, 0.95 * alpha))
+	draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.98, 0.92, 0.75, alpha))

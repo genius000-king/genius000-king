@@ -266,3 +266,90 @@ for y in range(S):
             px[x, y] = GOLD_LO
 save(im, "stick_knob")
 print("ok", sorted(os.listdir(OUT)))
+
+
+# ---------- لوحات القوائم: حجر لازوردي بإطار ذهب (عادي / مختار / مضغوط) ----------
+def plate(w, h, state):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    face = {"idle": FACES["basalt"], "hot": FACES["lapis"], "down": FACES["lapis"]}[state]
+    rnd = random.Random(w * 31 + h)
+    for y in range(h):
+        for x in range(w):
+            corner = (x < 2 and y < 2) or (x >= w - 2 and y < 2) or (x < 2 and y >= h - 2) or (x >= w - 2 and y >= h - 2)
+            if corner and not ((x in (1, w - 2)) and (y in (1, h - 2))):
+                continue
+            edge = min(x, y, w - 1 - x, h - 1 - y)
+            if edge == 0 or ((x in (1, w - 2)) and (y in (1, h - 2))):
+                px[x, y] = INK
+            elif edge <= 2:
+                top = y <= 2 or x <= 2
+                if state == "down":
+                    top = not top
+                g = GOLD_HI if top else GOLD_LO
+                if state == "idle":
+                    g = (GOLD if top else GOLD_LO)
+                px[x, y] = g
+            elif edge == 3:
+                px[x, y] = INK
+            else:
+                t = (y - 4) / max(1, h - 8) + rnd.uniform(-0.12, 0.12)
+                if state == "down":
+                    t += 0.3
+                k = 0 if t < 0.35 else (1 if t < 0.75 else 2)
+                px[x, y] = face[k] + (255,)
+    # زخرفة: معين ذهبي صغير على الطرفين
+    for cx in (6, w - 7):
+        cy = h // 2
+        for dx, dy in ((0, -2), (-1, -1), (0, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+            px[cx + dx, cy + dy] = GOLD_HI if dy < 0 else GOLD
+        px[cx, cy] = INK if state == "idle" else (255, 246, 212, 255)
+    return im
+
+
+for st in ("idle", "hot", "down"):
+    save(plate(120, 22, st), "plate_" + st)
+    save(plate(64, 20, st), "plate_s_" + st)
+
+# مجرى المنزلق ومقبضه الصغير
+S = 6
+im = Image.new("RGBA", (100, S), (0, 0, 0, 0))
+px = im.load()
+for x in range(100):
+    for y in range(S):
+        e = min(x, y, 99 - x, S - 1 - y)
+        px[x, y] = INK if e == 0 else (GOLD_LO if y == 1 else (30, 26, 40, 255))
+save(im, "slider_track")
+im = Image.new("RGBA", (100, S), (0, 0, 0, 0))
+px = im.load()
+for x in range(100):
+    for y in range(S):
+        e = min(x, y, 99 - x, S - 1 - y)
+        px[x, y] = INK if e == 0 else (GOLD_HI if y <= 2 else GOLD)
+save(im, "slider_fill")
+# مربع اختيار
+for on in (False, True):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    px = im.load()
+    for x in range(12):
+        for y in range(12):
+            e = min(x, y, 11 - x, 11 - y)
+            px[x, y] = INK if e == 0 else (GOLD if e == 1 else ((52, 78, 150, 255) if on else (36, 32, 42, 255)))
+    if on:
+        for (x, y) in ((3, 6), (4, 7), (5, 8), (6, 7), (7, 6), (8, 5), (9, 4), (4, 6), (5, 7), (6, 6), (7, 5), (8, 4)):
+            px[x, y] = CREAM
+    save(im, "check_" + ("on" if on else "off"))
+# قفل صغير للفصول المقفلة
+im = Image.new("RGBA", (11, 13), (0, 0, 0, 0))
+px = im.load()
+for x in range(11):
+    for y in range(13):
+        if y < 6 and 2 <= x <= 8 and (x in (2, 3, 7, 8) or y in (0, 1)) and not (y == 0 and x in (2, 8)):
+            px[x, y] = GOLD_LO if x in (3, 7) or y == 1 else INK
+        elif y >= 5:
+            e = min(x, y - 5, 10 - x, 12 - y)
+            px[x, y] = INK if e == 0 else (GOLD_HI if y == 6 else GOLD)
+px[5, 8] = INK
+px[5, 9] = INK
+save(im, "lock")
+print("ui art ok")

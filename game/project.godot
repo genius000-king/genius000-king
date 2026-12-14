@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.8", "Mobile")
 
 [autoload]
 
+Settings="*res://core/settings.gd"
 Game="*res://core/game.gd"
 Music="*res://audio/music.gd"
 
