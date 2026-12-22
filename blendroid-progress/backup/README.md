@@ -10,6 +10,7 @@ Wanderson-Magalhaes/blender_for_android at commit 741f7f79bb3853b348abecc1dde0b0
       git clone https://github.com/Wanderson-Magalhaes/blender_for_android blendroid
       cd blendroid && git checkout 741f7f79bb3853b348abecc1dde0b0ab15ce0f94
       gunzip -c ../blendroid-main.patch.gz | git apply --binary
+      git add -A && git add -f .github   # .github is in .gitignore upstream
 
 - `blendroid-main.bundle`: the commits themselves (history and messages), on top of d204ea0.
   It needs a repository that has d204ea0 (the original working copy): `git fetch blendroid-main.bundle main`.
