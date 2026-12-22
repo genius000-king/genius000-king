@@ -1,10 +1,15 @@
 # Blendroid source backup
 
-`blendroid-main.bundle` holds every Blendroid commit on `main` after the upstream baseline
-(Blender for Android tag `v5.3.1-android`). It is a backup until the `blendroid` repository exists.
+A backup of all Blendroid work until the `blendroid` repository exists. The baseline is
+Wanderson-Magalhaes/blender_for_android at commit 741f7f79bb3853b348abecc1dde0b0ab15ce0f94
+(tag `v5.3.1-android`), imported verbatim as the root commit d204ea0.
 
-Restore:
+- `blendroid-main.patch.gz`: the whole difference from the baseline to `main` (a binary git diff).
+  Restores from the public upstream alone:
 
-    git clone --branch v5.3.1-android https://github.com/Wanderson-Magalhaes/blender_for_android blendroid
-    cd blendroid && git tag baseline/v5.3.1-android
-    git fetch ../blendroid-main.bundle main:main && git checkout main
+      git clone https://github.com/Wanderson-Magalhaes/blender_for_android blendroid
+      cd blendroid && git checkout 741f7f79bb3853b348abecc1dde0b0ab15ce0f94
+      gunzip -c ../blendroid-main.patch.gz | git apply --binary
+
+- `blendroid-main.bundle`: the commits themselves (history and messages), on top of d204ea0.
+  It needs a repository that has d204ea0 (the original working copy): `git fetch blendroid-main.bundle main`.
